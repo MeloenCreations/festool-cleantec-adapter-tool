@@ -55,7 +55,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
     legal = domain.LEGAL_COPY[lang]
     status = order["status"]
     total_str = domain.format_eur(order["total_cents"], lang)
-    base = settings.base_path
+    base = settings.external_path_prefix
 
     if status in ("paid", "printing", "posted"):
         headline = "Betaling ontvangen — bedankt!" if lang == "nl" else "Payment received — thank you!"
@@ -123,7 +123,7 @@ def render_admin_dashboard(
     settings: Settings,
     flash: str = "",
 ) -> str:
-    base = settings.base_path
+    base = settings.external_path_prefix
     filters = [
         ("all", "All"),
         ("paid", "Paid"),

@@ -101,9 +101,11 @@ def create_app(
         return store.get_order_by_payment_id(payment_id)
 
     @router.get("/", response_class=HTMLResponse)
-    @router.get("", response_class=HTMLResponse)
     async def index_page() -> HTMLResponse:
         return HTMLResponse(generate.build_page())
+
+    if cfg.base_path:
+        router.add_api_route("", index_page, methods=["GET"], response_class=HTMLResponse)
 
     @router.get("/static/{file_path:path}")
     async def static_asset(file_path: str) -> FileResponse:
@@ -287,7 +289,7 @@ def create_app(
         if updated and status == "posted" and prev_status != "posted":
             await mail.send_order_posted(updated)
         return RedirectResponse(
-            url=f"{cfg.base_path}/admin?flash=Updated+{order_id}+to+{status}",
+            url=f"{cfg.external_path_prefix}/admin?flash=Updated+{order_id}+to+{status}",
             status_code=303,
         )
 
@@ -301,7 +303,7 @@ def create_app(
         store.requeue_render(order_id)
         worker.notify()
         return RedirectResponse(
-            url=f"{cfg.base_path}/admin?flash=Requeued+render+for+{order_id}",
+            url=f"{cfg.external_path_prefix}/admin?flash=Requeued+render+for+{order_id}",
             status_code=303,
         )
 

@@ -21,6 +21,7 @@ def _normalize_base_path(raw: str) -> str:
 @dataclass(frozen=True)
 class Settings:
     base_path: str = "/vacuum"
+    public_path_prefix: str | None = None
     public_base_url: str = "http://127.0.0.1:8000"
     mollie_webhook_base_url: str = ""
     data_dir: Path = ROOT / "data"
@@ -57,10 +58,16 @@ class Settings:
     def stl_cache_dir(self) -> Path:
         return self.data_dir / "stl_cache"
 
+    @property
+    def external_path_prefix(self) -> str:
+        if self.public_path_prefix is not None:
+            return self.public_path_prefix
+        return self.base_path
+
     def absolute_url(self, subpath: str) -> str:
         origin = self.public_base_url.rstrip("/")
         suffix = subpath if subpath.startswith("/") else "/" + subpath
-        return f"{origin}{self.base_path}{suffix}"
+        return f"{origin}{self.external_path_prefix}{suffix}"
 
     def webhook_url(self) -> str | None:
         origin = (self.mollie_webhook_base_url or self.public_base_url).rstrip("/")
@@ -70,7 +77,7 @@ class Settings:
         lowered = origin.lower()
         if "localhost" in lowered or "127.0.0.1" in lowered:
             return None
-        return f"{origin}{self.base_path}/api/webhooks/mollie"
+        return f"{origin}{self.external_path_prefix}/api/webhooks/mollie"
 
     def verify_admin_credentials(self, username: str, password: str) -> bool:
         if not hmac.compare_digest(username, self.admin_username):
@@ -87,8 +94,14 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
+        raw_public_prefix = os.environ.get("PUBLIC_PATH_PREFIX")
         return cls(
             base_path=_normalize_base_path(os.environ.get("BASE_PATH", "/vacuum")),
+            public_path_prefix=(
+                _normalize_base_path(raw_public_prefix)
+                if raw_public_prefix is not None
+                else None
+            ),
             public_base_url=os.environ.get("PUBLIC_BASE_URL", "http://127.0.0.1:8000").rstrip("/"),
             mollie_webhook_base_url=os.environ.get("MOLLIE_WEBHOOK_BASE_URL", "").rstrip("/"),
             data_dir=Path(os.environ.get("DATA_DIR", str(ROOT / "data"))),

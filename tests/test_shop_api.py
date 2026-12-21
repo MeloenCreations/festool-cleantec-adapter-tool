@@ -319,6 +319,30 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertTrue(domain.LEGAL_COPY["nl"]["reprint"])
         self.assertTrue(domain.LEGAL_COPY["en"]["reprint"])
 
+    def test_stripped_prefix_reverse_proxy_mode(self):
+        # Simulates Caddy `handle_path /vacuum/*` stripping /vacuum before forwarding
+        proxy_settings = Settings(
+            base_path="",
+            public_path_prefix="/vacuum",
+            public_base_url="https://apps.meloencreations.com",
+            data_dir=self.data_dir / "proxy",
+            mollie_api_key="test_fakekey",
+            admin_username="workshop",
+            admin_password_hash=self.settings.admin_password_hash,
+            start_background_worker=False,
+        )
+        proxy_app = create_app(proxy_settings, mollie_client=self.mollie, mailer=self.mailer)
+        proxy_client = TestClient(proxy_app)
+        self.assertEqual(proxy_client.get("/health").status_code, 200)
+        self.assertEqual(proxy_client.get("/").status_code, 200)
+        self.assertEqual(
+            proxy_settings.webhook_url(),
+            "https://apps.meloencreations.com/vacuum/api/webhooks/mollie",
+        )
+        admin = proxy_client.get("/admin", headers=_basic_auth("workshop", "secret-bench-pw"))
+        self.assertEqual(admin.status_code, 200)
+        self.assertIn('href="/vacuum/admin?status=paid"', admin.text)
+
 
 if __name__ == "__main__":
     unittest.main()

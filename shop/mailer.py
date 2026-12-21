@@ -165,11 +165,19 @@ class Mailer:
         msg["From"] = self.settings.email_from
         msg["To"] = to_email
         msg.set_content(body)
-        with smtplib.SMTP(self.settings.smtp_host, self.settings.smtp_port, timeout=10) as smtp:
-            smtp.starttls()
-            if self.settings.smtp_username:
-                smtp.login(self.settings.smtp_username, self.settings.smtp_password)
-            smtp.send_message(msg)
+        if self.settings.smtp_port == 465:
+            with smtplib.SMTP_SSL(self.settings.smtp_host, self.settings.smtp_port, timeout=15) as smtp:
+                if self.settings.smtp_username:
+                    smtp.login(self.settings.smtp_username, self.settings.smtp_password)
+                smtp.send_message(msg)
+        else:
+            with smtplib.SMTP(self.settings.smtp_host, self.settings.smtp_port, timeout=15) as smtp:
+                smtp.ehlo()
+                smtp.starttls()
+                smtp.ehlo()
+                if self.settings.smtp_username:
+                    smtp.login(self.settings.smtp_username, self.settings.smtp_password)
+                smtp.send_message(msg)
 
     async def send_order_confirmation(self, order: dict[str, Any]) -> str:
         subject, body = render_confirmation_email(order, self.settings)

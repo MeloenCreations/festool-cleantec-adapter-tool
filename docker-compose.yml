@@ -10,7 +10,7 @@ services:
       - DATA_DIR=/data
       - QT_QPA_PLATFORM=offscreen
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./data:/data
     mem_limit: 2g
