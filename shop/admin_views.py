@@ -10,36 +10,45 @@ from shop.config import Settings
 
 BASE_STYLE = """
   :root {
-    --ink: #1c1915; --muted: #5c564c; --line: #d7d0c4;
-    --paper: #f3efe6; --card: #fffcf7; --well: #faf6ee;
-    --green: #0e5c32; --green-dark: #0a4023; --green-tint: #e8f1ea;
-    --warn: #8a530f; --warn-bg: #fbf1df; --danger: #8d2e24; --danger-bg: #f8e8e4;
+    --ink: #131b23; --muted: #526170; --line: #d8e0e8;
+    --paper: #f2f5f8; --card: #ffffff; --well: #f7f9fb;
+    --slate: #16202a; --green: #1d5fd6; --green-dark: #154ab0; --green-tint: #ebf2fe;
+    --emerald: #0f7a52; --emerald-tint: #e8f6f0;
+    --warn: #b85d14; --warn-bg: #fdf3e7; --danger: #b42318; --danger-bg: #fef3f2;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  main { max-width: 1120px; margin: 0 auto; padding: 24px 18px 60px; }
-  h1, h2, h3 { font-family: "Iowan Old Style", Palatino, Georgia, serif; margin: 0 0 8px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px; margin-bottom: 16px; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
-  .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font: 600 11.5px/1 ui-monospace, Menlo, monospace; text-transform: uppercase; }
-  .badge.paid, .badge.ready, .badge.posted { background: var(--green-tint); color: var(--green-dark); }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 1160px; margin: 0 auto; padding: 24px 20px 60px; }
+  h1, h2, h3 { margin: 0 0 8px; color: var(--slate); letter-spacing: -0.02em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 4px 8px; border-radius: 5px; font: 600 11.5px/1 "IBM Plex Mono", ui-monospace, Menlo, monospace; text-transform: uppercase; }
+  .badge.paid, .badge.ready, .badge.posted { background: var(--emerald-tint); color: var(--emerald); }
   .badge.pending_payment, .badge.queued, .badge.rendering, .badge.printing { background: var(--warn-bg); color: var(--warn); }
   .badge.failed, .badge.canceled, .badge.expired { background: var(--danger-bg); color: var(--danger); }
-  .badge.reprint { background: #e8e4f5; color: #3f2b7a; }
+  .badge.reprint { background: var(--green-tint); color: var(--green-dark); }
   a.btn, button.btn {
-    display: inline-block; padding: 7px 11px; border-radius: 5px; border: 1px solid var(--line);
+    display: inline-block; padding: 8px 12px; border-radius: 7px; border: 1px solid var(--line);
     background: var(--card); color: var(--ink); text-decoration: none; cursor: pointer; font: 600 13px/1.2 inherit;
   }
   a.btn.primary, button.btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
   a.btn:hover, button.btn:hover { border-color: var(--green); }
   table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 13.5px; }
-  th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  th, td { padding: 11px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 13.5px; }
+  th { font-size: 12px; font-weight: 700; color: var(--muted); }
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-  .tabs a { padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 13px; }
-  .tabs a.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tabs a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 13px; }
+  .tabs a.active { background: var(--slate); color: #fff; border-color: var(--slate); }
   .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  input[type="text"], input[type="number"] { padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; font: inherit; }
+  input[type="text"], input[type="number"] { padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  .topbar { background: var(--slate); color: #f8fafc; border-bottom: 1px solid #243342; }
+  .topbar-inner { max-width: 1160px; margin: 0 auto; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .topbar-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #f8fafc; }
+  .topbar-mark { width: 26px; height: 26px; border-radius: 6px; background: var(--green); display: inline-flex; align-items: center; justify-content: center; font: 700 12px/1 "IBM Plex Mono", monospace; }
+  .topbar-name { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+  .topbar-sub { font-size: 12px; color: #94a3b8; }
+  .topbar a.btn { background: transparent; border-color: rgba(255,255,255,0.22); color: #f8fafc; }
+  .topbar a.btn:hover { border-color: #fff; background: rgba(255,255,255,0.08); }
   details summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--green-dark); }
 """
 
@@ -90,9 +99,24 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{_esc(order['order_id'])} — {_esc(settings.shop_company_name)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>{BASE_STYLE}</style>
 </head>
 <body>
+  <header class="topbar">
+    <div class="topbar-inner" style="max-width:740px">
+      <a class="topbar-brand" href="{_esc(base)}/">
+        <span class="topbar-mark">MC</span>
+        <span>
+          <span class="topbar-name">{_esc(settings.shop_company_name)}</span>
+          <span class="topbar-sub"> · {"Bestelstatus" if lang == "nl" else "Order status"}</span>
+        </span>
+      </a>
+      <a class="btn" href="{_esc(base)}/">← {"Configurator" if lang == "nl" else "Configurator"}</a>
+    </div>
+  </header>
   <main style="max-width:740px">
     <div class="card">
       <span class="badge {_esc(status)}">{_esc(status)}</span>
@@ -218,17 +242,25 @@ def render_admin_dashboard(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Workshop Admin — {_esc(settings.shop_company_name)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>{BASE_STYLE}</style>
 </head>
 <body>
-  <main>
-    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:12px;margin-bottom:14px">
-      <div>
-        <h1>Workshop Admin — Vacuum Adapter Shop</h1>
-        <span style="color:var(--muted)">Production Files, packing slips, status transitions &amp; reprints</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <span class="topbar-mark">MC</span>
+        <div>
+          <div class="topbar-name">Workshop Admin — {_esc(settings.shop_company_name)}</div>
+          <div class="topbar-sub">Production STL/SCAD files, packing slips, status transitions &amp; reprints</div>
+        </div>
       </div>
       <a class="btn" href="{_esc(base)}/">← Back to configurator</a>
     </div>
+  </header>
+  <main>
     {flash_html}
     <nav class="tabs">{tabs_html}</nav>
     <div class="card" style="overflow-x:auto">
@@ -267,7 +299,7 @@ def render_packing_slip(order: dict[str, Any], settings: Settings) -> str:
     body {{ margin: 0; padding: 24px; background: #fff; color: #111; font: 13.5px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }}
     .slip {{ max-width: 680px; margin: 0 auto; border: 1px solid #bbb; padding: 24px; }}
     .top {{ display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 16px; }}
-    h1 {{ margin: 0; font: 700 22px/1.1 Georgia, serif; }}
+    h1 {{ margin: 0; font: 700 20px/1.15 "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -0.02em; }}
     .mono {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }}
     table {{ width: 100%; border-collapse: collapse; margin: 12px 0; }}
     th, td {{ padding: 7px 6px; border-bottom: 1px solid #ddd; text-align: left; }}

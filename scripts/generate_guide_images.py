@@ -62,6 +62,27 @@ SHOTS: list[tuple[str, str]] = [
         "on the right a smooth round cordless vacuum accessory tip with a circumferential retaining groove near the mouth; "
         "no brand logos or text.",
     ),
+    (
+        "ruler-fallback",
+        f"{STYLE_BASE} Overhead close-up of a brushed stainless steel metric ruler held squarely across the widest "
+        "center diameter of a matte dark grey round vacuum hose opening standing upright on the beechwood bench, "
+        "clearly showing how to measure inner and outer diameter straight across the center without a caliper; "
+        "sharp millimeter tick marks, no brand logos or text.",
+    ),
+    (
+        "cleantec-d27",
+        f"{STYLE_BASE} Crisp 45-degree close-up studio photo of a matte dark anthracite cylindrical dust-extractor "
+        "hose bayonet plug resting on the light beechwood bench, clearly showing its three evenly spaced outer twist-lock "
+        "bayonet lugs and outer locking collar with a stainless steel vernier caliper resting beside it; "
+        "no brand logos, no text.",
+    ),
+    (
+        "dyson-v6",
+        f"{STYLE_BASE} Crisp 45-degree close-up studio photo of a smooth matte dark grey cordless vacuum accessory "
+        "male tubular tip on the beechwood bench, clearly highlighting the distinct circumferential outer retaining "
+        "groove positioned near the open mouth edge, with a stainless steel vernier caliper resting beside it; "
+        "no brand logos, no text.",
+    ),
 ]
 
 

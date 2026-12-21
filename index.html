@@ -4,507 +4,874 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Stofzuigeradapter op maat — MeloenCreations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --ink: #1c1915;
-      --muted: #5c564c;
-      --line: #d7d0c4;
-      --paper: #f3efe6;
-      --card: #fffcf7;
-      --well: #faf6ee;
-      --green: #0e5c32;
-      --green-dark: #0a4023;
-      --green-tint: #e8f1ea;
-      --warn: #8a530f;
-      --warn-bg: #fbf1df;
-      --danger: #8d2e24;
-      --danger-bg: #f8e8e4;
-      --wall: #d7e4d6;
-      --bore: #fffcf7;
+      --slate: #16202a;
+      --slate-mid: #22303e;
+      --slate-soft: #2e3f50;
+      --slate-ink: #f3f6f9;
+      --slate-muted: #9eb0c2;
+      --canvas: #f2f5f8;
+      --surface: #ffffff;
+      --well: #f7f9fb;
+      --ink: #131b23;
+      --muted: #526170;
+      --border: #d8e0e8;
+      --border-strong: #bcc8d4;
+      --cobalt: #1d5fd6;
+      --cobalt-dark: #154ab0;
+      --cobalt-wash: #ebf2fe;
+      --emerald: #0f7a52;
+      --emerald-wash: #e8f6f0;
+      --emerald-line: #4ee6ae;
+      --amber: #b85d14;
+      --amber-wash: #fdf3e7;
+      --danger: #b42318;
+      --danger-wash: #fef3f2;
+      --font-ui: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
     }
+
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
     body {
       margin: 0;
-      background: var(--paper);
+      background: var(--canvas);
       color: var(--ink);
-      font: 16px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      font: 15px/1.55 var(--font-ui);
+      -webkit-font-smoothing: antialiased;
     }
     button, input { font: inherit; }
     [hidden] { display: none !important; }
-    .tabular { font-variant-numeric: tabular-nums; }
-    .ui-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    .ui-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-    main {
-      max-width: 1120px;
+    /* =====================================================================
+       INSTRUMENT MASTHEAD (Machined Blueprint Slate #16202A)
+       ===================================================================== */
+    .topbar {
+      background: var(--slate);
+      color: var(--slate-ink);
+      border-bottom: 1px solid #263544;
+    }
+    .topbar-inner {
+      max-width: 1200px;
       margin: 0 auto;
-      padding: 20px 18px 64px;
-    }
-
-    /* Mobile sticky preview & price bar */
-    .mobile-pin {
-      display: none;
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: var(--card);
-      border-bottom: 1px solid var(--line);
-      padding: 8px 14px;
-      margin: -20px -18px 14px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .mobile-pin svg { width: 54px; height: 46px; flex: none; display: block; }
-    .mobile-pin .mp-info { flex: 1; min-width: 0; font-size: 13px; }
-    .mobile-pin .mp-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mobile-pin .mp-dims { color: var(--muted); font: 500 12px/1.2 ui-monospace, Menlo, monospace; }
-    .mobile-pin .mp-price { font: 700 18px/1.1 ui-monospace, Menlo, monospace; color: var(--green-dark); white-space: nowrap; }
-
-    /* Top editorial masthead */
-    .masthead {
+      padding: 20px 24px 22px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--line);
+      align-items: center;
+      gap: 16px;
     }
-    .masthead h1 {
-      margin: 0 0 6px;
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+    .brand-block {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      max-width: 68ch;
     }
-    .masthead p {
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      flex: none;
+      border-radius: 9px;
+      background: var(--slate-mid);
+      border: 1px solid var(--slate-soft);
+      display: grid;
+      place-items: center;
+      margin-top: 2px;
+    }
+    .brand-block h1 {
       margin: 0;
-      max-width: 58ch;
-      color: var(--muted);
-      font-size: 15.5px;
+      font-size: clamp(22px, 2.6vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      color: #ffffff;
     }
+    .brand-block p {
+      margin: 5px 0 0;
+      color: var(--slate-muted);
+      font-size: 14.5px;
+      line-height: 1.45;
+    }
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .guide-jump-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 15px;
+      border-radius: 8px;
+      border: 1px solid var(--slate-soft);
+      background: var(--slate-mid);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .guide-jump-btn:hover { background: var(--slate-soft); }
+    .guide-jump-btn:focus-visible { outline: 2px solid #80b0ff; outline-offset: 2px; }
+
     .lang-switch {
       display: inline-flex;
-      border: 1px solid var(--line);
-      border-radius: 6px;
+      border: 1px solid var(--slate-soft);
+      border-radius: 8px;
       overflow: hidden;
-      background: var(--card);
+      background: var(--slate-mid);
     }
     .lang-switch button {
       border: 0;
       background: transparent;
-      padding: 8px 14px;
+      color: var(--slate-muted);
+      padding: 0 14px;
       min-height: 44px;
       cursor: pointer;
-      font: 600 13.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
     }
     .lang-switch button[aria-pressed="true"] {
-      background: var(--green);
-      color: #fff;
+      background: var(--cobalt);
+      color: #ffffff;
     }
 
-    /* Preset ledger strip */
-    .presets-band { margin-top: 18px; }
-    .presets-head {
+    /* Engineering spec bar under masthead */
+    .spec-strip {
+      background: #1c2834;
+      border-top: 1px solid #253444;
+    }
+    .spec-strip-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .spec-cell {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      color: #d6e0ea;
+    }
+    .spec-cell svg { width: 17px; height: 17px; flex: none; color: var(--emerald-line); }
+
+    /* Mobile pinned preview & price bar */
+    .mobile-pin {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--slate);
+      color: #ffffff;
+      border-bottom: 1px solid var(--slate-soft);
+      padding: 8px 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .mobile-pin svg { width: 52px; height: 44px; flex: none; display: block; }
+    .mobile-pin .mp-info { flex: 1; min-width: 0; }
+    .mobile-pin .mp-title { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mobile-pin .mp-dims { font: 500 12px/1.2 var(--font-mono); color: var(--slate-muted); }
+    .mobile-pin .mp-price { font: 600 18px/1 var(--font-mono); color: var(--emerald-line); white-space: nowrap; }
+
+    /* =====================================================================
+       MAIN CONTAINER & PRESET DIRECTORY
+       ===================================================================== */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 26px 24px 72px;
+    }
+
+    .presets-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px 22px;
+    }
+    .presets-header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
+      align-items: flex-end;
+      gap: 14px;
+      margin-bottom: 16px;
     }
-    .kicker {
-      font: 700 12px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+    .presets-header h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--slate);
+    }
+    .presets-header p {
+      margin: 3px 0 0;
+      font-size: 13.5px;
       color: var(--muted);
     }
-    .cat-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cat-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
     .cat-tabs button {
       min-height: 44px;
-      padding: 8px 14px;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      background: var(--card);
+      padding: 0 15px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--well);
       color: var(--ink);
+      font-weight: 600;
+      font-size: 13.5px;
       cursor: pointer;
-      font: 600 13.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
+    .cat-tabs button:hover { border-color: var(--border-strong); background: #edf1f5; }
     .cat-tabs button[aria-selected="true"] {
-      background: var(--ink);
-      color: #fff;
-      border-color: var(--ink);
-    }
-    .preset-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 8px;
-    }
-    .preset-card {
-      min-height: 54px;
-      padding: 10px 12px;
-      text-align: left;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 4px;
-    }
-    .preset-card:hover { border-color: var(--green); }
-    .preset-card[aria-pressed="true"] {
-      border-color: var(--green);
-      background: var(--green-tint);
-      box-shadow: inset 3px 0 0 var(--green);
-    }
-    .preset-card .p-title { font-weight: 700; font-size: 14.5px; color: var(--ink); line-height: 1.25; }
-    .preset-card .p-meta {
-      font: 500 12px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--muted);
+      background: var(--slate);
+      border-color: var(--slate);
+      color: #ffffff;
     }
 
-    /* Two-column drafting bench */
-    .bench {
+    .preset-grid {
       display: grid;
-      grid-template-columns: minmax(320px, 1.05fr) minmax(300px, 0.95fr);
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .preset-card {
+      min-height: 68px;
+      padding: 12px 14px;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .preset-card:hover { border-color: var(--cobalt); background: #fafcff; }
+    .preset-card[aria-pressed="true"] {
+      border-color: var(--cobalt);
+      background: var(--cobalt-wash);
+      box-shadow: inset 0 0 0 1px var(--cobalt);
+    }
+    .preset-icon {
+      width: 34px;
+      height: 34px;
+      flex: none;
+      border-radius: 7px;
+      background: var(--well);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--slate);
+      margin-top: 1px;
+    }
+    .preset-card[aria-pressed="true"] .preset-icon {
+      background: #ffffff;
+      border-color: #b7d0fb;
+      color: var(--cobalt);
+    }
+    .preset-body { min-width: 0; }
+    .preset-card .p-title {
+      display: block;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .preset-card .p-meta {
+      display: block;
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* =====================================================================
+       TWO-COLUMN CONFIGURATOR & PRECISION BLUEPRINT SPECIMEN STAGE
+       ===================================================================== */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr);
       gap: 24px;
-      margin-top: 18px;
+      margin-top: 22px;
       align-items: start;
     }
     .panel {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
     }
-    .panel + .panel { margin-top: 14px; }
-    .sticky-plate { position: sticky; top: 16px; }
+    .panel + .panel { margin-top: 16px; }
     .panel-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-      border-bottom: 1px solid var(--line);
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
     }
-    .panel-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+    .panel-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--slate);
+    }
+    .inline-help-link {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--cobalt);
+      text-decoration: none;
+    }
+    .inline-help-link:hover { text-decoration: underline; }
+
     .badge-custom {
-      font: 600 11px/1 ui-monospace, Menlo, monospace;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: 4px 7px;
-      border-radius: 4px;
-      background: var(--warn-bg);
-      color: var(--warn);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--amber-wash);
+      color: var(--amber);
+      border: 1px solid #f0cfa9;
     }
     .callout {
-      padding: 10px 12px;
-      border-radius: 6px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
       background: var(--well);
-      border-left: 3px solid var(--green);
-      font-size: 14px;
-      margin-bottom: 14px;
+      border-left: 3px solid var(--cobalt);
+      font-size: 13.5px;
+      color: var(--ink);
+      margin-bottom: 16px;
     }
-    .callout.warn { background: var(--warn-bg); border-left-color: var(--warn); color: var(--warn); }
-    .callout.err { background: var(--danger-bg); border-left-color: var(--danger); color: var(--danger); }
+    .callout.warn { background: var(--amber-wash); border-left-color: var(--amber); color: #7a3c09; }
+    .callout.err { background: var(--danger-wash); border-left-color: var(--danger); color: var(--danger); }
 
-    /* Controls */
+    /* Form Controls */
     .field-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px;
+      gap: 14px;
+      margin-bottom: 14px;
     }
-    .field { margin-bottom: 12px; }
+    .field { margin-bottom: 14px; }
     .field-row .field { margin-bottom: 0; }
     .field label, .field .f-label {
-      display: block;
-      font: 600 13px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--slate);
       margin-bottom: 6px;
     }
     .hint {
       display: block;
-      margin-top: 5px;
-      font: 400 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin-top: 6px;
+      font-size: 13px;
       color: var(--muted);
+      line-height: 1.4;
     }
     .stepper {
       display: flex;
       align-items: stretch;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: #ffffff;
       overflow: hidden;
     }
-    .stepper:focus-within { outline: 2px solid var(--green); border-color: var(--green); }
+    .stepper:focus-within { outline: 2px solid var(--cobalt); border-color: var(--cobalt); }
     .stepper button {
       border: 0;
       background: var(--well);
-      color: var(--ink);
-      min-width: 40px;
+      color: var(--slate);
+      min-width: 42px;
       min-height: 44px;
       cursor: pointer;
-      font: 700 16px/1 ui-monospace, Menlo, monospace;
+      font: 600 17px/1 var(--font-mono);
     }
-    .stepper button:hover { background: var(--green-tint); }
+    .stepper button:hover { background: var(--cobalt-wash); color: var(--cobalt); }
     .stepper input[type="number"] {
       width: 100%;
       min-width: 0;
       border: 0;
       padding: 8px 6px;
       text-align: center;
-      font: 600 16px/1 ui-monospace, Menlo, monospace;
+      font: 600 16px/1 var(--font-mono);
       color: var(--ink);
-      background: #fff;
+      background: #ffffff;
     }
     .stepper input[type="number"]:focus { outline: none; }
     .stepper .unit {
       display: grid;
       place-items: center;
-      padding: 0 8px;
-      font: 500 12px/1 ui-monospace, Menlo, monospace;
+      padding: 0 10px 0 4px;
+      font: 500 12.5px/1 var(--font-mono);
       color: var(--muted);
     }
-    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .seg.three { grid-template-columns: repeat(3, 1fr); }
     .seg.four { grid-template-columns: repeat(4, 1fr); }
     .seg button {
       min-height: 44px;
-      padding: 6px 8px;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      background: #fff;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: #ffffff;
       color: var(--ink);
       cursor: pointer;
-      font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 1.25;
+      text-align: center;
     }
+    .seg button:hover { border-color: var(--cobalt); background: #fafcff; }
     .seg button[aria-pressed="true"] {
-      background: var(--green-tint);
-      border-color: var(--green);
-      color: var(--green-dark);
-      font-weight: 700;
+      background: var(--cobalt-wash);
+      border-color: var(--cobalt);
+      color: var(--cobalt-dark);
+      box-shadow: inset 0 0 0 1px var(--cobalt);
     }
-    .quick-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .seg button .sub-face {
+      display: block;
+      font-weight: 500;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .seg button[aria-pressed="true"] .sub-face { color: var(--cobalt-dark); }
+
+    .quick-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .quick-pills button {
       min-height: 36px;
-      padding: 4px 10px;
-      border: 1px solid var(--line);
-      border-radius: 5px;
+      padding: 0 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
       background: var(--well);
       cursor: pointer;
-      font: 600 12.5px/1 ui-monospace, Menlo, monospace;
-      color: var(--ink);
+      font: 600 12.5px/1 var(--font-mono);
+      color: var(--slate);
     }
-    .quick-pills button:hover { border-color: var(--green); background: var(--green-tint); }
-    input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--green); }
+    .quick-pills button:hover { border-color: var(--cobalt); background: var(--cobalt-wash); color: var(--cobalt); }
+    input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--cobalt); }
     .check-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      min-height: 40px;
-      font: 600 13.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      gap: 10px;
+      min-height: 42px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--slate);
       cursor: pointer;
     }
-    .check-row input { width: 18px; height: 18px; accent-color: var(--green); }
+    .check-row input { width: 18px; height: 18px; accent-color: var(--cobalt); }
 
-    /* Right plate: Cross-section / Measuring Guide toggle */
-    .plate-tabs {
-      display: inline-flex;
-      border: 1px solid var(--line);
-      border-radius: 6px;
+    /* =====================================================================
+       STICKY RIGHT PLATE: BLUEPRINT SPECIMEN STAGE + ORDER SHEET
+       ===================================================================== */
+    .sticky-column { position: sticky; top: 18px; }
+    .specimen-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
       overflow: hidden;
-      background: var(--well);
     }
-    .plate-tabs button {
-      border: 0;
-      background: transparent;
-      padding: 7px 12px;
-      min-height: 38px;
-      cursor: pointer;
-      font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--muted);
+    .blueprint-stage {
+      background-color: var(--slate);
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px);
+      background-size: 20px 20px;
+      padding: 16px 18px 14px;
+      color: #ffffff;
     }
-    .plate-tabs button[aria-pressed="true"] {
-      background: var(--ink);
-      color: #fff;
+    .stage-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
     }
-    svg.diagram { width: 100%; height: auto; display: block; }
-    .summary-line {
-      margin: 8px 0 0;
-      font: 400 13.5px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--muted);
+    .stage-head h2 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #ffffff;
     }
-
-    /* Measuring guide cards */
-    .guide-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    .guide-card {
-      border: 1px solid var(--line);
+    .stage-pill {
+      font: 500 12px/1 var(--font-mono);
+      padding: 5px 9px;
       border-radius: 6px;
-      padding: 10px 12px;
-      background: var(--well);
+      background: rgba(255,255,255,0.08);
+      color: #d6e4f0;
+      border: 1px solid rgba(255,255,255,0.12);
     }
-    .guide-card h3 {
-      margin: 0 0 6px;
-      font: 700 13.5px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    svg.diagram { width: 100%; height: auto; display: block; max-height: 330px; }
+    .stage-readout {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
     }
-    .guide-card img {
-      width: 100%;
-      height: auto;
-      display: block;
-      border-radius: 4px;
-      border: 1px solid var(--line);
-      margin-bottom: 6px;
-    }
-    .guide-card svg {
-      width: 100%;
-      max-height: 76px;
-      display: block;
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 4px;
-    }
-    .guide-card p {
-      margin: 6px 0 0;
-      font: 400 12.5px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--muted);
-    }
+    .readout-item .rk { display: block; font-size: 11.5px; color: var(--slate-muted); }
+    .readout-item .rv { display: block; font: 600 13.5px/1.3 var(--font-mono); color: #ffffff; }
 
-    /* Price & actions plate */
-    .price-block {
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid var(--line);
-    }
-    .price-top {
+    .order-sheet { padding: 18px 20px 20px; }
+    .summary-line { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+    .price-row-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
     }
-    .price-main {
-      font: 700 28px/1 ui-monospace, Menlo, monospace;
-      color: var(--green-dark);
+    .price-figure {
+      font: 700 30px/1 var(--font-mono);
+      color: var(--slate);
+      letter-spacing: -0.02em;
     }
-    .price-sub {
-      margin-top: 4px;
-      font: 400 12.5px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--muted);
+    .price-vat { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    .shipping-pill {
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: 7px;
+      background: var(--well);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--ink);
     }
-    .qty-box { width: 124px; flex: none; }
+    .shipping-pill.free {
+      background: var(--emerald-wash);
+      border-color: #b7e4d1;
+      color: var(--emerald);
+      font-weight: 600;
+    }
+    .qty-box { width: 128px; flex: none; }
+
     .btn-primary {
       width: 100%;
-      min-height: 48px;
-      margin-top: 12px;
+      min-height: 50px;
+      margin-top: 14px;
       border: 0;
-      border-radius: 6px;
-      background: var(--green);
-      color: #fff;
+      border-radius: 9px;
+      background: var(--cobalt);
+      color: #ffffff;
       cursor: pointer;
-      font: 700 15px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 10px 16px;
     }
-    .btn-primary:hover:enabled { background: var(--green-dark); }
-    .btn-primary:disabled { background: #b7b1a6; cursor: not-allowed; }
-    .free-actions {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-      margin-top: 8px;
+    .btn-primary:hover:enabled { background: var(--cobalt-dark); }
+    .btn-primary:disabled { background: #a8b5c4; cursor: not-allowed; }
+    .btn-primary:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+
+    .trust-note {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--emerald-wash);
+      color: #0b5a3c;
+      font-size: 12.5px;
+      line-height: 1.45;
     }
-    .btn-secondary {
-      min-height: 44px;
-      border: 1px solid var(--green);
-      border-radius: 6px;
-      background: transparent;
-      color: var(--green-dark);
-      cursor: pointer;
-      padding: 8px 12px;
-      font: 600 13.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    .btn-secondary:hover:enabled { background: var(--green-tint); }
-    .btn-secondary:disabled { color: #b7b1a6; border-color: #b7b1a6; cursor: not-allowed; }
 
     /* Inline NL Checkout drawer */
     .checkout-box {
       margin-top: 14px;
-      padding: 14px;
-      border: 1px solid var(--green);
-      border-radius: 6px;
-      background: var(--well);
+      padding: 16px;
+      border: 1px solid #b7d0fb;
+      border-radius: var(--radius-md);
+      background: #f8fbff;
     }
-    .checkout-box h3 {
-      margin: 0 0 10px;
-      font: 700 15px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
+    .checkout-box h3 { margin: 0 0 12px; font-size: 15px; font-weight: 700; color: var(--slate); }
     .text-input {
       width: 100%;
-      min-height: 42px;
-      padding: 8px 10px;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      background: #fff;
+      min-height: 44px;
+      padding: 8px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      background: #ffffff;
       color: var(--ink);
-      font: 400 14.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14.5px;
     }
-    .text-input:focus { outline: 2px solid var(--green); border-color: var(--green); }
-    .status-msg {
-      margin: 10px 0 0;
-      font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    .text-input:focus { outline: 2px solid var(--cobalt); border-color: var(--cobalt); }
+
+    /* Free STL maker box (separate & understated below order sheet) */
+    .maker-box {
+      margin-top: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+    .maker-box-head {
+      font-size: 13px;
+      font-weight: 600;
       color: var(--muted);
+      margin-bottom: 10px;
     }
+    .free-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+    .btn-secondary {
+      min-height: 44px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--well);
+      color: var(--slate);
+      cursor: pointer;
+      padding: 8px 14px;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+    .btn-secondary:hover:enabled { border-color: var(--slate); background: #ebf0f5; }
+    .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status-msg { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
     .status-msg:empty { display: none; }
 
-    /* Footer */
+    /* =====================================================================
+       ALWAYS-VISIBLE ILLUSTRATED MEASURING MANUAL (#measuring-guide)
+       ===================================================================== */
+    .manual-section {
+      margin-top: 40px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+    }
+    .manual-header {
+      max-width: 72ch;
+      margin-bottom: 20px;
+    }
+    .manual-header h2 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 2.4vw, 26px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--slate);
+    }
+    .manual-header p {
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    /* Quick visual rule: Slides Over vs Slides In */
+    .fit-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .fit-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    .fit-card svg { width: 108px; height: 74px; flex: none; }
+    .fit-card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--slate); }
+    .fit-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+
+    /* 6-card Studio Photography Measuring Manual */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .guide-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .guide-photo-wrap {
+      position: relative;
+      background: var(--slate);
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+    .guide-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .guide-photo-wrap svg.fallback-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .guide-content {
+      padding: 18px 20px 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .guide-content h3 {
+      margin: 0 0 8px;
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--slate);
+    }
+    .guide-steps {
+      margin: 0 0 12px;
+      padding-left: 18px;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .guide-steps li + li { margin-top: 4px; }
+    .guide-mistake {
+      margin-top: auto;
+      padding: 9px 12px;
+      border-radius: 7px;
+      background: var(--amber-wash);
+      border-left: 3px solid var(--amber);
+      font-size: 13px;
+      color: #7a3c09;
+    }
+
+    /* =====================================================================
+       QUALITY / MATERIAL PROOF & LEGAL FOOTER
+       ===================================================================== */
+    .craft-strip {
+      margin-top: 36px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .craft-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+    .craft-card h3 { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--slate); }
+    .craft-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+
     footer.legal {
-      margin-top: 28px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
-      font: 400 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.55;
       color: var(--muted);
       display: grid;
       gap: 6px;
     }
     footer.legal strong { color: var(--ink); }
 
-    @media (max-width: 860px) {
-      .bench { grid-template-columns: 1fr; }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+      .sticky-column { position: static; }
       .mobile-pin { display: flex; }
-      .sticky-plate { position: static; }
-      .field-row { grid-template-columns: 1fr; }
-      .free-actions { grid-template-columns: 1fr; }
+      .spec-strip-inner { grid-template-columns: repeat(2, 1fr); }
+      .fit-compare, .guide-grid, .craft-strip { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      main { padding: 18px 14px 56px; }
+      .topbar-inner { padding: 16px 14px; }
+      .spec-strip-inner { padding: 10px 14px; grid-template-columns: 1fr; }
+      .field-row, .free-actions { grid-template-columns: 1fr; }
+      .fit-card { flex-direction: column; align-items: flex-start; }
     }
   </style>
 </head>
 <body>
-  <main>
-    <div class="mobile-pin" id="mobile-pin">
-      <svg id="mobile-diagram" viewBox="0 0 80 80" aria-hidden="true"></svg>
-      <div class="mp-info">
-        <div class="mp-title" id="mp-title"></div>
-        <div class="mp-dims" id="mp-dims"></div>
-      </div>
-      <div class="mp-price tabular" id="mp-price"></div>
+  <div class="mobile-pin" id="mobile-pin">
+    <svg id="mobile-diagram" viewBox="0 0 80 80" aria-hidden="true"></svg>
+    <div class="mp-info">
+      <div class="mp-title" id="mp-title"></div>
+      <div class="mp-dims" id="mp-dims"></div>
     </div>
+    <div class="mp-price" id="mp-price"></div>
+  </div>
 
-    <header class="masthead">
-      <div>
-        <h1 id="t-title">Stofzuigeradapter op maat</h1>
-        <p id="t-subtitle"></p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M5 4h14v5l-3 3v8H8v-8L5 9V4z" stroke="#4EE6AE" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M9 4v4.2M15 4v4.2" stroke="#8FB8FF" stroke-width="1.4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="t-title">Stofzuigeradapter op maat</h1>
+          <p id="t-subtitle"></p>
+        </div>
       </div>
-      <div class="lang-switch" role="group" aria-label="Language">
-        <button type="button" id="lang-nl" aria-pressed="true">NL</button>
-        <button type="button" id="lang-en" aria-pressed="false">EN</button>
+      <div class="topbar-controls">
+        <a href="#measuring-guide" class="guide-jump-btn" id="tab-guide">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/>
+            <path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/>
+          </svg>
+          <span id="t-guide-btn"></span>
+        </a>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" id="lang-nl" aria-pressed="true">NL</button>
+          <button type="button" id="lang-en" aria-pressed="false">EN</button>
+        </div>
       </div>
-    </header>
+    </div>
+    <div class="spec-strip">
+      <div class="spec-strip-inner">
+        <div class="spec-cell">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="t-spec-1"></span>
+        </div>
+        <div class="spec-cell">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="t-spec-2"></span>
+        </div>
+        <div class="spec-cell">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="t-spec-3"></span>
+        </div>
+        <div class="spec-cell">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="t-spec-4"></span>
+        </div>
+      </div>
+    </div>
+  </header>
 
-    <section class="presets-band" aria-labelledby="t-preset-kicker">
-      <div class="presets-head">
-        <span class="kicker" id="t-preset-kicker"></span>
+  <main>
+    <section class="presets-section" aria-labelledby="t-preset-heading">
+      <div class="presets-header">
+        <div>
+          <h2 id="t-preset-heading"></h2>
+          <p id="t-preset-sub"></p>
+        </div>
         <div class="cat-tabs" role="tablist">
           <button type="button" data-cat="workshop" aria-selected="true" id="t-cat-workshop"></button>
           <button type="button" data-cat="household" aria-selected="false" id="t-cat-household"></button>
@@ -515,12 +882,15 @@
       <div class="preset-grid" id="preset-grid"></div>
     </section>
 
-    <div class="bench">
+    <div class="workspace">
       <form id="adapter-form" novalidate>
         <section class="panel">
           <div class="panel-head">
             <h2 id="t-top-heading"></h2>
-            <span class="badge-custom" id="badge-customized" hidden></span>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="badge-custom" id="badge-customized" hidden></span>
+              <a href="#measuring-guide" class="inline-help-link" id="t-help-link-1"></a>
+            </div>
           </div>
           <div class="callout" id="preset-note" hidden></div>
 
@@ -569,6 +939,7 @@
         <section class="panel">
           <div class="panel-head">
             <h2 id="t-bottom-heading"></h2>
+            <a href="#measuring-guide" class="inline-help-link" id="t-help-link-2"></a>
           </div>
           <div class="field-row">
             <div class="field">
@@ -591,7 +962,7 @@
               </div>
             </div>
           </div>
-          <div class="field">
+          <div class="field" style="margin-bottom:0">
             <span class="f-label" id="t-bottom-face"></span>
             <div class="seg">
               <button type="button" data-radio="measurement" data-val="inner" aria-pressed="false" id="t-bottom-inner"></button>
@@ -681,97 +1052,125 @@
                 </div>
               </div>
               <div class="field">
-                <span class="hint" id="t-allow-hint" style="margin-top:24px"></span>
+                <span class="hint" id="t-allow-hint" style="margin-top:26px"></span>
               </div>
             </div>
           </div>
         </section>
       </form>
 
-      <aside class="panel sticky-plate">
-        <div class="panel-head">
-          <h2 id="t-plate-heading"></h2>
-          <div class="plate-tabs" role="tablist">
-            <button type="button" id="tab-section" aria-pressed="true"></button>
-            <button type="button" id="tab-guide" aria-pressed="false"></button>
-          </div>
-        </div>
-
-        <div id="view-section">
-          <svg id="diagram" class="diagram" role="img" aria-labelledby="diagram-title">
-            <title id="diagram-title"></title>
-          </svg>
-          <p class="summary-line" id="summary"></p>
-        </div>
-
-        <div id="view-guide" hidden>
-          <div class="guide-list" id="guide-list"></div>
-        </div>
-
-        <div class="callout err" id="error" role="alert" hidden></div>
-
-        <div class="price-block">
-          <div class="price-top">
-            <div>
-              <div class="price-main tabular" id="price-display">€16,95</div>
-              <div class="price-sub" id="t-price-meta"></div>
+      <aside class="sticky-column">
+        <div class="specimen-card">
+          <div class="blueprint-stage">
+            <div class="stage-head">
+              <h2 id="t-stage-heading"></h2>
+              <span class="stage-pill" id="stage-allowance-pill"></span>
             </div>
-            <div class="qty-box">
-              <div class="stepper">
-                <button type="button" id="qty-minus" aria-label="-1">−</button>
-                <input id="quantity" type="number" min="1" max="20" step="1" value="1" aria-label="Quantity">
-                <span class="unit">×</span>
-                <button type="button" id="qty-plus" aria-label="+1">+</button>
+            <svg id="diagram" class="diagram" role="img" aria-labelledby="diagram-title">
+              <title id="diagram-title"></title>
+            </svg>
+            <div class="stage-readout">
+              <div class="readout-item">
+                <span class="rk" id="t-rd-height"></span>
+                <span class="rv" id="rd-height-val">—</span>
+              </div>
+              <div class="readout-item">
+                <span class="rk" id="t-rd-bottom"></span>
+                <span class="rv" id="rd-bottom-val">—</span>
+              </div>
+              <div class="readout-item">
+                <span class="rk" id="t-rd-wall"></span>
+                <span class="rv" id="rd-wall-val">—</span>
               </div>
             </div>
           </div>
-          <div class="price-sub" id="shipping-line"></div>
 
-          <button type="button" class="btn-primary" id="btn-open-checkout"></button>
+          <div class="order-sheet">
+            <p class="summary-line" id="summary"></p>
+            <div class="callout err" id="error" role="alert" hidden></div>
 
-          <div class="checkout-box" id="checkout-box" hidden>
-            <h3 id="t-checkout-title"></h3>
-            <div class="field">
-              <label for="c-name" id="t-c-name"></label>
-              <input id="c-name" class="text-input" type="text" autocomplete="name" required>
-            </div>
-            <div class="field">
-              <label for="c-email" id="t-c-email"></label>
-              <input id="c-email" class="text-input" type="email" autocomplete="email" required>
-            </div>
-            <div class="field-row">
-              <div class="field">
-                <label for="c-street" id="t-c-street"></label>
-                <input id="c-street" class="text-input" type="text" autocomplete="address-line1" required>
+            <div class="price-row-top">
+              <div>
+                <div class="price-figure" id="price-display">€16,95</div>
+                <div class="price-vat" id="t-price-meta"></div>
               </div>
-              <div class="field">
-                <label for="c-house" id="t-c-house"></label>
-                <input id="c-house" class="text-input" type="text" required>
+              <div class="qty-box">
+                <div class="stepper">
+                  <button type="button" id="qty-minus" aria-label="-1">−</button>
+                  <input id="quantity" type="number" min="1" max="20" step="1" value="1" aria-label="Quantity">
+                  <span class="unit">×</span>
+                  <button type="button" id="qty-plus" aria-label="+1">+</button>
+                </div>
               </div>
             </div>
-            <div class="field-row">
+
+            <div class="shipping-pill" id="shipping-line"></div>
+            <button type="button" class="btn-primary" id="btn-open-checkout"></button>
+
+            <div class="checkout-box" id="checkout-box" hidden>
+              <h3 id="t-checkout-title"></h3>
               <div class="field">
-                <label for="c-postcode" id="t-c-postcode"></label>
-                <input id="c-postcode" class="text-input" type="text" placeholder="1234 AB" autocomplete="postal-code" required>
+                <label for="c-name" id="t-c-name"></label>
+                <input id="c-name" class="text-input" type="text" autocomplete="name" required>
               </div>
               <div class="field">
-                <label for="c-city" id="t-c-city"></label>
-                <input id="c-city" class="text-input" type="text" autocomplete="address-level2" required>
+                <label for="c-email" id="t-c-email"></label>
+                <input id="c-email" class="text-input" type="email" autocomplete="email" required>
               </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="c-street" id="t-c-street"></label>
+                  <input id="c-street" class="text-input" type="text" autocomplete="address-line1" required>
+                </div>
+                <div class="field">
+                  <label for="c-house" id="t-c-house"></label>
+                  <input id="c-house" class="text-input" type="text" required>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="c-postcode" id="t-c-postcode"></label>
+                  <input id="c-postcode" class="text-input" type="text" placeholder="1234 AB" autocomplete="postal-code" required>
+                </div>
+                <div class="field">
+                  <label for="c-city" id="t-c-city"></label>
+                  <input id="c-city" class="text-input" type="text" autocomplete="address-level2" required>
+                </div>
+              </div>
+              <p class="hint" id="t-maatwerk"></p>
+              <div class="callout err" id="checkout-error" hidden></div>
+              <button type="button" class="btn-primary" id="btn-submit-order"></button>
             </div>
-            <p class="hint" id="t-maatwerk"></p>
-            <div class="callout err" id="checkout-error" hidden></div>
-            <button type="button" class="btn-primary" id="btn-submit-order"></button>
+
+            <div class="trust-note" id="t-trust-note"></div>
           </div>
+        </div>
 
+        <div class="maker-box">
+          <div class="maker-box-head" id="t-maker-head"></div>
           <div class="free-actions">
             <button type="button" class="btn-secondary" id="download-stl"></button>
-            <button type="button" class="btn-secondary" id="download">SCAD</button>
+            <button type="button" class="btn-secondary" id="download">OpenSCAD (.scad)</button>
           </div>
           <p class="status-msg" id="status" role="status"></p>
         </div>
       </aside>
     </div>
+
+    <!-- ===================================================================
+         ALWAYS-VISIBLE ILLUSTRATED MEASURING MANUAL
+         =================================================================== -->
+    <section class="manual-section" id="measuring-guide" aria-labelledby="t-manual-title">
+      <div class="manual-header">
+        <h2 id="t-manual-title"></h2>
+        <p id="t-manual-intro"></p>
+      </div>
+
+      <div class="fit-compare" id="fit-compare"></div>
+      <div class="guide-grid" id="guide-grid"></div>
+    </section>
+
+    <section class="craft-strip" id="craft-strip"></section>
 
     <footer class="legal">
       <div><strong id="t-trademark"></strong></div>
@@ -2099,65 +2498,152 @@ echo(Lead_in_chamfer = chamfer_size);
     const COPY = {
       nl: {
         title: "Stofzuigeradapter op maat",
-        subtitle: "Geprint in stevig PETG en binnen 2 werkdagen verzonden in Nederland. Gratis STL voor eigen gebruik blijft altijd beschikbaar.",
-        presetKicker: "1. Kies een startpunt (meet uw aansluiting altijd na)",
+        subtitle: "Precisie-geprint in slagvast PETG op maat van uw stofzuiger of gereedschap. Binnen 2 werkdagen verzonden vanuit Nederland.",
+        guideBtn: "Meetgids met foto’s",
+        spec1: "Slagvast PETG (tot 75 °C)",
+        spec2: "0,1 mm nauwkeurige maatvoering",
+        spec3: "Verzending binnen 2 werkdagen",
+        spec4: "Pasgarantie: €0 bij onze maatfout",
+        presetHeading: "Kies een startpunt of vul zelf uw maten in",
+        presetSub: "Elke preset vult richtmaten in als vertrekpunt. Meet uw eigen slang of machinepoort altijd even na met de meetgids hieronder.",
         catWorkshop: "Werkplaats",
         catHousehold: "Huishouden",
         catCordless: "Snoerloos",
-        customStart: "Ik vul zelf maten in",
-        topHeading: "Bovenkant",
-        bottomHeading: "Onderkant (printbed)",
-        optionsHeading: "Wanddikte, bocht, stopper & printspeling",
-        topConnector: "Aansluiting",
+        customStart: "Eigen maten invullen",
+        topHeading: "Bovenkant van de adapter",
+        bottomHeading: "Onderkant van de adapter",
+        optionsHeading: "Wanddikte, bocht, stopper en printspeling",
+        helpLink: "Hoe meet ik dit?",
+        topConnector: "Type aansluiting",
         cleantec: "CLEANTEC D27 mof",
         dyson: "Dyson V6 tip",
-        tube: "Buis op maat",
-        topHint: "CLEANTEC D27 past op een Festool D27 bajonetslang. Dyson V6 past alleen op V6 / DC35 / DC45 / DC52 / DC58 / DC59.",
+        tube: "Ronde buis op maat",
+        topHint: "CLEANTEC D27 past op een Festool D27 bajonetslang. Dyson V6 past uitsluitend op V6, DC35, DC45, DC52, DC58 en DC59.",
         diameter: "Diameter (stappen van 0,1 mm)",
         length: "Insteeklengte (15–60 mm)",
-        fitFace: "Passing",
-        slidesOver: "Schuift eroverheen (binnen Ø)",
-        slidesIn: "Schuift erin (buiten Ø)",
+        fitFace: "Hoe sluit deze kant aan?",
+        slidesOverMain: "Schuift eroverheen",
+        slidesOverSub: "U meet de buitenkant (binnen Ø)",
+        slidesInMain: "Schuift erin",
+        slidesInSub: "U meet de binnenkant (buiten Ø)",
         wall: "Wanddikte (2,0–4,0 mm)",
-        wallWarn: "Sterktewaarschuwing: wanddikte onder 2,4 mm is minder sterk bij zijdelingse belasting.",
+        wallWarn: "Wanddikte onder 2,4 mm is minder sterk bij zijdelingse kracht op de slang.",
         angle: "Bocht (−90° tot 90°)",
         align: "Uitlijning onderbuis",
         centered: "Gecentreerd",
-        edge: "Langs één rand (+€5)",
-        stopper: "Stopper-rand (+€5)",
+        edge: "Langs één rand (+€5,00)",
+        stopper: "Aanslagrand / stopper (+€5,00)",
         stopNone: "Geen",
         stopIn: "Binnen",
         stopOut: "Buiten",
         stopBoth: "Beide",
         stopLen: "Stopperlengte",
         stopHeight: "Stopperhoogte",
-        optimize: "Printspeling toepassen (aanbevolen)",
-        allow: "Printspeling (0,0–0,6 mm)",
-        allowHint: "Binnendiameter wordt iets ruimer geprint, buitendiameter iets slanker. 0,2 mm past op de meeste printers.",
-        plateHeading: "Specificatie",
-        tabSection: "Doorsnede",
-        tabGuide: "Meethulp",
+        optimize: "Automatische printspeling toepassen (aanbevolen)",
+        allow: "Speling (0,0–0,6 mm)",
+        allowHint: "Opent binnenmaten en versmalt buitenmaten met 0,2 mm zodat het geprinte onderdeel direct past.",
+        stageHeading: "Technische doorsnede",
+        stageAllow: (v) => `Printspeling +${v} mm`,
+        stageAllowOff: "Printspeling uit",
+        rdHeight: "Totale hoogte",
+        rdBottom: "Onder binnen / buiten",
+        rdWall: "Wand & inloopfase",
         customized: "Aangepast",
-        priceMeta: "incl. 21% btw · PETG · verzending binnen 2 werkdagen",
-        shippingFree: "Gratis NL-verzending (vanaf €45)",
-        shippingPaid: (rem) => `NL-verzending €6,95 (gratis vanaf €45 · nog €${rem} erbij)`,
-        openCheckout: (tot) => `Bestel PETG-adapter · €${tot} (iDEAL | Wero)`,
-        checkoutTitle: "Verzendgegevens (Nederland)",
-        cName: "Naam",
-        cEmail: "E-mailadres (voor orderbevestiging)",
-        cStreet: "Straat",
-        cHouse: "Huisnr.",
-        cPostcode: "Postcode (NL)",
+        priceMeta: "Inclusief 21% btw, PETG-print op maat",
+        shippingFree: "Gratis verzending in Nederland (bestelling vanaf €45,00)",
+        shippingPaid: (rem) => `Verzending Nederland €6,95 — nog €${rem} tot gratis verzending`,
+        openCheckout: (tot) => `Bestel in PETG voor €${tot} (iDEAL | Wero)`,
+        checkoutTitle: "Verzendgegevens voor Nederland",
+        cName: "Volledige naam",
+        cEmail: "E-mailadres (voor bevestiging en verzendbericht)",
+        cStreet: "Straatnaam",
+        cHouse: "Huisnummer",
+        cPostcode: "Postcode",
         cCity: "Woonplaats",
-        maatwerk: "Maatwerk: geprint op uw opgegeven maten, daarom geen wettelijk 14-dagen herroepingsrecht. Wijkt onze print af van uw maat? Gratis herdruk (€0). Verkeerd opgemeten? Herdruk €9,95 + verzending.",
-        submitOrder: (tot) => `Betaal €${tot} met iDEAL | Wero`,
-        submittingOrder: "Betaling starten bij Mollie...",
-        freeStl: "Gratis STL downloaden (eigen gebruik)",
+        maatwerk: "Maatwerk: uw adapter wordt speciaal op de opgegeven maten geprint, waardoor het wettelijke 14-dagen herroepingsrecht niet geldt. Wijkt onze print af van uw maat? Dan sturen wij gratis een nieuwe (€0). Verkeerd opgemeten? Herdruk voor €9,95 + verzendkosten.",
+        submitOrder: (tot) => `Afrekenen (€${tot}) met iDEAL | Wero`,
+        submittingOrder: "Betaling voorbereiden bij Mollie...",
+        trustNote: "Pasgarantie: klopt de geleverde maat niet met uw invoer, dan printen wij kosteloos opnieuw (€0). Zelf verkeerd gemeten? Herdruk voor €9,95 + verzending.",
+        makerHead: "Eigen 3D-printer? Download het model gratis voor persoonlijk gebruik.",
+        freeStl: "Download gratis STL",
         stlWorking: "STL wordt gegenereerd door OpenSCAD...",
-        stlNeedsServer: "STL-export vereist de server. Start de server of download de gratis SCAD.",
+        stlNeedsServer: "STL-generatie is tijdelijk niet beschikbaar; download gerust het gratis OpenSCAD-bestand.",
+        manualTitle: "Meetgids: zo meet u uw stofzuiger of machine tot op 0,1 mm nauwkeurig",
+        manualIntro: "Een halve millimeter maakt het verschil tussen strak klemmen en loszitten. Meet altijd het onderdeel waar onze adapter op moet aansluiten. Onze automatische printspeling (0,2 mm) en 0,8 mm inloopfase zorgen daarna voor een soepele passing.",
+        fitOverTitle: "Kies ‘Schuift eroverheen’ (binnendiameter)",
+        fitOverText: "Uw machinepoort of stang steekt IN onze adapter. Meet de buitenkant van uw poort met de buitenbekken van de schuifmaat.",
+        fitInTitle: "Kies ‘Schuift erin’ (buitendiameter)",
+        fitInText: "Onze adapter steekt IN uw rubberen slangmof of aansluiting. Meet de binnendiameter van de opening.",
+        guides: [
+          {
+            slug: "slides-over",
+            title: "1. Buitenmaat meten (adapter schuift eroverheen)",
+            steps: [
+              "Zet de grote buitenbekken van de schuifmaat haaks op de buitenwand van uw machinepoort of buis.",
+              "Druk licht aan zonder zacht kunststof ovaal te knijpen en lees de maat tot op 0,1 mm af.",
+              "Vul deze waarde in en kies bij passing voor ‘Schuift eroverheen’."
+            ],
+            mistake: "Veelgemaakte fout: meten op een opstaande ribbel of borgnok in plaats van op het gladde cilinderdeel."
+          },
+          {
+            slug: "slides-in",
+            title: "2. Binnenmaat meten (adapter schuift erin)",
+            steps: [
+              "Steek de smalle bovenbekken van de schuifmaat recht in de slangmof of koker.",
+              "Schuif open tot beide bekken het breedste punt van de binnenwand raken.",
+              "Vul deze waarde in en kies bij passing voor ‘Schuift erin’."
+            ],
+            mistake: "Veelgemaakte fout: een zachte rubberen mof te ver oprekken met de schuifmaat, waardoor de adapter te ruim wordt."
+          },
+          {
+            slug: "tapered-port",
+            title: "3. Conische / taps toelopende aansluiting meten",
+            steps: [
+              "Veel stofzuigerstangen en schuurmachines lopen licht taps toe (bijv. 34,8 mm aan de rand tot 35,4 mm dieper).",
+              "Meet niet op het uiterste randje, maar ongeveer 15 mm vanaf de rand (halverwege de insteekdiepte).",
+              "Kies een insteeklengte van 25 tot 30 mm voor voldoende klemvlak."
+            ],
+            mistake: "Veelgemaakte fout: alleen op het smalste puntje aan de voorrand meten, waardoor de adapter na 5 mm vastloopt."
+          },
+          {
+            slug: "ruler-fallback",
+            title: "4. Geen schuifmaat bij de hand? Meten met liniaal",
+            steps: [
+              "Zet de buis rechtop op een vlakke tafel en leg een stalen liniaal of rolmaat precies door het midden.",
+              "Zoek het breedste punt (de echte diameter, niet een koorde ernaast) en kijk recht van bovenaf.",
+              "Rond af op 0,5 mm en gebruik onze standaard printspeling van 0,2 mm."
+            ],
+            mistake: "Tip: bij twijfel tussen twee tienden werkt een iets strakkere maat met een stukje schilderstape sneller dan een te ruime passing."
+          },
+          {
+            slug: "cleantec-d27",
+            title: "5. Festool CLEANTEC D27 bajonetslang herkennen",
+            steps: [
+              "Controleer of het uiteinde van uw Festool-slang een bajonetplug met 3 kleine uitwendige nokken heeft.",
+              "Meet over de nokken: een D27 bajonetplug meet ca. 36 mm buitenwerks (een D36-mof is aanzienlijk breder, ca. 44 mm).",
+              "Kies de preset ‘Festool D27 slang’; u hoeft alleen de andere kant op te meten."
+            ],
+            mistake: "Let op: deze aansluiting past op de Festool D27 slangplug (niet op D36 en niet rechtstreeks op de gereedschapspoort)."
+          },
+          {
+            slug: "dyson-v6",
+            title: "6. Dyson V6 aansluiting herkennen",
+            steps: [
+              "Kijk naar de punt van een bestaand opzetstuk: Dyson V6 / DC35 / DC45 / DC58 / DC59 heeft een gladde ronde punt van 34,1 mm.",
+              "Net achter de opening zit een rondlopende groef waar de rode ontgrendelknop van de stofzuiger in klikt.",
+              "Kies de Dyson V6 preset en meet alleen de slang of het hulpstuk aan de onderkant."
+            ],
+            mistake: "Let op: nieuwere Dyson-snelsluitingen hebben een ander vergrendelmechanisme en klikken niet vast op een V6-tip."
+          }
+        ],
+        craft: [
+          { title: "Industrieel PETG, geen bros PLA", text: "Geprint in taai, slagvast PETG met 3 tot 4 luchtdichte wanden. Bestand tegen stof, stoten en warme motoren tot ca. 75 °C." },
+          { title: "Rond geprint op Bambu H2D", text: "Elke cirkel wordt opgebouwd uit 0,25 mm facetten met een 0,8 mm inloopfase aan de pasrand, zodat slangen soepel aankoppelen." },
+          { title: "Gecontroleerde pasvorm & support", text: "Uw configuratie wordt gekoppeld aan uw bestelnummer. Heeft u een vraag of wilt u een nabestelling? Wij openen uw exacte maat direct terug." }
+        ],
         trademark: "Compatibel onderdeel. Geen officieel Festool-, Dyson-, Miele-, Numatic-, Kärcher-, Bosch-, Makita-, Philips- of Shark-product.",
-        safety: "Alleen voor stofafzuiging en stofzuigen. Niet voor perslucht, gas, drinkwater of hete uitlaatgassen.",
-        reprint: "Pasgarantie: onze maatfout = gratis herdruk (€0). Verkeerd opgemeten = €9,95 + verzendkosten.",
+        safety: "Alleen voor stofafzuiging en stofzuigen. Niet geschikt voor perslucht, gas, drinkwater of hete uitlaatgassen.",
+        reprint: "Pasgarantie: wijkt het geleverde onderdeel af van uw opgegeven maat (gemeten bij ontvangst), dan printen wij gratis opnieuw (€0). Verkeerd opgemeten: herdruk €9,95 + verzendkosten.",
         errMissingTop: "Vul de gemeten bovendiameter in (in mm).",
         errMissingBottom: "Vul de gemeten onderdiameter in (in mm).",
         errDiamRange: "Diameter moet tussen 10 en 120 mm liggen.",
@@ -2167,74 +2653,155 @@ echo(Lead_in_chamfer = chamfer_size);
         errAngleRange: "Hoek moet tussen −90° en 90° liggen.",
         errAirflow: "Wanddikte laat geen luchtdoorlaat over. Verklein de wanddikte of vergroot de diameter.",
         errStopperAir: "De binnenstopper sluit de luchtdoorlaat af. Verklein de stopperhoogte.",
-        guide: [
-          { slug: "slides-over", title: "1. Schuift eroverheen (binnen Ø)", text: "Meet de BUITENKANT van uw machinepoort of stang. Onze adapter schuift er strak omheen." },
-          { slug: "slides-in", title: "2. Schuift erin (buiten Ø)", text: "Meet de BINNENKANT van uw slangmof of opening. Onze adapter steekt erin." },
-          { slug: "tapered-port", title: "3. Conische / taps toelopende poort", text: "Loopt de aansluiting taps toe? Meet halverwege de insteekdiepte (ca. 15 mm vanaf de rand)." },
-          { slug: "connectors-id", title: "4. CLEANTEC D27 & Dyson V6 herkennen", text: "CLEANTEC D27 heeft een 36 mm bajonetplug met 3 nokken. Dyson V6 heeft een gladde 34,1 mm punt met buitengroef." },
-        ],
       },
       en: {
         title: "Custom vacuum hose adapter",
-        subtitle: "3D-printed in durable PETG and dispatched in 2 working days in the Netherlands. Personal-use STL stays free.",
-        presetKicker: "1. Pick a starting point (always measure yours)",
+        subtitle: "Precision 3D-printed in durable PETG to fit your vacuum or power tool. Dispatched in 2 working days in the Netherlands.",
+        guideBtn: "Photo measuring guide",
+        spec1: "Tough industrial PETG (to 75 °C)",
+        spec2: "0.1 mm sizing precision",
+        spec3: "Dispatched in 2 working days",
+        spec4: "Fit guarantee: €0 on our fit error",
+        presetHeading: "Pick a starting point or enter your own sizes",
+        presetSub: "Every preset fills suggested starting dimensions. Always measure your own hose or tool port using the photo guide below.",
         catWorkshop: "Workshop",
         catHousehold: "Household",
         catCordless: "Cordless",
-        customStart: "I will enter measurements",
-        topHeading: "Top end",
-        bottomHeading: "Bottom end (print bed)",
-        optionsHeading: "Wall thickness, bend, stopper & print allowance",
-        topConnector: "Connector",
+        customStart: "Enter own measurements",
+        topHeading: "Top end of adapter",
+        bottomHeading: "Bottom end of adapter",
+        optionsHeading: "Wall thickness, bend, stopper, and print clearance",
+        helpLink: "How do I measure?",
+        topConnector: "Connector type",
         cleantec: "CLEANTEC D27 socket",
         dyson: "Dyson V6 tip",
-        tube: "Sized tube",
-        topHint: "CLEANTEC D27 accepts a Festool D27 bayonet hose plug. Dyson V6 fits V6 / DC35 / DC45 / DC52 / DC58 / DC59 only.",
+        tube: "Custom round tube",
+        topHint: "CLEANTEC D27 accepts a Festool D27 bayonet hose plug. Dyson V6 fits V6, DC35, DC45, DC52, DC58, and DC59 only.",
         diameter: "Diameter (0.1 mm steps)",
         length: "Engagement length (15–60 mm)",
-        fitFace: "Fit face",
-        slidesOver: "Slides over (inner Ø)",
-        slidesIn: "Slides in (outer Ø)",
+        fitFace: "How does this end connect?",
+        slidesOverMain: "Slides over",
+        slidesOverSub: "Measure outside of port (inner Ø)",
+        slidesInMain: "Slides in",
+        slidesInSub: "Measure inside of cuff (outer Ø)",
         wall: "Wall thickness (2.0–4.0 mm)",
-        wallWarn: "Strength warning: wall thickness below 2.4 mm reduces strength under side load.",
+        wallWarn: "Wall thickness below 2.4 mm reduces strength under side load from the hose.",
         angle: "Bend angle (−90° to 90°)",
-        align: "Bottom alignment",
+        align: "Bottom tube alignment",
         centered: "Centered",
-        edge: "Flush edge (+€5)",
-        stopper: "Stopper ridge (+€5)",
+        edge: "Flush edge (+€5.00)",
+        stopper: "Stopper ridge (+€5.00)",
         stopNone: "None",
         stopIn: "Inside",
         stopOut: "Outside",
         stopBoth: "Both",
         stopLen: "Stopper length",
         stopHeight: "Stopper height",
-        optimize: "Apply print allowance (recommended)",
-        allow: "Print allowance (0.0–0.6 mm)",
-        allowHint: "Inner diameters print slightly wider, outer diameters slightly narrower. 0.2 mm suits most FDM printers.",
-        plateHeading: "Specification",
-        tabSection: "Cross-section",
-        tabGuide: "Measuring guide",
+        optimize: "Apply automatic print clearance (recommended)",
+        allow: "Clearance (0.0–0.6 mm)",
+        allowHint: "Opens inner diameters and trims outer diameters by 0.2 mm so the printed part slides on cleanly.",
+        stageHeading: "Engineering cross-section",
+        stageAllow: (v) => `Clearance +${v} mm`,
+        stageAllowOff: "Clearance off",
+        rdHeight: "Overall height",
+        rdBottom: "Bottom ID / OD",
+        rdWall: "Wall & lead-in",
         customized: "Customized",
-        priceMeta: "incl. 21% VAT · PETG · dispatch in 2 working days",
-        shippingFree: "Free NL shipping (from €45)",
-        shippingPaid: (rem) => `NL shipping €6.95 (free from €45 · €${rem} away)`,
-        openCheckout: (tot) => `Order PETG adapter · €${tot} (iDEAL | Wero)`,
-        checkoutTitle: "Shipping details (Netherlands)",
+        priceMeta: "Includes 21% VAT, custom PETG print",
+        shippingFree: "Free Netherlands shipping (orders from €45.00)",
+        shippingPaid: (rem) => `Netherlands shipping €6.95 — €${rem} away from free shipping`,
+        openCheckout: (tot) => `Order in PETG for €${tot} (iDEAL | Wero)`,
+        checkoutTitle: "Netherlands shipping address",
         cName: "Full name",
-        cEmail: "Email address (for order confirmation)",
+        cEmail: "Email address (for confirmation and dispatch notice)",
         cStreet: "Street",
-        cHouse: "House no.",
-        cPostcode: "Postal code (NL)",
+        cHouse: "House number",
+        cPostcode: "Postal code",
         cCity: "City",
-        maatwerk: "Custom-made part: printed to your measurements, so statutory 14-day returns do not apply. Our fit error? Free reprint (€0). Wrong measurement? €9.95 + shipping.",
+        maatwerk: "Custom-made part: printed to your entered sizes, so the statutory 14-day return right does not apply. If our print misses your entered size, we reprint free (€0). Wrong measurement? Reprint for €9.95 + shipping.",
         submitOrder: (tot) => `Pay €${tot} with iDEAL | Wero`,
-        submittingOrder: "Starting Mollie checkout...",
-        freeStl: "Download free STL (personal use)",
+        submittingOrder: "Starting Mollie payment...",
+        trustNote: "Fit guarantee: if the delivered part does not match your entered size, we reprint free (€0). Mismeasured yourself? Reprint for €9.95 + shipping.",
+        makerHead: "Own a 3D printer? Download the file free for personal use.",
+        freeStl: "Download free STL",
         stlWorking: "Rendering STL with OpenSCAD...",
-        stlNeedsServer: "STL export requires the server. Start the server or download the free SCAD.",
+        stlNeedsServer: "STL rendering is temporarily unavailable; you can download the free OpenSCAD source instead.",
+        manualTitle: "Measuring guide: measure your hose or tool port to 0.1 mm",
+        manualIntro: "Half a millimetre separates a snug airtight seal from a loose wobble. Always measure the part your adapter connects to. Our automatic 0.2 mm print clearance and 0.8 mm lead-in chamfer handle the rest.",
+        fitOverTitle: "Pick ‘Slides over’ (inner diameter)",
+        fitOverText: "Your tool port or wand inserts INTO our adapter. Measure the outside diameter of your port with the caliper’s outer jaws.",
+        fitInTitle: "Pick ‘Slides in’ (outer diameter)",
+        fitInText: "Our adapter inserts INTO your rubber hose cuff or socket. Measure the inside bore diameter of the opening.",
+        guides: [
+          {
+            slug: "slides-over",
+            title: "1. Measure outer diameter (adapter slides over)",
+            steps: [
+              "Place the caliper’s main outer jaws square across the smooth outer wall of your tool port or wand.",
+              "Close gently without squashing soft plastic and read the measurement to 0.1 mm.",
+              "Enter that number and select ‘Slides over’ as the fit face."
+            ],
+            mistake: "Common mistake: measuring across a raised rib or locking tab instead of the smooth cylindrical barrel."
+          },
+          {
+            slug: "slides-in",
+            title: "2. Measure inner bore (adapter slides in)",
+            steps: [
+              "Insert the caliper’s smaller upper inside jaws squarely into the hose cuff or socket opening.",
+              "Expand until both jaws touch the widest opposing points of the inner wall.",
+              "Enter that number and select ‘Slides in’ as the fit face."
+            ],
+            mistake: "Common mistake: stretching a soft rubber cuff outward with the jaws, making the ordered adapter too loose."
+          },
+          {
+            slug: "tapered-port",
+            title: "3. Measure a tapered port",
+            steps: [
+              "Many vacuum wands and sanders taper slightly (for example 34.8 mm at the rim to 35.4 mm further back).",
+              "Do not measure at the very lip — place the jaws roughly 15 mm back from the rim (midway along engagement).",
+              "Keep engagement length at 25–30 mm for solid friction grip."
+            ],
+            mistake: "Common mistake: measuring only the narrow front bevel, causing the adapter to jam after just 5 mm."
+          },
+          {
+            slug: "ruler-fallback",
+            title: "4. No caliper? Measuring accurately with a ruler",
+            steps: [
+              "Stand the tube upright on a flat bench and lay a metal ruler straight across the widest centerline.",
+              "Look straight down from above to avoid parallax error and read to the nearest 0.5 mm.",
+              "Keep our default 0.2 mm print clearance turned on."
+            ],
+            mistake: "Tip: if caught between two tenths, a snug fit is easier to seat than a loose one."
+          },
+          {
+            slug: "cleantec-d27",
+            title: "5. Identifying a Festool CLEANTEC D27 hose plug",
+            steps: [
+              "Check the end of your Festool hose for a cylindrical twist-lock bayonet sleeve with three outer lugs.",
+              "A D27 bayonet plug measures roughly 36 mm across the body (a D36 hose sleeve is much wider, around 44 mm).",
+              "Pick a ‘Festool D27 hose’ preset — you only need to measure the opposite end."
+            ],
+            mistake: "Note: this socket fits the Festool D27 hose plug (not D36 and not directly onto tool ports)."
+          },
+          {
+            slug: "dyson-v6",
+            title: "6. Identifying a Dyson V6 tip",
+            steps: [
+              "Inspect an existing attachment: Dyson V6, DC35, DC45, DC52, DC58, and DC59 use a smooth 34.1 mm round male tip.",
+              "A circumferential outer groove sits near the open mouth where the vacuum’s latch clicks in.",
+              "Pick the Dyson V6 preset and measure only the bottom hose or accessory end."
+            ],
+            mistake: "Note: newer Dyson quick-release attachments use a different latch system and do not lock onto a V6 tip."
+          }
+        ],
+        craft: [
+          { title: "Industrial PETG, never brittle PLA", text: "Printed in tough PETG with 3 to 4 airtight perimeter walls. Built for workshop knocks and warm extractor air up to 75 °C." },
+          { title: "True round cylinders on Bambu H2D", text: "Every circle is faceted at 0.25 mm with a 0.8 mm 45° lead-in chamfer on mating faces so hoses seat cleanly." },
+          { title: "Saved configuration for support", text: "Your exact dimensions stay linked to your order ID so we can reopen or reproduce your part anytime." }
+        ],
         trademark: "Compatible part. Not an official Festool, Dyson, Miele, Numatic, Kärcher, Bosch, Makita, Philips, or Shark product.",
         safety: "Suction and dust extraction only. Not compressed air, gas, drinking water, or hot exhaust.",
-        reprint: "Fit guarantee: our fit error = €0 reprint. Wrong customer measurement = €9.95 + shipping.",
+        reprint: "Fit guarantee: if the delivered part misses your entered size (measured on receipt), we reprint free (€0). Wrong customer measurement: €9.95 + shipping.",
         errMissingTop: "Enter the measured top diameter (in mm).",
         errMissingBottom: "Enter the measured bottom diameter (in mm).",
         errDiamRange: "Diameter must be between 10 and 120 mm.",
@@ -2244,12 +2811,6 @@ echo(Lead_in_chamfer = chamfer_size);
         errAngleRange: "Angle must be from -90 to 90 degrees.",
         errAirflow: "Wall thickness leaves no airflow. Reduce it or increase the diameter.",
         errStopperAir: "Inside stopper closes the airflow. Reduce stopper height or increase the diameter.",
-        guide: [
-          { slug: "slides-over", title: "1. Slides over (inner Ø)", text: "Measure the OUTSIDE of your tool port or wand. Our adapter slides over it." },
-          { slug: "slides-in", title: "2. Slides in (outer Ø)", text: "Measure the INSIDE of your hose cuff or socket. Our adapter slides into it." },
-          { slug: "tapered-port", title: "3. Tapered port", text: "Port tapers? Measure midway along the engagement (~15 mm from the rim)." },
-          { slug: "connectors-id", title: "4. Identify CLEANTEC D27 & Dyson V6", text: "CLEANTEC D27 has a 36 mm bayonet plug with 3 lugs. Dyson V6 has a smooth 34.1 mm tip with an outer groove." },
-        ],
       },
     };
 
@@ -2273,7 +2834,6 @@ echo(Lead_in_chamfer = chamfer_size);
       stopper_length: 4.0,
       stopper_height: 2.0,
       quantity: 1,
-      plateTab: "section",
       checkoutOpen: false,
       stlBusy: false,
       orderBusy: false,
@@ -2281,18 +2841,10 @@ echo(Lead_in_chamfer = chamfer_size);
 
     function basePath() {
       if (location.protocol === "file:") return "";
-      const p = location.pathname.replace(/\/index\.html$/, "").replace(/\/$/, "");
-      return p;
+      return location.pathname.replace(/\/index\.html$/, "").replace(/\/$/, "");
     }
-
-    function fmt(value) {
-      const rounded = Math.round(value * 10000) / 10000;
-      return String(rounded);
-    }
-    function display(value) {
-      const tenths = Math.round((value + 1e-6) * 10);
-      return (tenths / 10).toFixed(1);
-    }
+    function fmt(value) { return String(Math.round(value * 10000) / 10000); }
+    function display(value) { return (Math.round((value + 1e-6) * 10) / 10).toFixed(1); }
     function fmtEur(cents) {
       const s = (cents / 100).toFixed(2);
       return appState.lang === "nl" ? s.replace(".", ",") : s;
@@ -2304,25 +2856,26 @@ echo(Lead_in_chamfer = chamfer_size);
       return PRESETS.find((p) => p.id === canon) || null;
     }
 
+    function presetIconSvg(topStyle) {
+      if (topStyle === "cleantec") {
+        return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="4" width="12" height="8" rx="1.5"/><path d="M4 7h2M18 7h2M8 12l2 3v5h4v-5l2-3"/></svg>`;
+      }
+      if (topStyle === "dyson") {
+        return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 4h8v2.5l-1.5 1v2L16 10.5V13l-1.5 2v5h-5v-5L8 13v-2.5l1.5-1v-2L8 6.5V4z"/></svg>`;
+      }
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4h12v6l-2.5 3v7h-7v-7L6 10V4z"/></svg>`;
+    }
+
     function applyPreset(id) {
       const p = findPreset(id);
       if (!p) {
         appState.presetId = null;
         appState.top_style = "tube";
-        appState.top_diameter = 35.0;
-        appState.top_measurement = "inner";
-        appState.top_length = 30.0;
-        appState.diameter = 32.0;
-        appState.measurement = "outer";
-        appState.length = 30.0;
-        appState.thickness = 3.0;
-        appState.optimize = true;
-        appState.print_allowance = 0.2;
-        appState.alignment = "center";
-        appState.angle = 0;
-        appState.stopper_side = "none";
-        appState.stopper_length = 4.0;
-        appState.stopper_height = 2.0;
+        appState.top_diameter = 35.0; appState.top_measurement = "inner"; appState.top_length = 30.0;
+        appState.diameter = 32.0; appState.measurement = "outer"; appState.length = 30.0;
+        appState.thickness = 3.0; appState.optimize = true; appState.print_allowance = 0.2;
+        appState.alignment = "center"; appState.angle = 0; appState.stopper_side = "none";
+        appState.stopper_length = 4.0; appState.stopper_height = 2.0;
         return;
       }
       const d = p.defaults;
@@ -2483,13 +3036,14 @@ echo(Lead_in_chamfer = chamfer_size);
       );
       const total = length + transition + topH;
       const stopperChamfer = (appState.optimize && stopperSide !== "none") ? Math.min(stopperHeight, stopperLength / 2) : 0;
+      const chamferMm = Math.min(0.8, Math.round((thickness / 3) * 100) / 100);
 
       return {
         diameter, tubeId, tubeOd, length, thickness, measurement: appState.measurement,
         alignment: appState.alignment, angle, optimize: appState.optimize, printAllowance: allowVal,
         transition, total, topStyle, topDiameter, topMeasurement: appState.top_measurement, topLength,
         topOd, topId, topH, topBoreD, topMouthD,
-        stopperSide, stopperLength, stopperHeight, stopperChamfer,
+        stopperSide, stopperLength, stopperHeight, stopperChamfer, chamferMm,
         warnWall: thickness < 2.4,
         pricing,
       };
@@ -2621,18 +3175,18 @@ echo(Lead_in_chamfer = chamfer_size);
 
     function drawDiagram(spec, svgEl, compact) {
       if (spec.error) {
-        svgEl.setAttribute("viewBox", "0 0 300 140");
-        svgEl.innerHTML = `<rect x="8" y="8" width="284" height="124" fill="#f8e8e4" stroke="#8d2e24" stroke-dasharray="4 4"/>` +
-          `<text x="150" y="75" text-anchor="middle" fill="#8d2e24" font-size="13">${appState.lang === "nl" ? "Vul geldige maten in" : "Enter valid dimensions"}</text>`;
-        return;
+        svgEl.setAttribute("viewBox", "0 0 320 140");
+        svgEl.innerHTML = `<rect x="10" y="10" width="300" height="120" rx="6" fill="rgba(180,35,24,0.16)" stroke="#f97066" stroke-dasharray="5 4"/>` +
+          `<text x="160" y="75" text-anchor="middle" fill="#fecdc9" font-size="13" font-family="Plus Jakarta Sans,sans-serif">${appState.lang === "nl" ? "Vul een geldige maat in" : "Enter a valid measurement"}</text>`;
+        return { spanZ: null };
       }
       const { outer, inner } = sectionProfile(spec);
       const all = outer.concat(inner);
       const minX = Math.min(...all.map(p => p[0])), maxX = Math.max(...all.map(p => p[0]));
       const minZ = Math.min(...all.map(p => p[1])), maxZ = Math.max(...all.map(p => p[1]));
       const spanX = Math.max(maxX - minX, 1), spanZ = Math.max(maxZ - minZ, 1);
-      const margin = compact ? { l: 8, r: 8, t: 8, b: 8 } : { l: 58, r: 150, t: 28, b: 22 };
-      const scale = compact ? Math.min(64 / spanZ, 64 / spanX) : Math.min(340 / spanZ, 280 / spanX);
+      const margin = compact ? { l: 8, r: 8, t: 8, b: 8 } : { l: 60, r: 158, t: 26, b: 22 };
+      const scale = compact ? Math.min(64 / spanZ, 64 / spanX) : Math.min(300 / spanZ, 260 / spanX);
       const W = margin.l + margin.r + spanX * scale;
       const H = margin.t + margin.b + spanZ * scale;
       const xOf = (x) => margin.l + (x - minX) * scale;
@@ -2640,35 +3194,25 @@ echo(Lead_in_chamfer = chamfer_size);
       const chain = (pts) => pts.map(([x, z]) => `${xOf(x).toFixed(1)},${yOf(z).toFixed(1)}`).join(" ");
 
       const topText = spec.topStyle === "cleantec" ? "CLEANTEC D27"
-        : spec.topStyle === "dyson" ? "Dyson V6"
-        : `Ø ${display(spec.topId)}/${display(spec.topOd)} mm`;
+        : spec.topStyle === "dyson" ? "Dyson V6 tip"
+        : `Ø ${display(spec.topId)} / ${display(spec.topOd)} mm`;
 
       const dims = compact ? "" : `
-        <line x1="22" y1="${yOf(minZ).toFixed(1)}" x2="22" y2="${yOf(maxZ).toFixed(1)}" stroke="#8a8175" stroke-width="1"/>
-        <text x="16" y="${((yOf(minZ) + yOf(maxZ)) / 2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 16 ${((yOf(minZ) + yOf(maxZ)) / 2).toFixed(1)})" fill="#5c564c" font-size="12" font-family="ui-monospace,Menlo,monospace">${display(maxZ - minZ)} mm</text>
-        <text x="${(xOf(maxX) + 12).toFixed(1)}" y="${(yOf(maxZ) + 14).toFixed(1)}" fill="#1c1915" font-size="12" font-family="ui-monospace,Menlo,monospace">${topText}</text>
-        <text x="${(xOf(maxX) + 12).toFixed(1)}" y="${(yOf(minZ) - 8).toFixed(1)}" fill="#1c1915" font-size="12" font-family="ui-monospace,Menlo,monospace">Ø ${display(spec.tubeId)}/${display(spec.tubeOd)} mm</text>
-        <text x="${(xOf(maxX) + 12).toFixed(1)}" y="${(yOf(minZ) + 8).toFixed(1)}" fill="#5c564c" font-size="11">${appState.lang === "nl" ? "binnen / buiten" : "inside / outside"}</text>
+        <line x1="22" y1="${yOf(minZ).toFixed(1)}" x2="22" y2="${yOf(maxZ).toFixed(1)}" stroke="#80b0ff" stroke-width="1.1"/>
+        <line x1="17" y1="${yOf(minZ).toFixed(1)}" x2="27" y2="${yOf(minZ).toFixed(1)}" stroke="#80b0ff" stroke-width="1.1"/>
+        <line x1="17" y1="${yOf(maxZ).toFixed(1)}" x2="27" y2="${yOf(maxZ).toFixed(1)}" stroke="#80b0ff" stroke-width="1.1"/>
+        <text x="14" y="${((yOf(minZ) + yOf(maxZ)) / 2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 14 ${((yOf(minZ) + yOf(maxZ)) / 2).toFixed(1)})" fill="#b7d2ff" font-size="11.5" font-family="IBM Plex Mono,monospace">${display(spanZ)} mm</text>
+        <text x="${(xOf(maxX) + 14).toFixed(1)}" y="${(yOf(maxZ) + 14).toFixed(1)}" fill="#ffffff" font-size="11.5" font-family="IBM Plex Mono,monospace">${topText}</text>
+        <text x="${(xOf(maxX) + 14).toFixed(1)}" y="${(yOf(minZ) - 10).toFixed(1)}" fill="#ffffff" font-size="11.5" font-family="IBM Plex Mono,monospace">Ø ${display(spec.tubeId)} / ${display(spec.tubeOd)} mm</text>
+        <text x="${(xOf(maxX) + 14).toFixed(1)}" y="${(yOf(minZ) + 6).toFixed(1)}" fill="#9eb0c2" font-size="10.5" font-family="Plus Jakarta Sans,sans-serif">${appState.lang === "nl" ? "binnen / buiten" : "inner / outer"}</text>
       `;
+
       svgEl.setAttribute("viewBox", `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`);
       svgEl.innerHTML =
-        `<polygon points="${chain(outer)}" fill="#d7e4d6" stroke="#0e5c32" stroke-width="1.5"/>` +
-        `<polygon points="${chain(inner)}" fill="#fffcf7" stroke="#0e5c32" stroke-width="1"/>` +
+        `<polygon points="${chain(outer)}" fill="rgba(78,230,174,0.22)" stroke="#4ee6ae" stroke-width="1.6"/>` +
+        `<polygon points="${chain(inner)}" fill="#16202a" stroke="#7dd8b8" stroke-width="1.1"/>` +
         dims;
-    }
-
-    function guideSvg(slug) {
-      const nl = appState.lang === "nl";
-      if (slug === "slides-over") {
-        return `<svg viewBox="0 0 220 72"><rect x="46" y="20" width="128" height="34" fill="#e6e1d6" stroke="#1c1915" stroke-width="1.2"/><line x1="46" y1="10" x2="174" y2="10" stroke="#0e5c32" stroke-width="1.5"/><line x1="46" y1="5" x2="46" y2="18" stroke="#0e5c32" stroke-width="1.2"/><line x1="174" y1="5" x2="174" y2="18" stroke="#0e5c32" stroke-width="1.2"/><text x="110" y="41" text-anchor="middle" font-size="11" fill="#1c1915" font-family="ui-monospace,monospace">${nl ? "Meet BUITENKANT poort" : "Measure OUTER port"}</text></svg>`;
-      }
-      if (slug === "slides-in") {
-        return `<svg viewBox="0 0 220 72"><rect x="28" y="14" width="164" height="44" fill="#d7e4d6" stroke="#1c1915" stroke-width="1.2"/><rect x="54" y="14" width="112" height="44" fill="#fff" stroke="#1c1915" stroke-width="1"/><line x1="54" y1="36" x2="166" y2="36" stroke="#0e5c32" stroke-width="1.5"/><text x="110" y="31" text-anchor="middle" font-size="11" fill="#0e5c32" font-family="ui-monospace,monospace">${nl ? "Meet BINNENKANT mof" : "Measure INNER bore"}</text></svg>`;
-      }
-      if (slug === "tapered-port") {
-        return `<svg viewBox="0 0 220 72"><polygon points="48,60 66,14 154,14 172,60" fill="#e6e1d6" stroke="#1c1915" stroke-width="1.2"/><line x1="57" y1="37" x2="163" y2="37" stroke="#8a530f" stroke-width="1.6" stroke-dasharray="3 2"/><text x="110" y="33" text-anchor="middle" font-size="10.5" fill="#8a530f" font-family="ui-monospace,monospace">${nl ? "Meet op ca. 15 mm diepte" : "Measure ~15 mm in"}</text></svg>`;
-      }
-      return `<svg viewBox="0 0 220 72"><rect x="20" y="16" width="76" height="40" rx="4" fill="#d7e4d6" stroke="#0e5c32" stroke-width="1.2"/><text x="58" y="34" text-anchor="middle" font-size="10" fill="#1c1915" font-family="ui-monospace,monospace">CLEANTEC</text><text x="58" y="47" text-anchor="middle" font-size="9" fill="#5c564c">D27 (36 mm)</text><rect x="122" y="16" width="78" height="40" rx="4" fill="#e6e1d6" stroke="#1c1915" stroke-width="1.2"/><text x="161" y="34" text-anchor="middle" font-size="10" fill="#1c1915" font-family="ui-monospace,monospace">Dyson V6</text><text x="161" y="47" text-anchor="middle" font-size="9" fill="#5c564c">34.1 mm tip</text></svg>`;
+      return { spanZ };
     }
 
     function withParams(spec) {
@@ -2734,13 +3278,10 @@ echo(Lead_in_chamfer = chamfer_size);
     function loadFromUrl() {
       const p = new URLSearchParams(location.search);
       if (p.get("lang") === "en" || p.get("lang") === "nl") appState.lang = p.get("lang");
-      if (p.has("preset")) {
-        applyPreset(p.get("preset"));
-      } else if (p.has("top") || p.has("bd") || p.has("bottom")) {
-        applyPreset(null);
-      } else {
-        applyPreset("tube-32-to-35");
-      }
+      if (p.has("preset")) applyPreset(p.get("preset"));
+      else if (p.has("top") || p.has("bd") || p.has("bottom")) applyPreset(null);
+      else applyPreset("tube-32-to-35");
+
       const num = (k) => (p.has(k) && p.get(k) !== "" && Number.isFinite(Number(p.get(k))) ? Number(p.get(k)) : null);
       if (["cleantec", "dyson", "tube"].includes(p.get("top"))) appState.top_style = p.get("top");
       if (num("td") !== null) appState.top_diameter = num("td");
@@ -2763,20 +3304,60 @@ echo(Lead_in_chamfer = chamfer_size);
     }
 
     function syncUrl() {
-      try {
-        history.replaceState(null, "", location.pathname + buildQueryString());
-      } catch (_) {}
+      try { history.replaceState(null, "", location.pathname + buildQueryString()); } catch (_) {}
     }
 
-    function renderGuide() {
+    function renderManualAndCraft() {
       const c = COPY[appState.lang];
       const prefix = basePath();
-      document.getElementById("guide-list").innerHTML = c.guide.map((g) => `
-        <div class="guide-card">
-          <h3>${g.title}</h3>
-          <img src="${prefix}/static/guide/${g.slug}.png" alt="${g.title}" loading="lazy" onerror="this.hidden=true">
-          ${guideSvg(g.slug)}
-          <p>${g.text}</p>
+
+      document.getElementById("fit-compare").innerHTML = `
+        <div class="fit-card">
+          <svg viewBox="0 0 110 76" aria-hidden="true">
+            <rect x="8" y="20" width="44" height="36" rx="2" fill="#e6edf5" stroke="#16202a" stroke-width="1.5"/>
+            <rect x="46" y="13" width="56" height="50" rx="2" fill="rgba(29,95,214,0.12)" stroke="#1d5fd6" stroke-width="1.6"/>
+            <rect x="46" y="20" width="56" height="36" fill="#ffffff" stroke="#1d5fd6" stroke-width="1"/>
+            <line x1="28" y1="8" x2="28" y2="18" stroke="#1d5fd6" stroke-width="1.5"/>
+            <line x1="28" y1="58" x2="28" y2="68" stroke="#1d5fd6" stroke-width="1.5"/>
+          </svg>
+          <div>
+            <h3>${c.fitOverTitle}</h3>
+            <p>${c.fitOverText}</p>
+          </div>
+        </div>
+        <div class="fit-card">
+          <svg viewBox="0 0 110 76" aria-hidden="true">
+            <rect x="8" y="13" width="54" height="50" rx="2" fill="#e6edf5" stroke="#16202a" stroke-width="1.5"/>
+            <rect x="8" y="21" width="54" height="34" fill="#ffffff" stroke="#16202a" stroke-width="1"/>
+            <rect x="46" y="21" width="56" height="34" rx="2" fill="rgba(15,122,82,0.16)" stroke="#0f7a52" stroke-width="1.6"/>
+            <line x1="30" y1="23" x2="30" y2="53" stroke="#0f7a52" stroke-width="1.8"/>
+          </svg>
+          <div>
+            <h3>${c.fitInTitle}</h3>
+            <p>${c.fitInText}</p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("guide-grid").innerHTML = c.guides.map((g) => `
+        <article class="guide-card">
+          <div class="guide-photo-wrap">
+            <img src="${prefix}/static/guide/${g.slug}.png" alt="${g.title}" loading="lazy" onerror="this.hidden=true">
+          </div>
+          <div class="guide-content">
+            <h3>${g.title}</h3>
+            <ol class="guide-steps">
+              ${g.steps.map((s) => `<li>${s}</li>`).join("")}
+            </ol>
+            <div class="guide-mistake">${g.mistake}</div>
+          </div>
+        </article>
+      `).join("");
+
+      document.getElementById("craft-strip").innerHTML = c.craft.map((item) => `
+        <div class="craft-card">
+          <h3>${item.title}</h3>
+          <p>${item.text}</p>
         </div>
       `).join("");
     }
@@ -2791,8 +3372,11 @@ echo(Lead_in_chamfer = chamfer_size);
       const filtered = PRESETS.filter((p) => p.group === appState.cat);
       document.getElementById("preset-grid").innerHTML = filtered.map((p) => `
         <button type="button" class="preset-card" data-preset="${p.id}" aria-pressed="${appState.presetId === p.id}">
-          <span class="p-title">${p.label[lang]}</span>
-          <span class="p-meta">${p.meta[lang]}</span>
+          <span class="preset-icon" aria-hidden="true">${presetIconSvg(p.defaults.top_style)}</span>
+          <span class="preset-body">
+            <span class="p-title">${p.label[lang]}</span>
+            <span class="p-meta">${p.meta[lang]}</span>
+          </span>
         </button>
       `).join("");
     }
@@ -2805,18 +3389,15 @@ echo(Lead_in_chamfer = chamfer_size);
         topWrap.innerHTML = preset.quick_top_choices.map((v) =>
           `<button type="button" data-quick-field="top_diameter" data-quick-val="${v}">${v} mm</button>`
         ).join("");
-      } else {
-        topWrap.hidden = true;
-      }
+      } else topWrap.hidden = true;
+
       const botWrap = document.getElementById("quick-bottom-choices");
       if (preset && preset.quick_bottom_choices) {
         botWrap.hidden = false;
         botWrap.innerHTML = preset.quick_bottom_choices.map((v) =>
           `<button type="button" data-quick-field="diameter" data-quick-val="${v}">${v} mm</button>`
         ).join("");
-      } else {
-        botWrap.hidden = true;
-      }
+      } else botWrap.hidden = true;
     }
 
     function renderCopy() {
@@ -2824,34 +3405,41 @@ echo(Lead_in_chamfer = chamfer_size);
       document.documentElement.lang = appState.lang;
       document.title = c.title + " — MeloenCreations";
       const map = {
-        "t-title": c.title, "t-subtitle": c.subtitle, "t-preset-kicker": c.presetKicker,
+        "t-title": c.title, "t-subtitle": c.subtitle, "t-guide-btn": c.guideBtn,
+        "t-spec-1": c.spec1, "t-spec-2": c.spec2, "t-spec-3": c.spec3, "t-spec-4": c.spec4,
+        "t-preset-heading": c.presetHeading, "t-preset-sub": c.presetSub,
         "t-cat-workshop": c.catWorkshop, "t-cat-household": c.catHousehold, "t-cat-cordless": c.catCordless,
         "btn-custom-start": c.customStart, "t-top-heading": c.topHeading, "t-bottom-heading": c.bottomHeading,
-        "t-options-heading": c.optionsHeading, "t-top-connector": c.topConnector,
-        "t-opt-cleantec": c.cleantec, "t-opt-dyson": c.dyson, "t-opt-tube": c.tube, "t-top-hint": c.topHint,
-        "t-top-diam": c.diameter, "t-top-len": c.length, "t-top-face": c.fitFace,
-        "t-top-inner": c.slidesOver, "t-top-outer": c.slidesIn,
+        "t-options-heading": c.optionsHeading, "t-help-link-1": c.helpLink, "t-help-link-2": c.helpLink,
+        "t-top-connector": c.topConnector, "t-opt-cleantec": c.cleantec, "t-opt-dyson": c.dyson, "t-opt-tube": c.tube,
+        "t-top-hint": c.topHint, "t-top-diam": c.diameter, "t-top-len": c.length, "t-top-face": c.fitFace,
         "t-bottom-diam": c.diameter, "t-bottom-len": c.length, "t-bottom-face": c.fitFace,
-        "t-bottom-inner": c.slidesOver, "t-bottom-outer": c.slidesIn,
         "t-wall": c.wall, "t-angle": c.angle, "t-align": c.align,
         "t-align-center": c.centered, "t-align-edge": c.edge,
         "t-stopper": c.stopper, "t-stop-none": c.stopNone, "t-stop-in": c.stopIn, "t-stop-out": c.stopOut, "t-stop-both": c.stopBoth,
         "t-stop-len": c.stopLen, "t-stop-height": c.stopHeight,
         "t-optimize": c.optimize, "t-allow": c.allow, "t-allow-hint": c.allowHint,
-        "t-plate-heading": c.plateHeading, "tab-section": c.tabSection, "tab-guide": c.tabGuide,
-        "badge-customized": c.customized, "t-price-meta": c.priceMeta,
+        "t-stage-heading": c.stageHeading, "t-rd-height": c.rdHeight, "t-rd-bottom": c.rdBottom, "t-rd-wall": c.rdWall,
+        "badge-customized": c.customized, "t-price-meta": c.priceMeta, "t-trust-note": c.trustNote,
         "t-checkout-title": c.checkoutTitle, "t-c-name": c.cName, "t-c-email": c.cEmail,
         "t-c-street": c.cStreet, "t-c-house": c.cHouse, "t-c-postcode": c.cPostcode, "t-c-city": c.cCity,
-        "t-maatwerk": c.maatwerk, "download-stl": c.freeStl,
+        "t-maatwerk": c.maatwerk, "t-maker-head": c.makerHead, "download-stl": c.freeStl,
+        "t-manual-title": c.manualTitle, "t-manual-intro": c.manualIntro,
         "t-trademark": c.trademark, "t-safety": c.safety, "t-reprint": c.reprint,
       };
       for (const [id, text] of Object.entries(map)) {
         const el = document.getElementById(id);
         if (el) el.textContent = text;
       }
+      const faceHtml = (main, sub) => `${main}<span class="sub-face">${sub}</span>`;
+      document.getElementById("t-top-inner").innerHTML = faceHtml(c.slidesOverMain, c.slidesOverSub);
+      document.getElementById("t-top-outer").innerHTML = faceHtml(c.slidesInMain, c.slidesInSub);
+      document.getElementById("t-bottom-inner").innerHTML = faceHtml(c.slidesOverMain, c.slidesOverSub);
+      document.getElementById("t-bottom-outer").innerHTML = faceHtml(c.slidesInMain, c.slidesInSub);
+
       document.getElementById("lang-nl").setAttribute("aria-pressed", String(appState.lang === "nl"));
       document.getElementById("lang-en").setAttribute("aria-pressed", String(appState.lang === "en"));
-      renderGuide();
+      renderManualAndCraft();
     }
 
     function syncInputs() {
@@ -2879,11 +3467,6 @@ echo(Lead_in_chamfer = chamfer_size);
       document.getElementById("top-tube-fields").hidden = appState.top_style !== "tube";
       document.getElementById("stopper-fields").hidden = appState.stopper_side === "none";
       document.getElementById("optimize-fields").hidden = !appState.optimize;
-
-      document.getElementById("tab-section").setAttribute("aria-pressed", String(appState.plateTab === "section"));
-      document.getElementById("tab-guide").setAttribute("aria-pressed", String(appState.plateTab === "guide"));
-      document.getElementById("view-section").hidden = appState.plateTab !== "section";
-      document.getElementById("view-guide").hidden = appState.plateTab !== "guide";
       document.getElementById("checkout-box").hidden = !appState.checkoutOpen;
     }
 
@@ -2896,35 +3479,28 @@ echo(Lead_in_chamfer = chamfer_size);
       const preset = findPreset(appState.presetId);
 
       const noteEl = document.getElementById("preset-note");
-      if (preset) {
-        noteEl.hidden = false;
-        noteEl.textContent = preset.note[appState.lang];
-      } else {
-        noteEl.hidden = true;
-      }
+      if (preset) { noteEl.hidden = false; noteEl.textContent = preset.note[appState.lang]; }
+      else noteEl.hidden = true;
       document.getElementById("badge-customized").hidden = !isCustomized();
 
       const errEl = document.getElementById("error");
-      if (spec.error) {
-        errEl.hidden = false;
-        errEl.textContent = spec.error;
-      } else {
-        errEl.hidden = true;
-      }
+      if (spec.error) { errEl.hidden = false; errEl.textContent = spec.error; }
+      else errEl.hidden = true;
 
       const warnEl = document.getElementById("wall-warning");
-      if (!spec.error && spec.warnWall) {
-        warnEl.hidden = false;
-        warnEl.textContent = c.wallWarn;
-      } else {
-        warnEl.hidden = true;
-      }
+      if (!spec.error && spec.warnWall) { warnEl.hidden = false; warnEl.textContent = c.wallWarn; }
+      else warnEl.hidden = true;
+
+      document.getElementById("stage-allowance-pill").textContent = appState.optimize
+        ? c.stageAllow(appState.print_allowance.toFixed(2).replace(".", appState.lang === "nl" ? "," : "."))
+        : c.stageAllowOff;
 
       const p = spec.pricing;
       document.getElementById("price-display").textContent = "€" + fmtEur(p.subtotal);
-      document.getElementById("shipping-line").textContent = p.remFree === 0
-        ? c.shippingFree
-        : c.shippingPaid(fmtEur(p.remFree));
+      const shipEl = document.getElementById("shipping-line");
+      shipEl.classList.toggle("free", p.remFree === 0);
+      shipEl.textContent = p.remFree === 0 ? c.shippingFree : c.shippingPaid(fmtEur(p.remFree));
+
       const orderBtn = document.getElementById("btn-open-checkout");
       orderBtn.textContent = c.openCheckout(fmtEur(p.totalCents));
       orderBtn.disabled = Boolean(spec.error);
@@ -2935,20 +3511,26 @@ echo(Lead_in_chamfer = chamfer_size);
       document.getElementById("download").disabled = Boolean(spec.error);
       document.getElementById("download-stl").disabled = Boolean(spec.error) || appState.stlBusy;
 
-      const summaryEl = document.getElementById("summary");
+      const drawn = drawDiagram(spec, document.getElementById("diagram"), false);
+      drawDiagram(spec, document.getElementById("mobile-diagram"), true);
+
       if (!spec.error) {
-        summaryEl.textContent = appState.lang === "nl"
-          ? `Onderkant ${display(spec.tubeId)} / ${display(spec.tubeOd)} mm (binnen/buiten), lengte ${display(spec.length)} mm, wand ${display(spec.thickness)} mm, hoek ${fmt(spec.angle)}°.`
-          : `Bottom ${display(spec.tubeId)} / ${display(spec.tubeOd)} mm (inside/outside), length ${display(spec.length)} mm, wall ${display(spec.thickness)} mm, angle ${fmt(spec.angle)}°.`;
+        document.getElementById("rd-height-val").textContent = `${display(drawn.spanZ || spec.total)} mm`;
+        document.getElementById("rd-bottom-val").textContent = `${display(spec.tubeId)} / ${display(spec.tubeOd)} mm`;
+        document.getElementById("rd-wall-val").textContent = `${display(spec.thickness)} / ${spec.chamferMm.toFixed(1)} mm`;
+        document.getElementById("summary").textContent = appState.lang === "nl"
+          ? `Geprinte maat onder: ${display(spec.tubeId)} mm binnen en ${display(spec.tubeOd)} mm buiten, hoek ${fmt(spec.angle)}°.`
+          : `Printed bottom size: ${display(spec.tubeId)} mm inside and ${display(spec.tubeOd)} mm outside, angle ${fmt(spec.angle)}°.`;
       } else {
-        summaryEl.textContent = "";
+        document.getElementById("rd-height-val").textContent = "—";
+        document.getElementById("rd-bottom-val").textContent = "—";
+        document.getElementById("rd-wall-val").textContent = "—";
+        document.getElementById("summary").textContent = "";
       }
 
-      drawDiagram(spec, document.getElementById("diagram"), false);
-      drawDiagram(spec, document.getElementById("mobile-diagram"), true);
       document.getElementById("mp-title").textContent = preset ? preset.label[appState.lang] : c.customStart;
       document.getElementById("mp-dims").textContent = Number.isFinite(appState.diameter)
-        ? `Ø ${display(appState.diameter)} mm · ${appState.angle}°`
+        ? `Ø ${display(appState.diameter)} mm, ${appState.angle}°`
         : "—";
       document.getElementById("mp-price").textContent = "€" + fmtEur(p.totalCents);
       syncUrl();
@@ -3041,9 +3623,7 @@ echo(Lead_in_chamfer = chamfer_size);
         if (!resp.ok) {
           throw new Error(Array.isArray(data.detail) ? data.detail.join(" ") : (data.detail || "Checkout failed."));
         }
-        if (data.checkout_url) {
-          location.href = data.checkout_url;
-        }
+        if (data.checkout_url) location.href = data.checkout_url;
       } catch (err) {
         errBox.hidden = false;
         errBox.textContent = err && err.message ? err.message : "Checkout failed.";
@@ -3053,11 +3633,8 @@ echo(Lead_in_chamfer = chamfer_size);
       }
     }
 
-    // Event wiring
     document.getElementById("lang-nl").addEventListener("click", () => { appState.lang = "nl"; renderCopy(); refresh(); });
     document.getElementById("lang-en").addEventListener("click", () => { appState.lang = "en"; renderCopy(); refresh(); });
-    document.getElementById("tab-section").addEventListener("click", () => { appState.plateTab = "section"; refresh(); });
-    document.getElementById("tab-guide").addEventListener("click", () => { appState.plateTab = "guide"; refresh(); });
     document.getElementById("btn-custom-start").addEventListener("click", () => { applyPreset(null); refresh(); });
     document.getElementById("btn-open-checkout").addEventListener("click", () => {
       appState.checkoutOpen = !appState.checkoutOpen;
@@ -3079,14 +3656,8 @@ echo(Lead_in_chamfer = chamfer_size);
       URL.revokeObjectURL(a.href);
     });
 
-    document.getElementById("qty-minus").addEventListener("click", () => {
-      appState.quantity = Math.max(1, appState.quantity - 1);
-      refresh();
-    });
-    document.getElementById("qty-plus").addEventListener("click", () => {
-      appState.quantity = Math.min(20, appState.quantity + 1);
-      refresh();
-    });
+    document.getElementById("qty-minus").addEventListener("click", () => { appState.quantity = Math.max(1, appState.quantity - 1); refresh(); });
+    document.getElementById("qty-plus").addEventListener("click", () => { appState.quantity = Math.min(20, appState.quantity + 1); refresh(); });
     document.getElementById("quantity").addEventListener("input", (e) => {
       const v = Number(e.target.value);
       if (Number.isFinite(v) && v >= 1) { appState.quantity = Math.min(20, Math.floor(v)); refresh(); }
@@ -3107,11 +3678,7 @@ echo(Lead_in_chamfer = chamfer_size);
         return;
       }
       const qBtn = e.target.closest("button[data-quick-field]");
-      if (qBtn) {
-        appState[qBtn.dataset.quickField] = Number(qBtn.dataset.quickVal);
-        refresh();
-        return;
-      }
+      if (qBtn) { appState[qBtn.dataset.quickField] = Number(qBtn.dataset.quickVal); refresh(); return; }
       const nBtn = e.target.closest("button[data-nudge]");
       if (nBtn) {
         const field = nBtn.dataset.nudge;
@@ -3123,8 +3690,7 @@ echo(Lead_in_chamfer = chamfer_size);
           thickness: [2.0, 4.0], angle: [-90, 90],
           print_allowance: [0.0, 0.6], stopper_length: [1, 40], stopper_height: [0.5, 20],
         }[field] || [-999, 999];
-        const next = Math.round((cur + delta) * 100) / 100;
-        appState[field] = Math.max(bounds[0], Math.min(bounds[1], next));
+        appState[field] = Math.max(bounds[0], Math.min(bounds[1], Math.round((cur + delta) * 100) / 100));
         refresh();
       }
     });
@@ -3137,14 +3703,8 @@ echo(Lead_in_chamfer = chamfer_size);
         refresh();
       });
     });
-    document.getElementById("angle-range").addEventListener("input", (e) => {
-      appState.angle = Number(e.target.value);
-      refresh();
-    });
-    document.getElementById("optimize").addEventListener("change", (e) => {
-      appState.optimize = e.target.checked;
-      refresh();
-    });
+    document.getElementById("angle-range").addEventListener("input", (e) => { appState.angle = Number(e.target.value); refresh(); });
+    document.getElementById("optimize").addEventListener("change", (e) => { appState.optimize = e.target.checked; refresh(); });
 
     loadFromUrl();
     renderCopy();
