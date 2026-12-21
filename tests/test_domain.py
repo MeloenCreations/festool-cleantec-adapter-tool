@@ -29,9 +29,10 @@ class ScadChamferAndHelperTests(unittest.TestCase):
 
     def test_manifold_and_cgal_output_verification(self):
         generate.verify_manifold_output("Top level object is a 3D object (manifold):\n  Status: NoError\n")
+        generate.verify_manifold_output("   Top level object is a 3D object (manifold):\n   Status:     NoError\n")
         generate.verify_manifold_output("Top level object is a 3D object (Nef polyhedron):\n  Simple:        yes\n")
         with self.assertRaises(RuntimeError):
-            generate.verify_manifold_output("Top level object is a 3D object (manifold):\n  Status: NonManifold\n")
+            generate.verify_manifold_output("Top level object is a 3D object (manifold):\n  Status:     NonManifold\n")
         with self.assertRaises(RuntimeError):
             generate.verify_manifold_output("Top level object is a 3D object (Nef polyhedron):\n  Simple:        no\n")
 

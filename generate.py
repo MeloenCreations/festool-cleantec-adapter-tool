@@ -290,13 +290,13 @@ def openscad_supports_manifold(binary: str = "openscad") -> bool:
 
 def verify_manifold_output(output: str) -> None:
     """Ensure OpenSCAD reported a valid manifold mesh under Manifold or CGAL."""
-    if "Status: NoError" in output:
+    if re.search(r"Status:\s+NoError\b", output):
         return
-    if "Simple:        yes" in output or re.search(r"Simple:\s+yes", output):
+    if re.search(r"Simple:\s+yes\b", output):
         return
-    if "Status:" in output and "Status: NoError" not in output:
+    if re.search(r"Status:\s+\S+", output):
         raise RuntimeError(f"OpenSCAD Manifold reported an error:\n{output.strip()}")
-    if re.search(r"Simple:\s+no", output):
+    if re.search(r"Simple:\s+no\b", output):
         raise RuntimeError(f"OpenSCAD CGAL mesh is not manifold:\n{output.strip()}")
 
 
