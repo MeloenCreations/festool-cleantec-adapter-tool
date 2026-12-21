@@ -165,7 +165,8 @@ class GenerateTests(unittest.TestCase):
 
     def test_page_offers_edge_and_angle(self):
         page = generate.build_page()
-        self.assertIn('name="alignment" value="edge"', page)
+        self.assertNotIn(generate.PRESETS_PLACEHOLDER, page)
+        self.assertIn('data-radio="alignment" data-val="edge"', page)
         self.assertIn('id="angle"', page)
         self.assertIn('min="-90"', page)
         self.assertIn('id="download-stl"', page)
@@ -176,17 +177,15 @@ class GenerateTests(unittest.TestCase):
         self.assertIn('id="print_allowance"', page)
         self.assertIn('id="optimize-fields"', page)
         self.assertIn("print_allowance = 0.2;", page)
-        self.assertIn(
-            "An inner diameter is printed larger by the allowance, an outer diameter smaller.",
-            page,
-        )
-        self.assertIn('name="top_style" value="dyson"', page)
-        self.assertIn('name="top_style" value="tube"', page)
+        self.assertIn('data-radio="top_style" data-val="dyson"', page)
+        self.assertIn('data-radio="top_style" data-val="tube"', page)
         self.assertIn('id="top_diameter"', page)
-        self.assertIn('name="stopper_side" value="both"', page)
+        self.assertIn('data-radio="stopper_side" data-val="both"', page)
         self.assertIn('id="stopper_length"', page)
         self.assertIn('id="stopper_height"', page)
-        self.assertIn("45° to the horizontal", page)
+        self.assertIn('id="lang-nl"', page)
+        self.assertIn('id="lang-en"', page)
+        self.assertIn('id="tab-guide"', page)
         # Bent section must reuse the tip outline (Dyson groove), not a plain stub.
         self.assertIn("const tipOut = topOuter(0);", page)
         self.assertIn("...leftTip.slice().reverse()", page)

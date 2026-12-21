@@ -1,70 +1,107 @@
-# Vacuum hose adapter
+# Vacuum Adapter Shop (`apps.meloencreations.com/vacuum`)
 
-A small tool that writes an OpenSCAD model of a vacuum adapter. The top end can be a female Festool CLEANTEC socket, a Dyson V6 tool connector, or a plain tube. The bottom end is a tube you size.
+Bilingual (**Dutch default / English switch**) configurator and direct-to-print shop for custom PETG 3D-printed vacuum hose adapters, while keeping personal-use STL and OpenSCAD downloads free and optional.
 
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| Top connector | CLEANTEC | CLEANTEC socket, Dyson V6 male tip, or a sized tube |
-| Top diameter / face | 28 mm inner | Used when the top is a tube |
-| Top tube length | 40 mm | Used when the top is a tube |
-| Bottom diameter | 28 mm | Size of the bottom tube |
-| Inner or outer | Inner | Which face that bottom diameter measures |
-| Optimize for 3D printing | Off | Ease sized diameters, the Dyson outer, and the CLEANTEC bore/shelves by the print allowance; also cuts stopper outer corners at 45° |
-| Print allowance | 0.2 mm | Clearance used when optimize is on: inner diameters grow, outer diameters shrink |
-| Bottom tube length | 40 mm | Length of the straight bottom tube |
-| Wall thickness | 3 mm | Thickness of the tube walls |
-| Position | Centered | Centered, or slid until one outer wall lines up with the top |
-| Angle | 0° | Bend from −90° to 90°. Positive bends toward the flush edge |
-| Stopper | None | Ridge in the transition: inside, outside, or both |
-| Stopper length | 4 mm | How far the ridge runs along the adapter |
-| Stopper height | 3 mm | How far the ridge sticks out from the wall |
+## Phase 1 Capabilities
 
-CLEANTEC and Dyson keep their own shape. A short cone joins the top to the bottom tube. With the defaults the bottom tube is 28 mm inside and 34 mm outside. On a bend the stopper’s outer shoulder runs farther than the inner one. Optimize for 3D printing also cuts the stopper’s outer corners at 45° to its horizontal top and bottom edges so the overhang needs no support.
+- **Supported Ends (H2D fit-tested at `0.2 mm` print allowance)**:
+  - **Festool CLEANTEC D27 Socket**: Female twist-lock socket (`36.2 mm` nominal bore) accepting a Festool D27 bayonet hose plug.
+  - **Dyson V6 Tip**: Male tip (`34.1 mm` OD, `30.7 mm` retaining groove) for Dyson V6 / DC35 / DC45 / DC52 / DC58 / DC59 only.
+  - **Sized Tube**: Inner (*slides over*) or outer (*slides in*) diameter in `0.1 mm` steps, `15–60 mm` engagement length, `2.0–4.0 mm` wall thickness (soft warning `< 2.4 mm`), `0.8 mm × 45°` mating-face lead-in chamfer (clamped to `wall_thickness / 3`), centered or flush edge alignment, `−90°` to `90°` bend, and optional stopper ridge.
+- **12 Config-Driven Presets**: Stored in `presets.json` (Workshop, Household, Cordless) so measured defaults can be updated without code changes.
+- **Live Pricing (incl. 21% BTW, no email gate)**:
+  - `€16.95` straight adapter; `€21.95` with bend, flush edge, or stopper
+  - `+€11.95` per extra identical adapter (quantity > 1)
+  - `€6.95` NL shipping (free from `€45.00` adapter subtotal)
+- **Mollie iDEAL | Wero Checkout & Async Production Rendering**:
+  - Direct `httpx` Mollie Payments API v2 (`method: "ideal"`, atomic idempotent webhook + redirect fallback)
+  - Restart-safe SQLite-backed render worker archiving `<order_id>.stl`, `<order_id>.scad`, and `<order_id>.json` under `DATA_DIR/orders/<order_id>/` using `openscad-nightly` (`--backend=manifold`)
+  - Priority-isolated, rate-limited, content-hash-cached `POST /vacuum/api/stl` endpoint for free personal-use STL downloads
+- **Workshop Operations (`/vacuum/admin`)**:
+  - Env-authenticated order dashboard, Production File downloads, "Open in configurator" URL links, printable packing slips (`@media print`), bilingual NL/EN confirmation & posted emails (Resend + SMTP fallback), and linked `-R1` reprint creation (`€0` fit error / `€9.95 + shipping` customer measurement error).
 
-## Use the page
+## Local Development
 
-Open `index.html` in a browser. The section drawing updates as you change the numbers. **Download SCAD file** saves the OpenSCAD source.
-
-**Download STL file** renders that same model. Start the local helper, then open the address it prints:
-
-```bash
-python3 generate.py --serve
-```
-
-A straight STL usually finishes within a minute. A bend takes longer. The cylinders are divided into flats 0.25 mm wide, which is finer than a 0.4 mm nozzle line, so a Bambu H2D prints them round.
-
-## Use OpenSCAD directly
-
-`scad/cleantec_adapter.scad` is the same model. The Customizer panel edits the top style, tube settings, edge alignment, and bend angle. The CLEANTEC socket fit (bore and locking shelves) and the Dyson tip dimensions are in the hidden section of the file if a print needs a tenth of a millimetre more clearance.
-
-## Use the command line
-
-```bash
-python3 generate.py --diameter 28 --measurement inner --length 40 --thickness 3 --alignment edge --angle -45 -o adapter.scad
-python3 generate.py --top dyson --diameter 32 --measurement outer --optimize-print -o adapter.scad
-python3 generate.py --top tube --top-diameter 40 --top-measurement outer --diameter 28 --measurement inner -o adapter.scad
-python3 generate.py --stopper both --stopper-length 5 --stopper-height 3 --optimize-print --print-allowance 0.3 -o adapter.scad
-python3 generate.py --diameter 28 --measurement inner --length 40 --thickness 3 -o adapter.stl
-```
-
-`--top` is `cleantec`, `dyson`, or `tube`. `--measurement` / `--top-measurement` are `inner` or `outer`. `--stopper` is `none`, `inside`, `outside`, or `both`. `--optimize-print` eases sized diameters by `--print-allowance` (default 0.2 mm): an inner 28 mm becomes 28.2 mm, an outer 28 mm becomes 27.8 mm, a Dyson tip shrinks by the same amount on the outside, and a CLEANTEC bore, mouth, exit, and locking shelves open by the same amount; it also cuts stopper outer corners at 45° to the horizontal edges. `--alignment` is `center` or `edge`. `--angle` is degrees from -90 to 90. A `.stl` output renders the model with OpenSCAD. The command checks that the wall thickness still leaves a passage and that the angle is in range.
-
-After changing `scad/cleantec_adapter.scad` or `web/page.template.html`, rebuild the page:
+Rebuild the standalone page after editing `scad/cleantec_adapter.scad`, `presets.json`, or `web/page.template.html`:
 
 ```bash
 python3 generate.py --build-page
 ```
 
-## Printing
+Run the FastAPI shop locally:
 
-Place the bottom tube on the bed and the top mouth facing up. CLEANTEC locking shelves are chamfered on the underside, so a straight adapter does not need supports. A bend may need support inside the elbow. PETG is a good default. Three or four perimeters keep the wall airtight.
+```bash
+cp .env.example .env
+# Edit .env with your MOLLIE_API_KEY (test_...) and ADMIN_PASSWORD_HASH
+uvicorn shop.app:app --reload --port 8000
+# Open http://127.0.0.1:8000/vacuum/
+```
 
-The CLEANTEC socket is a tight fit. Turn on Optimize for 3D printing so the bore and shelves open by the print allowance. If the hose plug still will not turn, open the generated file and raise `lip_deep_r_nom` and `lip_shallow_r_nom` by 0.1 mm or 0.2 mm, or increase the allowance.
+Generate a SHA-256 password hash for `ADMIN_PASSWORD_HASH`:
 
-## Top ends
+```bash
+python3 -c 'import hashlib, getpass; print("sha256:" + hashlib.sha256(getpass.getpass().encode()).hexdigest())'
+```
 
-**CLEANTEC.** The female socket is a 44.5 mm body with a 36.2 mm bore, a 40 mm lead-in at the mouth, and three locking shelves. Two shelves reach a radius of 16.6 mm and the third reaches 16.9 mm, which matches the slightly uneven CLEANTEC plug. The proportions were measured from Meister Edel's reference models on Printables (107234 and 98001) and eased by about 0.2 mm so a typical FDM print can still twist and lock. Optimize for 3D printing opens those inner faces further by the print allowance; the outer shell stays 44.5 mm.
+Regenerate measuring-guide photos with Nano Banana 3 (optional; images live in `static/guide/`):
 
-**Dyson V6.** A male tip like a stock accessory: 34.1 mm across with a 28.5 mm smooth bore and an outer retaining groove for the vacuum latch. It plugs into a V6 / DC35/DC45/DC52/DC58/DC59. Nothing inside the tip is needed for locking. Optimize for 3D printing shrinks the outer diameter by the print allowance.
+```bash
+NANO_BANANA_API_KEY="..." python3 scripts/generate_guide_images.py --overwrite
+```
 
-**Tube.** Same inner/outer diameter controls as the bottom end. Optimize for 3D printing eases that diameter by the print allowance the same way.
+## Production Deployment (Docker)
+
+```bash
+cp .env.example .env
+# Fill MOLLIE_API_KEY (live_...), PUBLIC_BASE_URL=https://apps.meloencreations.com,
+# ADMIN_PASSWORD_HASH, RESEND_API_KEY, SHOP_KVK, SHOP_BTW_ID
+docker compose up -d --build
+```
+
+### Reverse Proxy (`apps.meloencreations.com/vacuum`)
+
+Example Caddyfile block:
+
+```caddy
+apps.meloencreations.com {
+    handle /vacuum* {
+        reverse_proxy 127.0.0.1:8000
+    }
+}
+```
+
+### Daily SQLite & Production File Backup (cron)
+
+Run a safe online SQLite snapshot daily alongside archiving `data/orders/`:
+
+```cron
+15 3 * * * sqlite3 /srv/vacuum-shop/data/vacuum_shop.sqlite3 ".backup '/srv/backups/vacuum_shop-$(date +\%F).sqlite3'"
+```
+
+### Linking from `meloencreations.com`
+
+```html
+<a href="https://apps.meloencreations.com/vacuum">
+  Stofzuigeradapter op maat configureren (PETG of gratis STL)
+</a>
+```
+
+## Command Line & OpenSCAD
+
+```bash
+python3 generate.py --diameter 32 --measurement inner --length 30 --thickness 3 --optimize-print -o adapter.scad
+python3 generate.py --top dyson --diameter 32 --measurement inner --optimize-print -o adapter.stl
+```
+
+## Running Tests
+
+```bash
+python3 -m unittest tests.test_domain tests.test_shop_api tests.test_adapter.GenerateTests -v
+```
+
+*(Note: `tests.test_adapter.RenderTests` additionally requires `openscad` and `numpy`, available in the Docker image.)*
+
+## Trademark & Safety Notice
+
+Compatible part. Not an official Festool, Dyson, Miele, Numatic, Kärcher, Bosch, Makita, Philips, or Shark product.
+Suction and dust extraction only. Not compressed air, gas, drinking water, or hot exhaust.

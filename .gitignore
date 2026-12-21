@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 *.stl
 .DS_Store
+.env
+.venv/
+data/
+.pytest_cache/

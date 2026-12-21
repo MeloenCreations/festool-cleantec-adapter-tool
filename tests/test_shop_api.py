@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""End-to-end HTTP seam tests for Slices 3, 4, 5, and Brief Section 9 Acceptance Checks."""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import hashlib
+import json
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import httpx
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from shop import domain  # noqa: E402
+from shop.app import create_app  # noqa: E402
+from shop.config import Settings  # noqa: E402
+from shop.mailer import Mailer  # noqa: E402
+from shop.mollie import MollieClient  # noqa: E402
+
+
+def _fake_binary_stl(triangles: int = 4) -> bytes:
+    return b"FakeBinarySTL".ljust(80, b"\x00") + struct.pack("<I", triangles) + (b"\x00" * 50 * triangles)
+
+
+def _basic_auth(user: str, pw: str) -> dict[str, str]:
+    token = base64.b64encode(f"{user}:{pw}".encode("utf-8")).decode("ascii")
+    return {"Authorization": f"Basic {token}"}
+
+
+class ShopEndToEndTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data_dir = Path(self.tmp.name) / "data"
+        self.mollie_payments: dict[str, dict] = {}
+        self.mollie_create_calls: list[dict] = []
+        self.render_calls: list[Path] = []
+        self.fail_next_renders = 0
+
+        def mollie_handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "POST" and request.url.path == "/v2/payments":
+                body = json.loads(request.content.decode("utf-8"))
+                self.mollie_create_calls.append(body)
+                pid = f"tr_test_{len(self.mollie_create_calls)}"
+                rec = {
+                    "id": pid,
+                    "status": "open",
+                    "amount": body["amount"],
+                    "metadata": body.get("metadata", {}),
+                    "_links": {"checkout": {"href": f"https://www.mollie.com/checkout/{pid}"}},
+                }
+                self.mollie_payments[pid] = rec
+                return httpx.Response(201, json=rec)
+            if request.method == "GET" and request.url.path.startswith("/v2/payments/"):
+                pid = request.url.path.rsplit("/", 1)[-1]
+                rec = self.mollie_payments.get(pid)
+                if rec is None:
+                    return httpx.Response(404, json={"status": 404, "title": "Not Found"})
+                return httpx.Response(200, json=rec)
+            return httpx.Response(400, json={"error": "unexpected"})
+
+        def fake_renderer(scad_text: str, dest: Path) -> str:
+            self.render_calls.append(dest)
+            if self.fail_next_renders > 0:
+                self.fail_next_renders -= 1
+                raise RuntimeError("Simulated OpenSCAD failure")
+            dest.write_bytes(_fake_binary_stl(6))
+            return "Top level object is a 3D object (manifold):\n  Status: NoError\n"
+
+        pw_hash = "sha256:" + hashlib.sha256(b"secret-bench-pw").hexdigest()
+        self.settings = Settings(
+            base_path="/vacuum",
+            public_base_url="https://apps.meloencreations.com",
+            data_dir=self.data_dir,
+            mollie_api_key="test_fakekey",
+            admin_username="workshop",
+            admin_password_hash=pw_hash,
+            shop_company_name="MeloenCreations",
+            shop_kvk="12345678",
+            shop_btw_id="NL123456789B01",
+            shop_address="Utrecht, Nederland",
+            shop_support_email="support@meloencreations.com",
+            stl_rate_limit_per_hour=2,
+            start_background_worker=False,
+        )
+        self.mollie = MollieClient("test_fakekey", transport=httpx.MockTransport(mollie_handler))
+        self.mailer = Mailer(self.settings)
+        self.app = create_app(
+            self.settings,
+            mollie_client=self.mollie,
+            mailer=self.mailer,
+            stl_renderer=fake_renderer,
+        )
+        self.client = TestClient(self.app)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _order_payload(self, **cfg_overrides) -> dict:
+        cfg = domain.config_from_preset("tube-32-to-35", lang="nl").to_dict()
+        cfg.update(cfg_overrides)
+        return {
+            "configuration": cfg,
+            "quantity": 1,
+            "customer_name": "Piet de Vries",
+            "customer_email": "piet@example.nl",
+            "street": "Werkplaatslaan",
+            "house_number": "14",
+            "postal_code": "3511 AB",
+            "city": "Utrecht",
+        }
+
+    def test_health_and_configurator_pages(self):
+        h = self.client.get("/vacuum/health")
+        self.assertEqual(h.status_code, 200)
+        self.assertTrue(h.json()["db"])
+
+        page = self.client.get("/vacuum/")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Stofzuigeradapter op maat", page.text)
+        self.assertIn("Compatibel onderdeel.", page.text)
+
+        presets = self.client.get("/vacuum/api/presets")
+        self.assertEqual(presets.status_code, 200)
+        self.assertEqual(len(presets.json()["presets"]), 12)
+
+    def test_order_without_stl_download_mollie_webhook_idempotency_and_paid_render(self):
+        # Customer orders directly without ever hitting /api/stl (Brief Acceptance Check #4)
+        payload = self._order_payload(bottom_diameter=32.4, angle=30.0)
+        resp = self.client.post("/vacuum/api/orders", json=payload)
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        order_id = data["order_id"]
+        pid = data["mollie_payment_id"]
+        self.assertTrue(order_id.startswith("VAC-"))
+        # 30° bend -> €21.95 + €6.95 NL shipping = €28.90 (2890 cents)
+        self.assertEqual(data["total_cents"], 2890)
+        self.assertEqual(self.mollie_create_calls[0]["method"], "ideal")
+        self.assertEqual(self.mollie_create_calls[0]["amount"]["value"], "28.90")
+        self.assertEqual(self.mollie_create_calls[0]["locale"], "nl_NL")
+        self.assertNotIn("issuer", self.mollie_create_calls[0])
+
+        # Unknown webhook ID must still return 200 OK
+        unknown = self.client.post("/vacuum/api/webhooks/mollie", data={"id": "tr_does_not_exist"})
+        self.assertEqual(unknown.status_code, 200)
+
+        # Mark payment paid at Mollie and deliver webhook TWICE (idempotency check)
+        self.mollie_payments[pid]["status"] = "paid"
+        self.mollie_payments[pid]["paidAt"] = "2026-12-21T20:30:00+00:00"
+        wh1 = self.client.post("/vacuum/api/webhooks/mollie", data={"id": pid})
+        wh2 = self.client.post("/vacuum/api/webhooks/mollie", data={"id": pid})
+        self.assertEqual(wh1.status_code, 200)
+        self.assertEqual(wh2.status_code, 200)
+        # Confirmation email sent exactly ONCE
+        self.assertEqual(len(self.mailer.sent_log), 1)
+        self.assertIn(order_id, self.mailer.sent_log[0]["subject"])
+        self.assertIn("32.4 mm", self.mailer.sent_log[0]["body"])
+        self.assertIn("NL123456789B01", self.mailer.sent_log[0]["body"])
+
+        # Run async Production File worker (Brief Acceptance Check #5)
+        did_work = asyncio.run(self.app.state.worker.process_one_job())
+        self.assertTrue(did_work)
+
+        # Workshop opens Production File in /vacuum/admin
+        unauth = self.client.get("/vacuum/admin")
+        self.assertEqual(unauth.status_code, 401)
+
+        headers = _basic_auth("workshop", "secret-bench-pw")
+        dash = self.client.get("/vacuum/admin", headers=headers)
+        self.assertEqual(dash.status_code, 200)
+        self.assertIn(order_id, dash.text)
+        self.assertIn("Customized", dash.text)
+
+        stl_resp = self.client.get(f"/vacuum/admin/orders/{order_id}/files/{order_id}.stl", headers=headers)
+        self.assertEqual(stl_resp.status_code, 200)
+        self.assertEqual(stl_resp.content, _fake_binary_stl(6))
+
+        scad_resp = self.client.get(f"/vacuum/admin/orders/{order_id}/files/{order_id}.scad", headers=headers)
+        self.assertEqual(scad_resp.status_code, 200)
+        self.assertIn("diameter = 32.4;", scad_resp.text)
+
+        # Packing slip includes both measured ends, KvK/BTW, and reprint rules
+        slip = self.client.get(f"/vacuum/admin/orders/{order_id}/packing-slip", headers=headers)
+        self.assertEqual(slip.status_code, 200)
+        self.assertIn(order_id, slip.text)
+        self.assertIn("32.4 mm", slip.text)
+        self.assertIn("35.0 mm", slip.text)
+        self.assertIn("Pasgarantie", slip.text)
+        self.assertIn("Fit guarantee", slip.text)
+
+        # Marking posted sends customer posted email with tracking
+        post_resp = self.client.post(
+            f"/vacuum/admin/orders/{order_id}/status",
+            headers=headers,
+            data={"status": "posted", "tracking_code": "3SPOSTNL12345"},
+            follow_redirects=False,
+        )
+        self.assertEqual(post_resp.status_code, 303)
+        self.assertEqual(len(self.mailer.sent_log), 2)
+        self.assertIn("3SPOSTNL12345", self.mailer.sent_log[1]["body"])
+
+    def test_redirect_before_webhook_fallback_recovers_paid_status(self):
+        resp = self.client.post("/vacuum/api/orders", json=self._order_payload(lang="en"))
+        data = resp.json()
+        pid = data["mollie_payment_id"]
+        self.mollie_payments[pid]["status"] = "paid"
+
+        # Customer hits return page BEFORE webhook arrives
+        ret = self.client.get(f"/vacuum/orders/{data['order_id']}?token={data['public_token']}")
+        self.assertEqual(ret.status_code, 200)
+        self.assertIn("Payment received", ret.text)
+        self.assertEqual(len(self.mailer.sent_log), 1)
+        self.assertIn("Order confirmed:", self.mailer.sent_log[0]["subject"])
+
+    def test_reprints_fit_error_free_and_customer_error_mollie(self):
+        resp = self.client.post("/vacuum/api/orders", json=self._order_payload())
+        parent_id = resp.json()["order_id"]
+        headers = _basic_auth("workshop", "secret-bench-pw")
+
+        # 1) €0 fit error -> bypasses Mollie, goes straight to paid + queued
+        r_free = self.client.post(
+            f"/vacuum/admin/orders/{parent_id}/reprint",
+            headers=headers,
+            data={"reprint_type": "reprint_fit_error", "new_bottom_diameter": ""},
+        )
+        self.assertEqual(r_free.status_code, 200)
+        d_free = r_free.json()
+        self.assertEqual(d_free["order_id"], f"{parent_id}-R1")
+        self.assertEqual(d_free["status"], "paid")
+        self.assertEqual(d_free["total_cents"], 0)
+        self.assertIsNone(d_free["checkout_url"])
+
+        # 2) €9.95 + €6.95 shipping -> creates Mollie iDEAL link
+        r_paid = self.client.post(
+            f"/vacuum/admin/orders/{parent_id}/reprint",
+            headers=headers,
+            data={"reprint_type": "reprint_measurement_error", "new_bottom_diameter": "33.2"},
+        )
+        self.assertEqual(r_paid.status_code, 200)
+        d_paid = r_paid.json()
+        self.assertEqual(d_paid["order_id"], f"{parent_id}-R2")
+        self.assertEqual(d_paid["status"], "pending_payment")
+        self.assertEqual(d_paid["total_cents"], 1690)
+        self.assertIn("mollie.com/checkout", d_paid["checkout_url"])
+
+    def test_worker_crash_recovery_retries_and_public_stl_cache_rate_limit(self):
+        # Worker retries on transient failure and recovers stale 'rendering' jobs
+        resp = self.client.post("/vacuum/api/orders", json=self._order_payload())
+        oid = resp.json()["order_id"]
+        pid = resp.json()["mollie_payment_id"]
+        self.app.state.store.mark_paid_idempotent(pid)
+
+        self.fail_next_renders = 1
+        asyncio.run(self.app.state.worker.process_one_job())
+        after_fail = self.app.state.store.get_order(oid)
+        self.assertEqual(after_fail["render_status"], "queued")
+        self.assertEqual(after_fail["render_attempts"], 1)
+
+        # Simulate stale rendering job left behind by container crash
+        with self.app.state.store._tx() as conn:
+            conn.execute("UPDATE orders SET render_status = 'rendering' WHERE order_id = ?", (oid,))
+        recovered = self.app.state.worker.recover_on_startup()
+        self.assertEqual(recovered, 1)
+
+        asyncio.run(self.app.state.worker.process_one_job())
+        self.assertEqual(self.app.state.store.get_order(oid)["render_status"], "ready")
+
+        # Public free STL caches identical geometry and rate-limits distinct renders
+        c1 = domain.config_from_preset("tube-32-to-35").to_dict()
+        r1 = self.client.post("/vacuum/api/stl", json=c1)
+        r2 = self.client.post("/vacuum/api/stl", json=c1)  # cache hit
+        self.assertEqual(r1.status_code, 200)
+        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(self.app.state.public_stl.render_calls, 1)
+
+        c2 = {**c1, "bottom_diameter": 33.1}
+        c3 = {**c1, "bottom_diameter": 34.1}
+        self.assertEqual(self.client.post("/vacuum/api/stl", json=c2).status_code, 200)
+        self.assertEqual(self.client.post("/vacuum/api/stl", json=c3).status_code, 429)
+
+    def test_brief_section_9_acceptance_checks(self):
+        # 1. Preset then edit: "32 to 35 mm" -> change diameter to 32.4 mm updates price/url
+        ev1 = self.client.post(
+            "/vacuum/api/evaluate",
+            json={"configuration": {**domain.config_from_preset("tube-32-to-35").to_dict(), "bottom_diameter": 32.4}},
+        ).json()
+        self.assertTrue(ev1["valid"])
+        self.assertTrue(ev1["customized"])
+        self.assertEqual(ev1["pricing"]["first_unit_cents"], 1695)
+
+        # 2. Price: straight €16.95 -> 30° bend €21.95
+        ev2 = self.client.post(
+            "/vacuum/api/evaluate",
+            json={"configuration": {**domain.config_from_preset("tube-32-to-35").to_dict(), "angle": 30}},
+        ).json()
+        self.assertEqual(ev2["pricing"]["first_unit_cents"], 2195)
+
+        # 3 & 7. V6 label does not say V7/V8/V10/V11/V15; unreleased connectors absent
+        page_text = self.client.get("/vacuum/").text
+        presets_text = json.dumps(self.client.get("/vacuum/api/presets").json())
+        for forbidden in ("V7", "V8", "V10", "V11", "V15", "V12", "male plug"):
+            self.assertNotIn(forbidden, presets_text)
+        # Note: Shark is permitted ONLY inside the legal trademark line, never as a preset!
+        self.assertNotIn("shark", presets_text.lower())
+        self.assertIn("Compatibel onderdeel.", page_text)
+        self.assertIn("Compatible part.", page_text)
+
+        # 6. Language: every preset name & fit rule exist in NL and EN
+        for p in self.client.get("/vacuum/api/presets").json()["presets"]:
+            self.assertTrue(p["label"]["nl"])
+            self.assertTrue(p["label"]["en"])
+        self.assertTrue(domain.LEGAL_COPY["nl"]["reprint"])
+        self.assertTrue(domain.LEGAL_COPY["en"]["reprint"])
+
+
+if __name__ == "__main__":
+    unittest.main()

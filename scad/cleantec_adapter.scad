@@ -98,6 +98,10 @@ facet = 0.25; // [0.1:0.05:1]
 // Circle sides. 0 follows facet. A positive number forces that many sides.
 resolution = 0; // [0:16:720]
 
+// Short 45° lead-in chamfer on mating faces of sized tubes, in millimetres.
+// Automatically clamped to one third of wall_thickness so thin walls stay printable.
+lead_in_chamfer = 0.8; // [0:0.1:2]
+
 /* [Hidden] */
 // Female CLEANTEC socket, in millimetres. Nominal values match the plug;
 // optimize_print opens the inner faces by print_allowance so FDM prints
@@ -218,6 +222,9 @@ assert(
 assert(stopper_side == "none" || (stopper_length > 0 && stopper_height > 0),
        "Stopper length and height must be positive.");
 assert(facet > 0, "Facet size must be positive.");
+assert(lead_in_chamfer >= 0, "Lead-in chamfer must be zero or a positive number.");
+
+chamfer_size = min(lead_in_chamfer, wall_thickness / 3);
 
 stopper_on = stopper_side != "none";
 stopper_inside = stopper_side == "inside" || stopper_side == "both";
@@ -391,14 +398,51 @@ module dyson_void() {
         cylinder(h = dyson_h + 2 * eps, r = id_r);
 }
 
+// Straight sized-tube solid cylinder of length `len`, with optional 45° outer
+// lead-in chamfer at either the bottom (at_top=false) or top (at_top=true) free end.
+module sized_tube_solid(len, r_od, face, at_top) {
+    c = (face == "outer") ? min(chamfer_size, len / 3) : 0;
+    if (c > 0 && at_top) {
+        cylinder(h = len - c + eps, r = r_od);
+        translate([0, 0, len - c])
+            cylinder(h = c + eps, r1 = r_od, r2 = r_od - c);
+    } else if (c > 0 && !at_top) {
+        translate([0, 0, -eps])
+            cylinder(h = c + eps, r1 = r_od - c, r2 = r_od);
+        translate([0, 0, c - eps])
+            cylinder(h = len - c + 2 * eps, r = r_od);
+    } else {
+        translate([0, 0, at_top ? 0 : -eps])
+            cylinder(h = len + (at_top ? eps : 2 * eps), r = r_od);
+    }
+}
+
+// Straight sized-tube inner bore of length `len`, with optional 45° inner
+// lead-in chamfer at either the bottom (at_top=false) or top (at_top=true) free end.
+module sized_tube_void(len, r_id, face, at_top) {
+    c = (face == "inner") ? min(chamfer_size, len / 3) : 0;
+    if (at_top) {
+        translate([0, 0, -eps])
+            cylinder(h = len + 2 * eps, r = r_id);
+        if (c > 0)
+            translate([0, 0, len - c])
+                cylinder(h = c + 1, r1 = r_id, r2 = r_id + c + 1);
+    } else {
+        translate([0, 0, -1])
+            cylinder(h = len + 1 + eps, r = r_id);
+        if (c > 0)
+            translate([0, 0, -1])
+                cylinder(h = c + 1, r1 = r_id + c + 1, r2 = r_id);
+    }
+}
+
 module top_void() {
     if (top_style == "cleantec")
         cleantec_void();
     else if (top_style == "dyson")
         dyson_void();
     else
-        translate([0, 0, -eps])
-            cylinder(h = top_wall_length + 2 * eps, r = top_tube_id / 2);
+        sized_tube_void(top_wall_length, top_tube_id / 2, top_measurement, true);
 }
 
 module top_solid() {
@@ -407,7 +451,7 @@ module top_solid() {
     else if (top_style == "dyson")
         dyson_solid();
     else
-        cylinder(h = top_wall_length + eps, r = top_tube_od / 2);
+        sized_tube_solid(top_wall_length, top_tube_od / 2, top_measurement, true);
 }
 
 module top_extras() {
@@ -625,8 +669,7 @@ module centered_adapter() {
 
     difference() {
         union() {
-            translate([0, 0, -eps])
-                cylinder(h = wall_length + 2 * eps, r = tube_od / 2);
+            sized_tube_solid(wall_length, tube_od / 2, measurement, false);
             translate([0, 0, z_tube1 - eps])
                 cylinder(h = transition_h + 2 * eps,
                          r1 = tube_od / 2, r2 = socket_od / 2);
@@ -635,8 +678,7 @@ module centered_adapter() {
         }
 
         union() {
-            translate([0, 0, -1])
-                cylinder(h = wall_length + 1 + eps, r = tube_id / 2);
+            sized_tube_void(wall_length, tube_id / 2, measurement, false);
             translate([0, 0, z_tube1 - eps])
                 cylinder(h = transition_h + 2 * eps,
                          r1 = tube_id / 2, r2 = socket_exit_d / 2);
@@ -655,8 +697,8 @@ module edge_adapter() {
 
     difference() {
         union() {
-            translate([edge_offset, 0, -eps])
-                cylinder(h = wall_length + 2 * eps, r = tube_od / 2);
+            translate([edge_offset, 0, 0])
+                sized_tube_solid(wall_length, tube_od / 2, measurement, false);
             hull() {
                 translate([edge_offset, 0, z_tube1])
                     cylinder(h = 0.4, r = tube_od / 2, center = true);
@@ -668,8 +710,8 @@ module edge_adapter() {
         }
 
         union() {
-            translate([edge_offset, 0, -1])
-                cylinder(h = wall_length + 1 + eps, r = tube_id / 2);
+            translate([edge_offset, 0, 0])
+                sized_tube_void(wall_length, tube_id / 2, measurement, false);
             hull() {
                 translate([edge_offset, 0, z_tube1])
                     cylinder(h = 0.4, r = tube_id / 2, center = true);
@@ -729,7 +771,7 @@ module bent_adapter() {
                 }
                 translate(tube_origin)
                     orient_z_to(tube_dir)
-                        cylinder(h = wall_length, r = tube_od / 2);
+                        sized_tube_solid(wall_length, tube_od / 2, measurement, true);
                 translate([0, 0, -eps])
                     top_solid();
             }
@@ -752,7 +794,7 @@ module bent_adapter() {
                 }
                 translate(tube_origin - tube_dir * 0.4)
                     orient_z_to(tube_dir)
-                        cylinder(h = wall_length + 1.4, r = tube_id / 2);
+                        sized_tube_void(wall_length + 0.4, tube_id / 2, measurement, true);
                 top_void();
             }
         }
@@ -809,3 +851,4 @@ echo(Stopper_length = stopper_on ? stopper_length : 0);
 echo(Stopper_height = stopper_on ? stopper_height : 0);
 echo(Stopper_chamfer = stopper_chamfer);
 echo(Print_allowance = allowance);
+echo(Lead_in_chamfer = chamfer_size);

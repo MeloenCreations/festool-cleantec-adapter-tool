@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vacuum hose adapter</title>
+  <title>Stofzuigeradapter op maat — MeloenCreations</title>
   <style>
     :root {
       --ink: #1c1915;
@@ -11,8 +11,12 @@
       --line: #d7d0c4;
       --paper: #f3efe6;
       --card: #fffcf7;
+      --well: #faf6ee;
       --green: #0e5c32;
       --green-dark: #0a4023;
+      --green-tint: #e8f1ea;
+      --warn: #8a530f;
+      --warn-bg: #fbf1df;
       --danger: #8d2e24;
       --danger-bg: #f8e8e4;
       --wall: #d7e4d6;
@@ -25,321 +29,757 @@
       color: var(--ink);
       font: 16px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
     }
+    button, input { font: inherit; }
+    [hidden] { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .ui-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .ui-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
     main {
-      max-width: 980px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 28px 20px 64px;
+      padding: 20px 18px 64px;
     }
-    header h1 {
-      margin: 0 0 8px;
-      font-size: 32px;
-      font-weight: 650;
+
+    /* Mobile sticky preview & price bar */
+    .mobile-pin {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 8px 14px;
+      margin: -20px -18px 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .mobile-pin svg { width: 54px; height: 46px; flex: none; display: block; }
+    .mobile-pin .mp-info { flex: 1; min-width: 0; font-size: 13px; }
+    .mobile-pin .mp-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mobile-pin .mp-dims { color: var(--muted); font: 500 12px/1.2 ui-monospace, Menlo, monospace; }
+    .mobile-pin .mp-price { font: 700 18px/1.1 ui-monospace, Menlo, monospace; color: var(--green-dark); white-space: nowrap; }
+
+    /* Top editorial masthead */
+    .masthead {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .masthead h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 700;
       letter-spacing: -0.02em;
     }
-    header p {
+    .masthead p {
       margin: 0;
-      max-width: 42rem;
+      max-width: 58ch;
+      color: var(--muted);
+      font-size: 15.5px;
+    }
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--card);
+    }
+    .lang-switch button {
+      border: 0;
+      background: transparent;
+      padding: 8px 14px;
+      min-height: 44px;
+      cursor: pointer;
+      font: 600 13.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       color: var(--muted);
     }
-    .layout {
+    .lang-switch button[aria-pressed="true"] {
+      background: var(--green);
+      color: #fff;
+    }
+
+    /* Preset ledger strip */
+    .presets-band { margin-top: 18px; }
+    .presets-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .kicker {
+      font: 700 12px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .cat-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cat-tabs button {
+      min-height: 44px;
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+      font: 600 13.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .cat-tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .preset-grid {
       display: grid;
-      grid-template-columns: minmax(280px, 380px) 1fr;
-      gap: 28px;
-      margin-top: 28px;
-      align-items: start;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 8px;
     }
-    @media (max-width: 800px) {
-      .layout { grid-template-columns: 1fr; }
-    }
-    form, .preview, .notes {
+    .preset-card {
+      min-height: 54px;
+      padding: 10px 12px;
+      text-align: left;
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 10px;
-    }
-    form { padding: 18px 18px 16px; }
-    label.field, .field {
-      display: block;
-      margin: 0 0 14px;
-      font-size: 14px;
-      font-weight: 650;
-    }
-    .control {
+      border-radius: 6px;
+      cursor: pointer;
       display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .preset-card:hover { border-color: var(--green); }
+    .preset-card[aria-pressed="true"] {
+      border-color: var(--green);
+      background: var(--green-tint);
+      box-shadow: inset 3px 0 0 var(--green);
+    }
+    .preset-card .p-title { font-weight: 700; font-size: 14.5px; color: var(--ink); line-height: 1.25; }
+    .preset-card .p-meta {
+      font: 500 12px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--muted);
+    }
+
+    /* Two-column drafting bench */
+    .bench {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.05fr) minmax(300px, 0.95fr);
+      gap: 24px;
+      margin-top: 18px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+    }
+    .panel + .panel { margin-top: 14px; }
+    .sticky-plate { position: sticky; top: 16px; }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-top: 6px;
-      font-weight: 400;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--line);
     }
-    input[type="number"] {
-      width: 7.5rem;
-      font: inherit;
-      font-size: 18px;
+    .panel-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+    .badge-custom {
+      font: 600 11px/1 ui-monospace, Menlo, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 7px;
+      border-radius: 4px;
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+    .callout {
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: var(--well);
+      border-left: 3px solid var(--green);
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+    .callout.warn { background: var(--warn-bg); border-left-color: var(--warn); color: var(--warn); }
+    .callout.err { background: var(--danger-bg); border-left-color: var(--danger); color: var(--danger); }
+
+    /* Controls */
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .field { margin-bottom: 12px; }
+    .field-row .field { margin-bottom: 0; }
+    .field label, .field .f-label {
+      display: block;
+      font: 600 13px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+    .hint {
+      display: block;
+      margin-top: 5px;
+      font: 400 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--muted);
+    }
+    .stepper {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .stepper:focus-within { outline: 2px solid var(--green); border-color: var(--green); }
+    .stepper button {
+      border: 0;
+      background: var(--well);
+      color: var(--ink);
+      min-width: 40px;
+      min-height: 44px;
+      cursor: pointer;
+      font: 700 16px/1 ui-monospace, Menlo, monospace;
+    }
+    .stepper button:hover { background: var(--green-tint); }
+    .stepper input[type="number"] {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      padding: 8px 6px;
+      text-align: center;
+      font: 600 16px/1 ui-monospace, Menlo, monospace;
+      color: var(--ink);
+      background: #fff;
+    }
+    .stepper input[type="number"]:focus { outline: none; }
+    .stepper .unit {
+      display: grid;
+      place-items: center;
+      padding: 0 8px;
+      font: 500 12px/1 ui-monospace, Menlo, monospace;
+      color: var(--muted);
+    }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .seg.three { grid-template-columns: repeat(3, 1fr); }
+    .seg.four { grid-template-columns: repeat(4, 1fr); }
+    .seg button {
+      min-height: 44px;
       padding: 6px 8px;
       border: 1px solid var(--line);
       border-radius: 6px;
-      background: white;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .seg button[aria-pressed="true"] {
+      background: var(--green-tint);
+      border-color: var(--green);
+      color: var(--green-dark);
+      font-weight: 700;
+    }
+    .quick-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .quick-pills button {
+      min-height: 36px;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--well);
+      cursor: pointer;
+      font: 600 12.5px/1 ui-monospace, Menlo, monospace;
       color: var(--ink);
     }
-    input[type="number"]:focus {
-      outline: 2px solid var(--green);
-      border-color: var(--green);
-    }
-    input[type="range"] {
-      width: 100%;
-      margin: 8px 0 0;
-      accent-color: var(--green);
-    }
-    .unit { color: var(--muted); }
-    fieldset {
-      margin: 0 0 14px;
-      padding: 0;
-      border: 0;
-    }
-    legend {
-      font-size: 14px;
-      font-weight: 650;
-      padding: 0;
-      margin-bottom: 6px;
-    }
-    .choices { display: flex; flex-wrap: wrap; gap: 8px 16px; font-weight: 400; }
-    .choices label { font-weight: 400; }
-    .hint { display: block; margin-top: 4px; color: var(--muted); font-weight: 400; font-size: 14px; }
-    .group {
-      margin: 0 0 16px;
-      padding: 12px 12px 2px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: #faf7f1;
-    }
-    .group > legend {
-      float: left;
-      width: 100%;
-      margin: 0 0 10px;
-      font-size: 13px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .group::after { content: ""; display: block; clear: both; }
-    .top-tube-only[hidden] { display: none !important; }
-    .summary {
-      margin: 4px 0 14px;
-      padding-top: 8px;
-      border-top: 1px solid var(--line);
-    }
-    button {
-      font: inherit;
-      font-size: 16px;
-      background: var(--green);
-      color: white;
-      border: 0;
-      border-radius: 6px;
-      padding: 10px 14px;
+    .quick-pills button:hover { border-color: var(--green); background: var(--green-tint); }
+    input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--green); }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      font: 600 13.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       cursor: pointer;
     }
-    button:hover:enabled { background: var(--green-dark); }
-    button:disabled { background: #b7b1a6; cursor: not-allowed; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    button.secondary {
-      background: transparent;
-      color: var(--green);
-      box-shadow: inset 0 0 0 1px var(--green);
-    }
-    button.secondary:hover:enabled { background: #e7f2ea; }
-    button.secondary:disabled {
-      color: #b7b1a6;
-      background: transparent;
-      box-shadow: inset 0 0 0 1px #b7b1a6;
-    }
-    .status { margin: 10px 0 0; color: var(--muted); }
-    .status:empty { display: none; }
-    .error {
-      margin: 10px 0 0;
-      color: var(--danger);
-      background: var(--danger-bg);
+    .check-row input { width: 18px; height: 18px; accent-color: var(--green); }
+
+    /* Right plate: Cross-section / Measuring Guide toggle */
+    .plate-tabs {
+      display: inline-flex;
+      border: 1px solid var(--line);
       border-radius: 6px;
-      padding: 8px 10px;
+      overflow: hidden;
+      background: var(--well);
     }
-    .error:empty { display: none; }
-    .preview { padding: 12px 12px 4px; }
-    .preview h2, .notes h2 {
-      margin: 4px 8px 0;
-      font-size: 14px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+    .plate-tabs button {
+      border: 0;
+      background: transparent;
+      padding: 7px 12px;
+      min-height: 38px;
+      cursor: pointer;
+      font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       color: var(--muted);
-      font-weight: 650;
     }
-    svg { width: 100%; height: auto; display: block; }
-    .notes { margin-top: 22px; padding: 8px 18px 16px; }
-    .notes h2 { margin: 14px 0 4px; text-transform: none; letter-spacing: 0; font-size: 18px; color: var(--ink); }
-    .notes p, .notes li { color: var(--muted); }
-    .notes ul { margin: 6px 0 0; padding-left: 1.2rem; }
+    .plate-tabs button[aria-pressed="true"] {
+      background: var(--ink);
+      color: #fff;
+    }
+    svg.diagram { width: 100%; height: auto; display: block; }
+    .summary-line {
+      margin: 8px 0 0;
+      font: 400 13.5px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--muted);
+    }
+
+    /* Measuring guide cards */
+    .guide-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .guide-card {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: var(--well);
+    }
+    .guide-card h3 {
+      margin: 0 0 6px;
+      font: 700 13.5px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .guide-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      margin-bottom: 6px;
+    }
+    .guide-card svg {
+      width: 100%;
+      max-height: 76px;
+      display: block;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+    }
+    .guide-card p {
+      margin: 6px 0 0;
+      font: 400 12.5px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--muted);
+    }
+
+    /* Price & actions plate */
+    .price-block {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .price-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .price-main {
+      font: 700 28px/1 ui-monospace, Menlo, monospace;
+      color: var(--green-dark);
+    }
+    .price-sub {
+      margin-top: 4px;
+      font: 400 12.5px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--muted);
+    }
+    .qty-box { width: 124px; flex: none; }
+    .btn-primary {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--green);
+      color: #fff;
+      cursor: pointer;
+      font: 700 15px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 10px 14px;
+    }
+    .btn-primary:hover:enabled { background: var(--green-dark); }
+    .btn-primary:disabled { background: #b7b1a6; cursor: not-allowed; }
+    .free-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .btn-secondary {
+      min-height: 44px;
+      border: 1px solid var(--green);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--green-dark);
+      cursor: pointer;
+      padding: 8px 12px;
+      font: 600 13.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .btn-secondary:hover:enabled { background: var(--green-tint); }
+    .btn-secondary:disabled { color: #b7b1a6; border-color: #b7b1a6; cursor: not-allowed; }
+
+    /* Inline NL Checkout drawer */
+    .checkout-box {
+      margin-top: 14px;
+      padding: 14px;
+      border: 1px solid var(--green);
+      border-radius: 6px;
+      background: var(--well);
+    }
+    .checkout-box h3 {
+      margin: 0 0 10px;
+      font: 700 15px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .text-input {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      font: 400 14.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .text-input:focus { outline: 2px solid var(--green); border-color: var(--green); }
+    .status-msg {
+      margin: 10px 0 0;
+      font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--muted);
+    }
+    .status-msg:empty { display: none; }
+
+    /* Footer */
+    footer.legal {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      font: 400 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--muted);
+      display: grid;
+      gap: 6px;
+    }
+    footer.legal strong { color: var(--ink); }
+
+    @media (max-width: 860px) {
+      .bench { grid-template-columns: 1fr; }
+      .mobile-pin { display: flex; }
+      .sticky-plate { position: static; }
+      .field-row { grid-template-columns: 1fr; }
+      .free-actions { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <header>
-      <h1>Vacuum hose adapter</h1>
-      <p>The top end can be a Festool CLEANTEC socket, a Dyson V6 tool connector, or a tube you size. The bottom end is a tube. It can sit in the middle or along one edge, and it can leave the top at an angle.</p>
-    </header>
-    <div class="layout">
-      <form id="adapter-form">
-        <fieldset class="group">
-          <legend>Top end</legend>
-          <fieldset>
-            <legend>Connector</legend>
-            <div class="choices">
-              <label><input type="radio" name="top_style" value="cleantec"> CLEANTEC</label>
-              <label><input type="radio" name="top_style" value="dyson"> Dyson V6</label>
-              <label><input type="radio" name="top_style" value="tube"> Tube</label>
-            </div>
-            <span class="hint">CLEANTEC takes a Festool hose plug. Dyson V6 is a male tip that plugs into a Dyson, like a stock tool. Tube is a plain sized end.</span>
-          </fieldset>
-          <div id="top-tube-fields" class="top-tube-only">
-            <label class="field">Top diameter
-              <span class="control">
-                <input id="top_diameter" type="number" name="top_diameter" min="1" max="200" step="0.1">
-                <span class="unit">mm</span>
-              </span>
-            </label>
-            <fieldset>
-              <legend>This top diameter is the</legend>
-              <div class="choices">
-                <label><input type="radio" name="top_measurement" value="inner"> Inner diameter</label>
-                <label><input type="radio" name="top_measurement" value="outer"> Outer diameter</label>
-              </div>
-            </fieldset>
-            <label class="field">Top tube length
-              <span class="control">
-                <input id="top_length" type="number" name="top_length" min="1" max="500" step="0.5">
-                <span class="unit">mm</span>
-              </span>
-            </label>
-          </div>
-        </fieldset>
-        <fieldset class="group">
-          <legend>Bottom tube</legend>
-          <label class="field">Diameter
-            <span class="control">
-              <input id="diameter" type="number" name="diameter" min="1" max="200" step="0.1" required>
-              <span class="unit">mm</span>
-            </span>
-          </label>
-          <fieldset>
-            <legend>This diameter is the</legend>
-            <div class="choices">
-              <label><input type="radio" name="measurement" value="inner"> Inner diameter</label>
-              <label><input type="radio" name="measurement" value="outer"> Outer diameter</label>
-            </div>
-          </fieldset>
-          <label class="field">Tube length
-            <span class="control">
-              <input id="length" type="number" name="length" min="1" max="500" step="0.5" required>
-              <span class="unit">mm</span>
-            </span>
-            <span class="hint">Length of the straight bottom tube. The top end and any bend are added beyond this.</span>
-          </label>
-        </fieldset>
-        <div class="field">
-          <span class="choices">
-            <label><input type="checkbox" id="optimize" name="optimize"> Optimize for 3D printing</label>
-          </span>
-          <span class="hint">Adds clearance on every sized diameter. An inner diameter is printed larger by the allowance, an outer diameter smaller. The Dyson outer diameter shrinks, and the CLEANTEC bore, mouth, exit, and locking shelves open so a Festool plug still turns. Stopper outer corners are cut at 45° to the horizontal top and bottom edges so they need no support.</span>
-          <div id="optimize-fields" class="top-tube-only" hidden>
-            <label class="field">Print allowance
-              <span class="control">
-                <input id="print_allowance" type="number" name="print_allowance" min="0" max="2" step="0.05">
-                <span class="unit">mm</span>
-              </span>
-              <span class="hint">How much to open an inner diameter or shrink an outer diameter. 0.2&nbsp;mm suits most FDM prints.</span>
-            </label>
-          </div>
-        </div>
-        <label class="field">Wall thickness
-          <span class="control">
-            <input id="thickness" type="number" name="thickness" min="0.4" max="20" step="0.1" required>
-            <span class="unit">mm</span>
-          </span>
-          <span class="hint">Thickness of the tube walls and the transition. CLEANTEC and Dyson keep their own shape.</span>
-        </label>
-        <fieldset>
-          <legend>Tube position</legend>
-          <div class="choices">
-            <label><input type="radio" name="alignment" value="center"> Centered</label>
-            <label><input type="radio" name="alignment" value="edge"> Along one edge</label>
-          </div>
-          <span class="hint">Along one edge slides the bottom tube until its outer wall lines up with one side of the top.</span>
-        </fieldset>
-        <label class="field">Angle
-          <span class="control">
-            <input id="angle" type="number" name="angle" min="-90" max="90" step="1" required>
-            <span class="unit">deg</span>
-          </span>
-          <input id="angle-range" type="range" min="-90" max="90" step="1" aria-label="Angle in degrees">
-          <span class="hint">0° is straight. 90° bends toward the flush edge. −90° bends the other way.</span>
-        </label>
-        <fieldset class="group">
-          <legend>Stopper</legend>
-          <fieldset>
-            <legend>Placement</legend>
-            <div class="choices">
-              <label><input type="radio" name="stopper_side" value="none"> None</label>
-              <label><input type="radio" name="stopper_side" value="inside"> Inside</label>
-              <label><input type="radio" name="stopper_side" value="outside"> Outside</label>
-              <label><input type="radio" name="stopper_side" value="both"> Both</label>
-            </div>
-            <span class="hint">A ridge in the transition between the top and bottom. On a bend the outer shoulder runs farther than the inner one.</span>
-          </fieldset>
-          <div id="stopper-fields" class="top-tube-only">
-            <label class="field">Length
-              <span class="control">
-                <input id="stopper_length" type="number" name="stopper_length" min="0.5" max="40" step="0.1">
-                <span class="unit">mm</span>
-              </span>
-              <span class="hint">How far the ridge runs along the adapter.</span>
-            </label>
-            <label class="field">Height
-              <span class="control">
-                <input id="stopper_height" type="number" name="stopper_height" min="0.5" max="40" step="0.1">
-                <span class="unit">mm</span>
-              </span>
-              <span class="hint">How far the ridge sticks out from the wall.</span>
-            </label>
-          </div>
-        </fieldset>
-        <p class="summary" id="summary"></p>
-        <div class="actions">
-          <button type="submit" id="download">Download SCAD file</button>
-          <button type="button" class="secondary" id="download-stl">Download STL file</button>
-        </div>
-        <p class="status" id="status" role="status"></p>
-        <p class="error" id="error" role="alert"></p>
-      </form>
-      <div class="preview">
-        <h2>Section</h2>
-        <svg id="diagram" role="img" aria-labelledby="diagram-title">
-          <title id="diagram-title">Cross section of the adapter</title>
-        </svg>
+    <div class="mobile-pin" id="mobile-pin">
+      <svg id="mobile-diagram" viewBox="0 0 80 80" aria-hidden="true"></svg>
+      <div class="mp-info">
+        <div class="mp-title" id="mp-title"></div>
+        <div class="mp-dims" id="mp-dims"></div>
       </div>
+      <div class="mp-price tabular" id="mp-price"></div>
     </div>
-    <section class="notes">
-      <h2>How the top ends work</h2>
-      <p>CLEANTEC: push the male plug on a Festool hose into the socket and twist until the three lugs sit behind the shelves. Twist back to the entry slots to remove it.</p>
-      <p>Dyson V6: push the male tip into a Dyson V6 (or DC35/DC45/DC52/DC58/DC59) until the vacuum’s latch clicks into the outer groove. The bore is smooth — locking is only on the outside.</p>
-      <p>Tube: a plain cylinder sized by inner or outer diameter, the same way as the bottom end.</p>
-      <h2>Printing</h2>
-      <ul>
-        <li>Download STL saves a file ready to slice. It is rendered by OpenSCAD on this computer, so run <code>python3 generate.py --serve</code> and open the address it prints. Download SCAD saves the source instead.</li>
-        <li>Circles are cut into flats 0.25&nbsp;mm wide, finer than a 0.4&nbsp;mm nozzle line, so a Bambu H2D prints them round.</li>
-        <li>Optimize for 3D printing adds a print allowance on every sized diameter, including a top tube, the Dyson outer diameter, and the CLEANTEC socket’s bore, mouth, exit, and locking shelves. An inner diameter is printed larger by that amount, an outer diameter smaller. The allowance defaults to 0.2&nbsp;mm and is editable when optimize is on. It also cuts the stopper’s outer corners at 45° to its horizontal top and bottom edges so the overhang needs no support.</li>
-        <li>A stopper is a ridge in the transition: inside, outside, or both. Set its length along the axis and its height out from the wall. On a bend the outer shoulder runs farther than the inner one.</li>
-        <li>Print with the bottom tube on the bed and the top mouth facing up. A straight adapter, centered or along one edge, does not need supports. A bend may need support inside the elbow.</li>
-        <li>PETG is a good default. Use three or four perimeters so the wall stays airtight.</li>
-        <li>If a CLEANTEC plug will not turn after optimizing, raise <code>lip_deep_r_nom</code> and <code>lip_shallow_r_nom</code> in the file by 0.1&nbsp;mm or 0.2&nbsp;mm, or increase the print allowance.</li>
-      </ul>
+
+    <header class="masthead">
+      <div>
+        <h1 id="t-title">Stofzuigeradapter op maat</h1>
+        <p id="t-subtitle"></p>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" id="lang-nl" aria-pressed="true">NL</button>
+        <button type="button" id="lang-en" aria-pressed="false">EN</button>
+      </div>
+    </header>
+
+    <section class="presets-band" aria-labelledby="t-preset-kicker">
+      <div class="presets-head">
+        <span class="kicker" id="t-preset-kicker"></span>
+        <div class="cat-tabs" role="tablist">
+          <button type="button" data-cat="workshop" aria-selected="true" id="t-cat-workshop"></button>
+          <button type="button" data-cat="household" aria-selected="false" id="t-cat-household"></button>
+          <button type="button" data-cat="cordless" aria-selected="false" id="t-cat-cordless"></button>
+          <button type="button" id="btn-custom-start" aria-selected="false"></button>
+        </div>
+      </div>
+      <div class="preset-grid" id="preset-grid"></div>
     </section>
+
+    <div class="bench">
+      <form id="adapter-form" novalidate>
+        <section class="panel">
+          <div class="panel-head">
+            <h2 id="t-top-heading"></h2>
+            <span class="badge-custom" id="badge-customized" hidden></span>
+          </div>
+          <div class="callout" id="preset-note" hidden></div>
+
+          <div class="field">
+            <span class="f-label" id="t-top-connector"></span>
+            <div class="seg three">
+              <button type="button" data-radio="top_style" data-val="cleantec" aria-pressed="false" id="t-opt-cleantec"></button>
+              <button type="button" data-radio="top_style" data-val="dyson" aria-pressed="false" id="t-opt-dyson"></button>
+              <button type="button" data-radio="top_style" data-val="tube" aria-pressed="true" id="t-opt-tube"></button>
+            </div>
+            <span class="hint" id="t-top-hint"></span>
+          </div>
+
+          <div id="top-tube-fields">
+            <div class="field-row">
+              <div class="field">
+                <label for="top_diameter" id="t-top-diam"></label>
+                <div class="stepper">
+                  <button type="button" data-nudge="top_diameter" data-delta="-0.1" aria-label="-0.1">−</button>
+                  <input id="top_diameter" name="top_diameter" type="number" min="10" max="120" step="0.1" inputmode="decimal">
+                  <span class="unit">mm</span>
+                  <button type="button" data-nudge="top_diameter" data-delta="0.1" aria-label="+0.1">+</button>
+                </div>
+                <div class="quick-pills" id="quick-top-choices" hidden></div>
+              </div>
+              <div class="field">
+                <label for="top_length" id="t-top-len"></label>
+                <div class="stepper">
+                  <button type="button" data-nudge="top_length" data-delta="-1" aria-label="-1">−</button>
+                  <input id="top_length" name="top_length" type="number" min="15" max="60" step="1" inputmode="numeric">
+                  <span class="unit">mm</span>
+                  <button type="button" data-nudge="top_length" data-delta="1" aria-label="+1">+</button>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <span class="f-label" id="t-top-face"></span>
+              <div class="seg">
+                <button type="button" data-radio="top_measurement" data-val="inner" aria-pressed="true" id="t-top-inner"></button>
+                <button type="button" data-radio="top_measurement" data-val="outer" aria-pressed="false" id="t-top-outer"></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 id="t-bottom-heading"></h2>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="diameter" id="t-bottom-diam"></label>
+              <div class="stepper">
+                <button type="button" data-nudge="diameter" data-delta="-0.1" aria-label="-0.1">−</button>
+                <input id="diameter" name="diameter" type="number" min="10" max="120" step="0.1" inputmode="decimal">
+                <span class="unit">mm</span>
+                <button type="button" data-nudge="diameter" data-delta="0.1" aria-label="+0.1">+</button>
+              </div>
+              <div class="quick-pills" id="quick-bottom-choices" hidden></div>
+            </div>
+            <div class="field">
+              <label for="length" id="t-bottom-len"></label>
+              <div class="stepper">
+                <button type="button" data-nudge="length" data-delta="-1" aria-label="-1">−</button>
+                <input id="length" name="length" type="number" min="15" max="60" step="1" inputmode="numeric">
+                <span class="unit">mm</span>
+                <button type="button" data-nudge="length" data-delta="1" aria-label="+1">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <span class="f-label" id="t-bottom-face"></span>
+            <div class="seg">
+              <button type="button" data-radio="measurement" data-val="inner" aria-pressed="false" id="t-bottom-inner"></button>
+              <button type="button" data-radio="measurement" data-val="outer" aria-pressed="true" id="t-bottom-outer"></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 id="t-options-heading"></h2>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="thickness" id="t-wall"></label>
+              <div class="stepper">
+                <button type="button" data-nudge="thickness" data-delta="-0.1" aria-label="-0.1">−</button>
+                <input id="thickness" name="thickness" type="number" min="2.0" max="4.0" step="0.1" inputmode="decimal">
+                <span class="unit">mm</span>
+                <button type="button" data-nudge="thickness" data-delta="0.1" aria-label="+0.1">+</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="angle" id="t-angle"></label>
+              <div class="stepper">
+                <button type="button" data-nudge="angle" data-delta="-5" aria-label="-5">−</button>
+                <input id="angle" name="angle" type="number" min="-90" max="90" step="1" inputmode="numeric">
+                <span class="unit">°</span>
+                <button type="button" data-nudge="angle" data-delta="5" aria-label="+5">+</button>
+              </div>
+              <input id="angle-range" type="range" min="-90" max="90" step="1" aria-label="Bend angle">
+            </div>
+          </div>
+          <div class="callout warn" id="wall-warning" hidden></div>
+
+          <div class="field">
+            <span class="f-label" id="t-align"></span>
+            <div class="seg">
+              <button type="button" data-radio="alignment" data-val="center" aria-pressed="true" id="t-align-center"></button>
+              <button type="button" data-radio="alignment" data-val="edge" aria-pressed="false" id="t-align-edge"></button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="f-label" id="t-stopper"></span>
+            <div class="seg four">
+              <button type="button" data-radio="stopper_side" data-val="none" aria-pressed="true" id="t-stop-none"></button>
+              <button type="button" data-radio="stopper_side" data-val="inside" aria-pressed="false" id="t-stop-in"></button>
+              <button type="button" data-radio="stopper_side" data-val="outside" aria-pressed="false" id="t-stop-out"></button>
+              <button type="button" data-radio="stopper_side" data-val="both" aria-pressed="false" id="t-stop-both"></button>
+            </div>
+          </div>
+          <div class="field-row" id="stopper-fields" hidden>
+            <div class="field">
+              <label for="stopper_length" id="t-stop-len"></label>
+              <div class="stepper">
+                <button type="button" data-nudge="stopper_length" data-delta="-0.5">−</button>
+                <input id="stopper_length" name="stopper_length" type="number" min="1" max="40" step="0.5">
+                <span class="unit">mm</span>
+                <button type="button" data-nudge="stopper_length" data-delta="0.5">+</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="stopper_height" id="t-stop-height"></label>
+              <div class="stepper">
+                <button type="button" data-nudge="stopper_height" data-delta="-0.5">−</button>
+                <input id="stopper_height" name="stopper_height" type="number" min="0.5" max="20" step="0.5">
+                <span class="unit">mm</span>
+                <button type="button" data-nudge="stopper_height" data-delta="0.5">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:0">
+            <label class="check-row">
+              <input type="checkbox" id="optimize" name="optimize" checked>
+              <span id="t-optimize"></span>
+            </label>
+            <div id="optimize-fields" class="field-row" style="margin-top:8px">
+              <div class="field">
+                <label for="print_allowance" id="t-allow"></label>
+                <div class="stepper">
+                  <button type="button" data-nudge="print_allowance" data-delta="-0.05">−</button>
+                  <input id="print_allowance" name="print_allowance" type="number" min="0" max="0.6" step="0.05">
+                  <span class="unit">mm</span>
+                  <button type="button" data-nudge="print_allowance" data-delta="0.05">+</button>
+                </div>
+              </div>
+              <div class="field">
+                <span class="hint" id="t-allow-hint" style="margin-top:24px"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </form>
+
+      <aside class="panel sticky-plate">
+        <div class="panel-head">
+          <h2 id="t-plate-heading"></h2>
+          <div class="plate-tabs" role="tablist">
+            <button type="button" id="tab-section" aria-pressed="true"></button>
+            <button type="button" id="tab-guide" aria-pressed="false"></button>
+          </div>
+        </div>
+
+        <div id="view-section">
+          <svg id="diagram" class="diagram" role="img" aria-labelledby="diagram-title">
+            <title id="diagram-title"></title>
+          </svg>
+          <p class="summary-line" id="summary"></p>
+        </div>
+
+        <div id="view-guide" hidden>
+          <div class="guide-list" id="guide-list"></div>
+        </div>
+
+        <div class="callout err" id="error" role="alert" hidden></div>
+
+        <div class="price-block">
+          <div class="price-top">
+            <div>
+              <div class="price-main tabular" id="price-display">€16,95</div>
+              <div class="price-sub" id="t-price-meta"></div>
+            </div>
+            <div class="qty-box">
+              <div class="stepper">
+                <button type="button" id="qty-minus" aria-label="-1">−</button>
+                <input id="quantity" type="number" min="1" max="20" step="1" value="1" aria-label="Quantity">
+                <span class="unit">×</span>
+                <button type="button" id="qty-plus" aria-label="+1">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="price-sub" id="shipping-line"></div>
+
+          <button type="button" class="btn-primary" id="btn-open-checkout"></button>
+
+          <div class="checkout-box" id="checkout-box" hidden>
+            <h3 id="t-checkout-title"></h3>
+            <div class="field">
+              <label for="c-name" id="t-c-name"></label>
+              <input id="c-name" class="text-input" type="text" autocomplete="name" required>
+            </div>
+            <div class="field">
+              <label for="c-email" id="t-c-email"></label>
+              <input id="c-email" class="text-input" type="email" autocomplete="email" required>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="c-street" id="t-c-street"></label>
+                <input id="c-street" class="text-input" type="text" autocomplete="address-line1" required>
+              </div>
+              <div class="field">
+                <label for="c-house" id="t-c-house"></label>
+                <input id="c-house" class="text-input" type="text" required>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="c-postcode" id="t-c-postcode"></label>
+                <input id="c-postcode" class="text-input" type="text" placeholder="1234 AB" autocomplete="postal-code" required>
+              </div>
+              <div class="field">
+                <label for="c-city" id="t-c-city"></label>
+                <input id="c-city" class="text-input" type="text" autocomplete="address-level2" required>
+              </div>
+            </div>
+            <p class="hint" id="t-maatwerk"></p>
+            <div class="callout err" id="checkout-error" hidden></div>
+            <button type="button" class="btn-primary" id="btn-submit-order"></button>
+          </div>
+
+          <div class="free-actions">
+            <button type="button" class="btn-secondary" id="download-stl"></button>
+            <button type="button" class="btn-secondary" id="download">SCAD</button>
+          </div>
+          <p class="status-msg" id="status" role="status"></p>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="legal">
+      <div><strong id="t-trademark"></strong></div>
+      <div id="t-safety"></div>
+      <div id="t-reprint"></div>
+    </footer>
   </main>
+
   <script type="text/plain" id="scad-source">
 // Vacuum hose adapter
 //
@@ -440,6 +880,10 @@ facet = 0.25; // [0.1:0.05:1]
 
 // Circle sides. 0 follows facet. A positive number forces that many sides.
 resolution = 0; // [0:16:720]
+
+// Short 45° lead-in chamfer on mating faces of sized tubes, in millimetres.
+// Automatically clamped to one third of wall_thickness so thin walls stay printable.
+lead_in_chamfer = 0.8; // [0:0.1:2]
 
 /* [Hidden] */
 // Female CLEANTEC socket, in millimetres. Nominal values match the plug;
@@ -561,6 +1005,9 @@ assert(
 assert(stopper_side == "none" || (stopper_length > 0 && stopper_height > 0),
        "Stopper length and height must be positive.");
 assert(facet > 0, "Facet size must be positive.");
+assert(lead_in_chamfer >= 0, "Lead-in chamfer must be zero or a positive number.");
+
+chamfer_size = min(lead_in_chamfer, wall_thickness / 3);
 
 stopper_on = stopper_side != "none";
 stopper_inside = stopper_side == "inside" || stopper_side == "both";
@@ -734,14 +1181,51 @@ module dyson_void() {
         cylinder(h = dyson_h + 2 * eps, r = id_r);
 }
 
+// Straight sized-tube solid cylinder of length `len`, with optional 45° outer
+// lead-in chamfer at either the bottom (at_top=false) or top (at_top=true) free end.
+module sized_tube_solid(len, r_od, face, at_top) {
+    c = (face == "outer") ? min(chamfer_size, len / 3) : 0;
+    if (c > 0 && at_top) {
+        cylinder(h = len - c + eps, r = r_od);
+        translate([0, 0, len - c])
+            cylinder(h = c + eps, r1 = r_od, r2 = r_od - c);
+    } else if (c > 0 && !at_top) {
+        translate([0, 0, -eps])
+            cylinder(h = c + eps, r1 = r_od - c, r2 = r_od);
+        translate([0, 0, c - eps])
+            cylinder(h = len - c + 2 * eps, r = r_od);
+    } else {
+        translate([0, 0, at_top ? 0 : -eps])
+            cylinder(h = len + (at_top ? eps : 2 * eps), r = r_od);
+    }
+}
+
+// Straight sized-tube inner bore of length `len`, with optional 45° inner
+// lead-in chamfer at either the bottom (at_top=false) or top (at_top=true) free end.
+module sized_tube_void(len, r_id, face, at_top) {
+    c = (face == "inner") ? min(chamfer_size, len / 3) : 0;
+    if (at_top) {
+        translate([0, 0, -eps])
+            cylinder(h = len + 2 * eps, r = r_id);
+        if (c > 0)
+            translate([0, 0, len - c])
+                cylinder(h = c + 1, r1 = r_id, r2 = r_id + c + 1);
+    } else {
+        translate([0, 0, -1])
+            cylinder(h = len + 1 + eps, r = r_id);
+        if (c > 0)
+            translate([0, 0, -1])
+                cylinder(h = c + 1, r1 = r_id + c + 1, r2 = r_id);
+    }
+}
+
 module top_void() {
     if (top_style == "cleantec")
         cleantec_void();
     else if (top_style == "dyson")
         dyson_void();
     else
-        translate([0, 0, -eps])
-            cylinder(h = top_wall_length + 2 * eps, r = top_tube_id / 2);
+        sized_tube_void(top_wall_length, top_tube_id / 2, top_measurement, true);
 }
 
 module top_solid() {
@@ -750,7 +1234,7 @@ module top_solid() {
     else if (top_style == "dyson")
         dyson_solid();
     else
-        cylinder(h = top_wall_length + eps, r = top_tube_od / 2);
+        sized_tube_solid(top_wall_length, top_tube_od / 2, top_measurement, true);
 }
 
 module top_extras() {
@@ -968,8 +1452,7 @@ module centered_adapter() {
 
     difference() {
         union() {
-            translate([0, 0, -eps])
-                cylinder(h = wall_length + 2 * eps, r = tube_od / 2);
+            sized_tube_solid(wall_length, tube_od / 2, measurement, false);
             translate([0, 0, z_tube1 - eps])
                 cylinder(h = transition_h + 2 * eps,
                          r1 = tube_od / 2, r2 = socket_od / 2);
@@ -978,8 +1461,7 @@ module centered_adapter() {
         }
 
         union() {
-            translate([0, 0, -1])
-                cylinder(h = wall_length + 1 + eps, r = tube_id / 2);
+            sized_tube_void(wall_length, tube_id / 2, measurement, false);
             translate([0, 0, z_tube1 - eps])
                 cylinder(h = transition_h + 2 * eps,
                          r1 = tube_id / 2, r2 = socket_exit_d / 2);
@@ -998,8 +1480,8 @@ module edge_adapter() {
 
     difference() {
         union() {
-            translate([edge_offset, 0, -eps])
-                cylinder(h = wall_length + 2 * eps, r = tube_od / 2);
+            translate([edge_offset, 0, 0])
+                sized_tube_solid(wall_length, tube_od / 2, measurement, false);
             hull() {
                 translate([edge_offset, 0, z_tube1])
                     cylinder(h = 0.4, r = tube_od / 2, center = true);
@@ -1011,8 +1493,8 @@ module edge_adapter() {
         }
 
         union() {
-            translate([edge_offset, 0, -1])
-                cylinder(h = wall_length + 1 + eps, r = tube_id / 2);
+            translate([edge_offset, 0, 0])
+                sized_tube_void(wall_length, tube_id / 2, measurement, false);
             hull() {
                 translate([edge_offset, 0, z_tube1])
                     cylinder(h = 0.4, r = tube_id / 2, center = true);
@@ -1072,7 +1554,7 @@ module bent_adapter() {
                 }
                 translate(tube_origin)
                     orient_z_to(tube_dir)
-                        cylinder(h = wall_length, r = tube_od / 2);
+                        sized_tube_solid(wall_length, tube_od / 2, measurement, true);
                 translate([0, 0, -eps])
                     top_solid();
             }
@@ -1095,7 +1577,7 @@ module bent_adapter() {
                 }
                 translate(tube_origin - tube_dir * 0.4)
                     orient_z_to(tube_dir)
-                        cylinder(h = wall_length + 1.4, r = tube_id / 2);
+                        sized_tube_void(wall_length + 0.4, tube_id / 2, measurement, true);
                 top_void();
             }
         }
@@ -1152,20 +1634,450 @@ echo(Stopper_length = stopper_on ? stopper_length : 0);
 echo(Stopper_height = stopper_on ? stopper_height : 0);
 echo(Stopper_chamfer = stopper_chamfer);
 echo(Print_allowance = allowance);
+echo(Lead_in_chamfer = chamfer_size);
 
   </script>
+  <script type="application/json" id="presets-data">
+{
+  "version": 1,
+  "phase": 1,
+  "fit_tests": {
+    "cleantec_socket": {
+      "printer": "Bambu H2D",
+      "passed": true,
+      "accepts_plug": "D27",
+      "verified_allowance_mm": 0.2,
+      "notes": "Accepts Festool CLEANTEC D27 bayonet hose plug (36.2 mm nominal bore). D36 is a separate Phase 2 size."
+    },
+    "dyson_v6_tip": {
+      "printer": "Bambu H2D",
+      "passed": true,
+      "compatible_models": ["V6", "DC35", "DC45", "DC52", "DC58", "DC59"],
+      "verified_allowance_mm": 0.2,
+      "notes": "Latches on Dyson V6 / listed DC models only. Incompatible with newer quick-release models."
+    },
+    "sized_tube": {
+      "printer": "Bambu H2D",
+      "passed": true,
+      "verified_allowance_mm": 0.2,
+      "lead_in_chamfer_mm": 0.8
+    }
+  },
+  "presets": [
+    {
+      "id": "festool-d27-to-32",
+      "group": "workshop",
+      "label": {
+        "nl": "Festool D27 slang naar 32 mm buis",
+        "en": "Festool D27 hose to 32 mm tube"
+      },
+      "meta": {
+        "nl": "CLEANTEC D27 mof · meet 32 mm zelf na",
+        "en": "CLEANTEC D27 socket · measure your 32 mm end"
+      },
+      "note": {
+        "nl": "Past op een Festool CLEANTEC D27 bajonetslang (getest op H2D met 0,2 mm speling). Bevestig of uw 32 mm buis eroverheen of erin schuift en meet altijd zelf na.",
+        "en": "Accepts a Festool CLEANTEC D27 bayonet hose plug (H2D tested at 0.2 mm allowance). Confirm whether your 32 mm end slides over or slides in and always measure yours."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "cleantec",
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 3.0,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "festool-d27-to-35",
+      "group": "workshop",
+      "label": {
+        "nl": "Festool D27 slang naar 35 mm buis",
+        "en": "Festool D27 hose to 35 mm tube"
+      },
+      "meta": {
+        "nl": "CLEANTEC D27 mof · meet 35 mm zelf na",
+        "en": "CLEANTEC D27 socket · measure your 35 mm end"
+      },
+      "note": {
+        "nl": "Festool CLEANTEC D27 slangmof naar 35 mm buis. Meet uw 35 mm aansluiting na met een schuifmaat.",
+        "en": "Festool CLEANTEC D27 hose socket to 35 mm tube. Measure your 35 mm port before ordering."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "cleantec",
+        "bottom_diameter": 35.0,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 3.0,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "festool-d27-to-36",
+      "group": "workshop",
+      "label": {
+        "nl": "Festool D27 slang naar 36 mm buis",
+        "en": "Festool D27 hose to 36 mm tube"
+      },
+      "meta": {
+        "nl": "CLEANTEC D27 mof · meet 36 mm zelf na",
+        "en": "CLEANTEC D27 socket · measure your 36 mm end"
+      },
+      "note": {
+        "nl": "Festool CLEANTEC D27 slangmof naar 36 mm buis. Meet uw 36 mm buis of mof altijd zelf na.",
+        "en": "Festool CLEANTEC D27 hose socket to 36 mm tube. Always measure your 36 mm tube or cuff."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "cleantec",
+        "bottom_diameter": 36.0,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 3.0,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "eu-35-port-to-32-hose",
+      "group": "workshop",
+      "label": {
+        "nl": "35 mm EU-machinepoort naar 32 mm slang",
+        "en": "35 mm EU tool port to 32 mm hose"
+      },
+      "meta": {
+        "nl": "Schuift over 35 mm poort · 32 mm buis",
+        "en": "Slides over 35 mm port · 32 mm tube"
+      },
+      "note": {
+        "nl": "Bovenkant schuift over een 35 mm machinepoort (binnendiameter). Meet beide zijden zelf na.",
+        "en": "Top end slides over a 35 mm outer tool port (inner diameter). Measure both ends yourself."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 35.0,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 3.0,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "makita-sander-cuff",
+      "group": "workshop",
+      "label": {
+        "nl": "Makita schuurmachine (~24–28 mm) naar 32 of 38 mm slang",
+        "en": "Makita sander cuff (~24–28 mm) to 32 or 38 mm hose"
+      },
+      "meta": {
+        "nl": "Eigen meting verplicht · kies 32 of 38 mm",
+        "en": "Measurement required · 32 or 38 mm hose"
+      },
+      "note": {
+        "nl": "Makita-aansluitingen verschillen sterk per model (ongeveer 24 tot 28 mm). Meet uw machinepoort op en vul de gemeten diameter hierboven in.",
+        "en": "Makita sander ports vary widely by model (about 24 to 28 mm). Measure your tool port and enter the exact diameter above."
+      },
+      "requires_measurement": ["top_diameter"],
+      "quick_bottom_choices": [32.0, 38.0],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": null,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 3.0,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "bosch-karcher-dn35-plain",
+      "group": "workshop",
+      "label": {
+        "nl": "Bosch GAS / Kärcher DN 35 (gladde mof) naar machinepoort",
+        "en": "Bosch GAS / Kärcher DN 35 plain cuff to tool port"
+      },
+      "meta": {
+        "nl": "Alleen gladde 35 mm mof · geen klikslot",
+        "en": "Plain 35 mm cuff only · no clip lock"
+      },
+      "note": {
+        "nl": "Alleen voor gladde 35 mm moffen (bevestig binnendiameter van de mof). Niet voor klikvergrendelingen. Meet uw machinepoort op en vul de onderdiameter in.",
+        "en": "Plain 35 mm cuffs only (confirm cuff inner diameter); not for clip-lock cuffs. Measure your tool port and enter the bottom diameter."
+      },
+      "requires_measurement": ["bottom_diameter"],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 35.0,
+        "top_measurement": "outer",
+        "top_length": 30.0,
+        "bottom_diameter": null,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 3.0,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "tube-32-to-35",
+      "group": "household",
+      "label": {
+        "nl": "32 mm naar 35 mm verloop",
+        "en": "32 mm to 35 mm"
+      },
+      "meta": {
+        "nl": "Meest gekozen · beide zijden buis · meet zelf na",
+        "en": "Most common mismatch · both sized tubes · measure yours"
+      },
+      "note": {
+        "nl": "Het meest voorkomende huishoudverloop. Miele, Bosch en Siemens zijn vaak 35 mm; Henry, Nilfisk, AEG en Electrolux vaak 32 mm. Meet beide kanten na.",
+        "en": "The most common household mismatch. Miele, Bosch, and Siemens wands are often 35 mm; Henry, Nilfisk, AEG, and Electrolux are often 32 mm. Measure both ends."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 35.0,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "outer",
+        "bottom_length": 30.0,
+        "wall_thickness": 2.5,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "henry-numatic-32",
+      "group": "household",
+      "label": {
+        "nl": "Henry / Numatic 32 mm",
+        "en": "Henry / Numatic 32 mm"
+      },
+      "meta": {
+        "nl": "32 mm buis · nieuwere FloMax-slang is 38 mm",
+        "en": "32 mm tube · newer FloMax hose is 38 mm"
+      },
+      "note": {
+        "nl": "Voor Henry, Hetty, James en vergelijkbare 32 mm modellen. Let op: nieuwere FloMax-slangen zijn 38 mm — controleer welke slang u heeft en meet na.",
+        "en": "For Henry, Hetty, James, and similar 32 mm models. Newer FloMax hoses are 38 mm — verify which hose you have and measure yours."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 32.0,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "outer",
+        "bottom_length": 30.0,
+        "wall_thickness": 2.5,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "miele-35-plain",
+      "group": "household",
+      "label": {
+        "nl": "Miele 35 mm accessoire",
+        "en": "Miele 35 mm accessory"
+      },
+      "meta": {
+        "nl": "35 mm gladde buis · kopieert geen kliksluiting",
+        "en": "35 mm plain tube · does not copy click lock"
+      },
+      "note": {
+        "nl": "C1, C2 en C3 accessoires zijn meestal 35 mm. Let op: dit is een gladde klembuis en kopieert de Miele-kliksluiting niet. Meet uw buis zelf na.",
+        "en": "C1, C2, and C3 accessories are commonly 35 mm. Note: a plain friction tube does not copy the Miele click lock. Measure yours."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 35.0,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "outer",
+        "bottom_length": 30.0,
+        "wall_thickness": 2.5,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "philips-32-or-35",
+      "group": "household",
+      "label": {
+        "nl": "Philips 32 mm of 35 mm",
+        "en": "Philips 32 mm or 35 mm"
+      },
+      "meta": {
+        "nl": "Kies 32 of 35 mm · meet zelf na",
+        "en": "Pick 32 or 35 mm · measure yours"
+      },
+      "note": {
+        "nl": "PowerPro en Performer zijn vaak 35 mm; oudere compacte modellen kunnen 32 mm zijn. Kies niet alleen op merknaam maar meet uw buis na.",
+        "en": "PowerPro and Performer are often 35 mm; older compact models can be 32 mm. Do not pick from brand name alone — measure yours."
+      },
+      "requires_measurement": [],
+      "quick_top_choices": [32.0, 35.0],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 35.0,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "outer",
+        "bottom_length": 30.0,
+        "wall_thickness": 2.5,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "karcher-wd-mv-dn35",
+      "group": "household",
+      "label": {
+        "nl": "Kärcher WD / MV, DN 35",
+        "en": "Kärcher WD / MV, DN 35"
+      },
+      "meta": {
+        "nl": "35 mm glad · bedrade WD/MV (geen Clip 2.0)",
+        "en": "35 mm plain · corded WD/MV (not Clip 2.0)"
+      },
+      "note": {
+        "nl": "Bedrade WD- en MV-accessoires zijn DN 35 (gladde passing). Latere Clip 2.0 klik-aansluitingen worden hier niet ondersteund. Meet uw buis na.",
+        "en": "Corded WD and MV accessories are DN 35 (plain fit). Later Clip 2.0 locking ends are not supported here. Measure yours."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 35.0,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "outer",
+        "bottom_length": 30.0,
+        "wall_thickness": 2.5,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "dyson-v6-to-32",
+      "group": "cordless",
+      "label": {
+        "nl": "Dyson V6, DC35, DC45, DC58, DC59 naar 32 mm",
+        "en": "Dyson V6, DC35, DC45, DC58, DC59 to 32 mm"
+      },
+      "meta": {
+        "nl": "Alleen V6 & DC-serie · NIET voor nieuwere snelsluiting",
+        "en": "V6 & listed DC models only · NOT for newer quick-release"
+      },
+      "note": {
+        "nl": "Alleen geschikt voor Dyson V6, DC35, DC45, DC52, DC58 en DC59 (34,1 mm buitenmaat, 30,7 mm groef). Past niet op nieuwere Dyson-snelsluitingen.",
+        "en": "Fits Dyson V6, DC35, DC45, DC52, DC58, and DC59 only (34.1 mm tip OD, 30.7 mm groove). Does not lock onto newer Dyson quick-release vacuums."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "dyson",
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 2.5,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    }
+  ]
+}
+  </script>
+
   <script>
     const SOURCE = document.getElementById("scad-source").textContent;
+    const PRESETS_DATA = JSON.parse(document.getElementById("presets-data").textContent);
+    const PRESETS = PRESETS_DATA.presets;
+    const PRESET_ALIASES = { "henry-32": "henry-numatic-32" };
 
     function paramLine(name) {
       const match = SOURCE.match(new RegExp("^" + name + " = (.+);", "m"));
       if (!match) throw new Error("Missing " + name + " in the OpenSCAD source.");
       return match[1].replace(/"/g, "").trim();
     }
-
-    function constant(name) {
-      return Number(paramLine(name));
-    }
+    function constant(name) { return Number(paramLine(name)); }
 
     const CLEANTEC = {
       od: constant("cleantec_od_nom"),
@@ -1184,70 +2096,286 @@ echo(Print_allowance = allowance);
       grooveD: constant("dyson_groove_d"),
     };
 
+    const COPY = {
+      nl: {
+        title: "Stofzuigeradapter op maat",
+        subtitle: "Geprint in stevig PETG en binnen 2 werkdagen verzonden in Nederland. Gratis STL voor eigen gebruik blijft altijd beschikbaar.",
+        presetKicker: "1. Kies een startpunt (meet uw aansluiting altijd na)",
+        catWorkshop: "Werkplaats",
+        catHousehold: "Huishouden",
+        catCordless: "Snoerloos",
+        customStart: "Ik vul zelf maten in",
+        topHeading: "Bovenkant",
+        bottomHeading: "Onderkant (printbed)",
+        optionsHeading: "Wanddikte, bocht, stopper & printspeling",
+        topConnector: "Aansluiting",
+        cleantec: "CLEANTEC D27 mof",
+        dyson: "Dyson V6 tip",
+        tube: "Buis op maat",
+        topHint: "CLEANTEC D27 past op een Festool D27 bajonetslang. Dyson V6 past alleen op V6 / DC35 / DC45 / DC52 / DC58 / DC59.",
+        diameter: "Diameter (stappen van 0,1 mm)",
+        length: "Insteeklengte (15–60 mm)",
+        fitFace: "Passing",
+        slidesOver: "Schuift eroverheen (binnen Ø)",
+        slidesIn: "Schuift erin (buiten Ø)",
+        wall: "Wanddikte (2,0–4,0 mm)",
+        wallWarn: "Sterktewaarschuwing: wanddikte onder 2,4 mm is minder sterk bij zijdelingse belasting.",
+        angle: "Bocht (−90° tot 90°)",
+        align: "Uitlijning onderbuis",
+        centered: "Gecentreerd",
+        edge: "Langs één rand (+€5)",
+        stopper: "Stopper-rand (+€5)",
+        stopNone: "Geen",
+        stopIn: "Binnen",
+        stopOut: "Buiten",
+        stopBoth: "Beide",
+        stopLen: "Stopperlengte",
+        stopHeight: "Stopperhoogte",
+        optimize: "Printspeling toepassen (aanbevolen)",
+        allow: "Printspeling (0,0–0,6 mm)",
+        allowHint: "Binnendiameter wordt iets ruimer geprint, buitendiameter iets slanker. 0,2 mm past op de meeste printers.",
+        plateHeading: "Specificatie",
+        tabSection: "Doorsnede",
+        tabGuide: "Meethulp",
+        customized: "Aangepast",
+        priceMeta: "incl. 21% btw · PETG · verzending binnen 2 werkdagen",
+        shippingFree: "Gratis NL-verzending (vanaf €45)",
+        shippingPaid: (rem) => `NL-verzending €6,95 (gratis vanaf €45 · nog €${rem} erbij)`,
+        openCheckout: (tot) => `Bestel PETG-adapter · €${tot} (iDEAL | Wero)`,
+        checkoutTitle: "Verzendgegevens (Nederland)",
+        cName: "Naam",
+        cEmail: "E-mailadres (voor orderbevestiging)",
+        cStreet: "Straat",
+        cHouse: "Huisnr.",
+        cPostcode: "Postcode (NL)",
+        cCity: "Woonplaats",
+        maatwerk: "Maatwerk: geprint op uw opgegeven maten, daarom geen wettelijk 14-dagen herroepingsrecht. Wijkt onze print af van uw maat? Gratis herdruk (€0). Verkeerd opgemeten? Herdruk €9,95 + verzending.",
+        submitOrder: (tot) => `Betaal €${tot} met iDEAL | Wero`,
+        submittingOrder: "Betaling starten bij Mollie...",
+        freeStl: "Gratis STL downloaden (eigen gebruik)",
+        stlWorking: "STL wordt gegenereerd door OpenSCAD...",
+        stlNeedsServer: "STL-export vereist de server. Start de server of download de gratis SCAD.",
+        trademark: "Compatibel onderdeel. Geen officieel Festool-, Dyson-, Miele-, Numatic-, Kärcher-, Bosch-, Makita-, Philips- of Shark-product.",
+        safety: "Alleen voor stofafzuiging en stofzuigen. Niet voor perslucht, gas, drinkwater of hete uitlaatgassen.",
+        reprint: "Pasgarantie: onze maatfout = gratis herdruk (€0). Verkeerd opgemeten = €9,95 + verzendkosten.",
+        errMissingTop: "Vul de gemeten bovendiameter in (in mm).",
+        errMissingBottom: "Vul de gemeten onderdiameter in (in mm).",
+        errDiamRange: "Diameter moet tussen 10 en 120 mm liggen.",
+        errLenRange: "Insteeklengte moet tussen 15 en 60 mm liggen.",
+        errWallRange: "Wanddikte moet tussen 2,0 en 4,0 mm liggen.",
+        errAllowRange: "Printspeling moet tussen 0,0 en 0,6 mm liggen.",
+        errAngleRange: "Hoek moet tussen −90° en 90° liggen.",
+        errAirflow: "Wanddikte laat geen luchtdoorlaat over. Verklein de wanddikte of vergroot de diameter.",
+        errStopperAir: "De binnenstopper sluit de luchtdoorlaat af. Verklein de stopperhoogte.",
+        guide: [
+          { slug: "slides-over", title: "1. Schuift eroverheen (binnen Ø)", text: "Meet de BUITENKANT van uw machinepoort of stang. Onze adapter schuift er strak omheen." },
+          { slug: "slides-in", title: "2. Schuift erin (buiten Ø)", text: "Meet de BINNENKANT van uw slangmof of opening. Onze adapter steekt erin." },
+          { slug: "tapered-port", title: "3. Conische / taps toelopende poort", text: "Loopt de aansluiting taps toe? Meet halverwege de insteekdiepte (ca. 15 mm vanaf de rand)." },
+          { slug: "connectors-id", title: "4. CLEANTEC D27 & Dyson V6 herkennen", text: "CLEANTEC D27 heeft een 36 mm bajonetplug met 3 nokken. Dyson V6 heeft een gladde 34,1 mm punt met buitengroef." },
+        ],
+      },
+      en: {
+        title: "Custom vacuum hose adapter",
+        subtitle: "3D-printed in durable PETG and dispatched in 2 working days in the Netherlands. Personal-use STL stays free.",
+        presetKicker: "1. Pick a starting point (always measure yours)",
+        catWorkshop: "Workshop",
+        catHousehold: "Household",
+        catCordless: "Cordless",
+        customStart: "I will enter measurements",
+        topHeading: "Top end",
+        bottomHeading: "Bottom end (print bed)",
+        optionsHeading: "Wall thickness, bend, stopper & print allowance",
+        topConnector: "Connector",
+        cleantec: "CLEANTEC D27 socket",
+        dyson: "Dyson V6 tip",
+        tube: "Sized tube",
+        topHint: "CLEANTEC D27 accepts a Festool D27 bayonet hose plug. Dyson V6 fits V6 / DC35 / DC45 / DC52 / DC58 / DC59 only.",
+        diameter: "Diameter (0.1 mm steps)",
+        length: "Engagement length (15–60 mm)",
+        fitFace: "Fit face",
+        slidesOver: "Slides over (inner Ø)",
+        slidesIn: "Slides in (outer Ø)",
+        wall: "Wall thickness (2.0–4.0 mm)",
+        wallWarn: "Strength warning: wall thickness below 2.4 mm reduces strength under side load.",
+        angle: "Bend angle (−90° to 90°)",
+        align: "Bottom alignment",
+        centered: "Centered",
+        edge: "Flush edge (+€5)",
+        stopper: "Stopper ridge (+€5)",
+        stopNone: "None",
+        stopIn: "Inside",
+        stopOut: "Outside",
+        stopBoth: "Both",
+        stopLen: "Stopper length",
+        stopHeight: "Stopper height",
+        optimize: "Apply print allowance (recommended)",
+        allow: "Print allowance (0.0–0.6 mm)",
+        allowHint: "Inner diameters print slightly wider, outer diameters slightly narrower. 0.2 mm suits most FDM printers.",
+        plateHeading: "Specification",
+        tabSection: "Cross-section",
+        tabGuide: "Measuring guide",
+        customized: "Customized",
+        priceMeta: "incl. 21% VAT · PETG · dispatch in 2 working days",
+        shippingFree: "Free NL shipping (from €45)",
+        shippingPaid: (rem) => `NL shipping €6.95 (free from €45 · €${rem} away)`,
+        openCheckout: (tot) => `Order PETG adapter · €${tot} (iDEAL | Wero)`,
+        checkoutTitle: "Shipping details (Netherlands)",
+        cName: "Full name",
+        cEmail: "Email address (for order confirmation)",
+        cStreet: "Street",
+        cHouse: "House no.",
+        cPostcode: "Postal code (NL)",
+        cCity: "City",
+        maatwerk: "Custom-made part: printed to your measurements, so statutory 14-day returns do not apply. Our fit error? Free reprint (€0). Wrong measurement? €9.95 + shipping.",
+        submitOrder: (tot) => `Pay €${tot} with iDEAL | Wero`,
+        submittingOrder: "Starting Mollie checkout...",
+        freeStl: "Download free STL (personal use)",
+        stlWorking: "Rendering STL with OpenSCAD...",
+        stlNeedsServer: "STL export requires the server. Start the server or download the free SCAD.",
+        trademark: "Compatible part. Not an official Festool, Dyson, Miele, Numatic, Kärcher, Bosch, Makita, Philips, or Shark product.",
+        safety: "Suction and dust extraction only. Not compressed air, gas, drinking water, or hot exhaust.",
+        reprint: "Fit guarantee: our fit error = €0 reprint. Wrong customer measurement = €9.95 + shipping.",
+        errMissingTop: "Enter the measured top diameter (in mm).",
+        errMissingBottom: "Enter the measured bottom diameter (in mm).",
+        errDiamRange: "Diameter must be between 10 and 120 mm.",
+        errLenRange: "Tube length must be between 15 and 60 mm.",
+        errWallRange: "Wall thickness must be between 2.0 and 4.0 mm.",
+        errAllowRange: "Print allowance must be between 0.0 and 0.6 mm.",
+        errAngleRange: "Angle must be from -90 to 90 degrees.",
+        errAirflow: "Wall thickness leaves no airflow. Reduce it or increase the diameter.",
+        errStopperAir: "Inside stopper closes the airflow. Reduce stopper height or increase the diameter.",
+        guide: [
+          { slug: "slides-over", title: "1. Slides over (inner Ø)", text: "Measure the OUTSIDE of your tool port or wand. Our adapter slides over it." },
+          { slug: "slides-in", title: "2. Slides in (outer Ø)", text: "Measure the INSIDE of your hose cuff or socket. Our adapter slides into it." },
+          { slug: "tapered-port", title: "3. Tapered port", text: "Port tapers? Measure midway along the engagement (~15 mm from the rim)." },
+          { slug: "connectors-id", title: "4. Identify CLEANTEC D27 & Dyson V6", text: "CLEANTEC D27 has a 36 mm bayonet plug with 3 lugs. Dyson V6 has a smooth 34.1 mm tip with an outer groove." },
+        ],
+      },
+    };
+
+    const appState = {
+      lang: "nl",
+      cat: "household",
+      presetId: "tube-32-to-35",
+      top_style: "tube",
+      top_diameter: 35.0,
+      top_measurement: "inner",
+      top_length: 30.0,
+      diameter: 32.0,
+      measurement: "outer",
+      length: 30.0,
+      thickness: 2.5,
+      optimize: true,
+      print_allowance: 0.2,
+      alignment: "center",
+      angle: 0,
+      stopper_side: "none",
+      stopper_length: 4.0,
+      stopper_height: 2.0,
+      quantity: 1,
+      plateTab: "section",
+      checkoutOpen: false,
+      stlBusy: false,
+      orderBusy: false,
+    };
+
+    function basePath() {
+      if (location.protocol === "file:") return "";
+      const p = location.pathname.replace(/\/index\.html$/, "").replace(/\/$/, "");
+      return p;
+    }
+
     function fmt(value) {
       const rounded = Math.round(value * 10000) / 10000;
       return String(rounded);
     }
-
     function display(value) {
       const tenths = Math.round((value + 1e-6) * 10);
       return (tenths / 10).toFixed(1);
     }
-
-    function readNumber(id) {
-      const raw = document.getElementById(id).value.trim();
-      if (raw === "") return NaN;
-      return Number(raw);
+    function fmtEur(cents) {
+      const s = (cents / 100).toFixed(2);
+      return appState.lang === "nl" ? s.replace(".", ",") : s;
     }
 
-    function readForm() {
-      const diameter = readNumber("diameter");
-      const length = readNumber("length");
-      const thickness = readNumber("thickness");
-      const angle = readNumber("angle");
-      const topDiameter = readNumber("top_diameter");
-      const topLength = readNumber("top_length");
-      const stopperLength = readNumber("stopper_length");
-      const stopperHeight = readNumber("stopper_height");
-      const printAllowance = readNumber("print_allowance");
-      const measurement = document.querySelector('input[name="measurement"]:checked')?.value;
-      const topMeasurement = document.querySelector('input[name="top_measurement"]:checked')?.value;
-      const topStyle = document.querySelector('input[name="top_style"]:checked')?.value;
-      const alignment = document.querySelector('input[name="alignment"]:checked')?.value;
-      const stopperSide = document.querySelector('input[name="stopper_side"]:checked')?.value;
-      const optimize = document.getElementById("optimize").checked;
-      return {
-        diameter, length, thickness, measurement, alignment, angle, optimize, printAllowance,
-        topStyle, topDiameter, topMeasurement, topLength,
-        stopperSide, stopperLength, stopperHeight,
-      };
+    function findPreset(id) {
+      if (!id) return null;
+      const canon = PRESET_ALIASES[id] || id;
+      return PRESETS.find((p) => p.id === canon) || null;
     }
 
-    function syncTopFields() {
-      const topStyle = document.querySelector('input[name="top_style"]:checked')?.value;
-      document.getElementById("top-tube-fields").hidden = topStyle !== "tube";
-      const stopperSide = document.querySelector('input[name="stopper_side"]:checked')?.value;
-      document.getElementById("stopper-fields").hidden = stopperSide === "none" || !stopperSide;
-      document.getElementById("optimize-fields").hidden = !document.getElementById("optimize").checked;
+    function applyPreset(id) {
+      const p = findPreset(id);
+      if (!p) {
+        appState.presetId = null;
+        appState.top_style = "tube";
+        appState.top_diameter = 35.0;
+        appState.top_measurement = "inner";
+        appState.top_length = 30.0;
+        appState.diameter = 32.0;
+        appState.measurement = "outer";
+        appState.length = 30.0;
+        appState.thickness = 3.0;
+        appState.optimize = true;
+        appState.print_allowance = 0.2;
+        appState.alignment = "center";
+        appState.angle = 0;
+        appState.stopper_side = "none";
+        appState.stopper_length = 4.0;
+        appState.stopper_height = 2.0;
+        return;
+      }
+      const d = p.defaults;
+      appState.presetId = p.id;
+      appState.cat = p.group;
+      appState.top_style = d.top_style;
+      appState.top_diameter = d.top_diameter !== undefined ? d.top_diameter : (d.top_style === "tube" ? 35.0 : null);
+      appState.top_measurement = d.top_measurement || "inner";
+      appState.top_length = d.top_length || 30.0;
+      appState.diameter = d.bottom_diameter !== undefined ? d.bottom_diameter : null;
+      appState.measurement = d.bottom_measurement || "inner";
+      appState.length = d.bottom_length || 30.0;
+      appState.thickness = d.wall_thickness || 3.0;
+      appState.optimize = d.optimize !== undefined ? d.optimize : true;
+      appState.print_allowance = d.print_allowance !== undefined ? d.print_allowance : 0.2;
+      appState.alignment = d.alignment || "center";
+      appState.angle = d.angle || 0;
+      appState.stopper_side = d.stopper_side || "none";
+      appState.stopper_length = d.stopper_length || 4.0;
+      appState.stopper_height = d.stopper_height || 2.0;
     }
 
-    function scadCos(degrees) {
-      return Math.cos(degrees * Math.PI / 180);
+    function isCustomized() {
+      if (!appState.presetId) return true;
+      const p = findPreset(appState.presetId);
+      if (!p) return true;
+      const d = p.defaults;
+      const diff = (a, b) => (typeof a === "number" && typeof b === "number") ? Math.abs(a - b) > 1e-6 : a !== b;
+      if (appState.top_style !== d.top_style) return true;
+      if (appState.top_style === "tube") {
+        if (diff(appState.top_diameter, d.top_diameter)) return true;
+        if (appState.top_measurement !== (d.top_measurement || "inner")) return true;
+        if (diff(appState.top_length, d.top_length || 30.0)) return true;
+      }
+      if (diff(appState.diameter, d.bottom_diameter)) return true;
+      if (appState.measurement !== (d.bottom_measurement || "inner")) return true;
+      if (diff(appState.length, d.bottom_length || 30.0)) return true;
+      if (diff(appState.thickness, d.wall_thickness || 3.0)) return true;
+      if (appState.optimize !== (d.optimize !== undefined ? d.optimize : true)) return true;
+      if (diff(appState.print_allowance, d.print_allowance !== undefined ? d.print_allowance : 0.2)) return true;
+      if (appState.alignment !== (d.alignment || "center")) return true;
+      if (diff(appState.angle, d.angle || 0)) return true;
+      if (appState.stopper_side !== (d.stopper_side || "none")) return true;
+      if (diff(appState.stopper_length, d.stopper_length || 4.0)) return true;
+      if (diff(appState.stopper_height, d.stopper_height || 2.0)) return true;
+      return false;
     }
 
-    function scadSin(degrees) {
-      return Math.sin(degrees * Math.PI / 180);
-    }
-
-    function edgeOffsetOf(spec) {
-      return spec.alignment === "edge" ? (spec.topOd - spec.tubeOd) / 2 : 0;
-    }
-
+    function scadCos(degrees) { return Math.cos(degrees * Math.PI / 180); }
+    function scadSin(degrees) { return Math.sin(degrees * Math.PI / 180); }
+    function edgeOffsetOf(spec) { return spec.alignment === "edge" ? (spec.topOd - spec.tubeOd) / 2 : 0; }
     function smooth(s) { return s * s * (3 - 2 * s); }
 
-    // Same centerline as the OpenSCAD bend. Positive angles arc toward +X.
-    // Along one edge, the shift and the turn share one smooth curve so the
-    // wall does not kink at a small angle.
     function bendGeometry(spec) {
       const off = edgeOffsetOf(spec);
       const angle = spec.angle;
@@ -1256,23 +2384,18 @@ echo(Print_allowance = allowance);
       const bendR = Math.max(spec.topOd, spec.tubeOd) * 0.8;
       const shiftLen = Math.sqrt(8 * Math.abs(off) * spec.tubeOd);
       const arcLen = bendR * mag * Math.PI / 180;
-      const blend = spec.alignment === "edge"
-        ? Math.max(spec.transition, shiftLen, arcLen)
-        : 0;
+      const blend = spec.alignment === "edge" ? Math.max(spec.transition, shiftLen, arcLen) : 0;
       if (blend > 0) {
         const steps = Math.max(24, Math.round(blend / 1.5));
         const centers = [[0, 0]];
         const tangents = [];
-        let x = 0;
-        let z = 0;
+        let x = 0, z = 0;
         for (let i = 1; i <= steps; i++) {
-          const s0 = (i - 1) / steps;
-          const s1 = i / steps;
+          const s0 = (i - 1) / steps, s1 = i / steps;
           const heading = angle * smooth((s0 + s1) / 2) * Math.PI / 180;
           const dx = blend * Math.sin(heading) / steps + off * (smooth(s1) - smooth(s0));
           const dz = -blend * Math.cos(heading) / steps;
-          x += dx;
-          z += dz;
+          x += dx; z += dz;
           centers.push([x, z]);
           const len = Math.hypot(dx, dz) || 1;
           tangents.push([dx / len, dz / len]);
@@ -1285,20 +2408,8 @@ echo(Print_allowance = allowance);
         const lift = -(tubeEnd[1] - rim);
         return { blend, centers, tangents, dir, tubeEnd, lift, side, off, bendR, steps };
       }
-      function pos(t) {
-        const sweep = mag * t;
-        return [
-          side * bendR * (1 - scadCos(sweep)),
-          -bendR * scadSin(sweep),
-        ];
-      }
-      function tangent(t) {
-        const sweep = mag * t;
-        return [
-          side * Math.sin(sweep * Math.PI / 180),
-          -Math.cos(sweep * Math.PI / 180),
-        ];
-      }
+      const pos = (t) => [side * bendR * (1 - scadCos(mag * t)), -bendR * scadSin(mag * t)];
+      const tangent = (t) => [side * Math.sin(mag * t * Math.PI / 180), -Math.cos(mag * t * Math.PI / 180)];
       const dir = [scadSin(angle), -scadCos(angle)];
       const end = pos(1);
       const tubeEnd = [end[0] + dir[0] * spec.length, end[1] + dir[1] * spec.length];
@@ -1307,131 +2418,61 @@ echo(Print_allowance = allowance);
       return { pos, tangent, dir, tubeEnd, lift, side, blend, off, bendR };
     }
 
-    function partSize(spec) {
-      const stopExtra = (spec.stopperSide === "outside" || spec.stopperSide === "both")
-        ? (spec.stopperHeight || 0)
-        : 0;
-      const sockR = spec.topOd / 2;
-      const tubeR = spec.tubeOd / 2;
-      if (spec.angle === 0) {
-        const off = edgeOffsetOf(spec);
-        const minX = Math.min(-sockR - stopExtra, off - tubeR - stopExtra);
-        const maxX = Math.max(sockR + stopExtra, off + tubeR + stopExtra);
-        return { width: maxX - minX, height: spec.total };
-      }
-      const g = bendGeometry(spec);
-      const box = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
-      function add(center, normal, radius) {
-        const ex = radius * Math.sqrt(Math.max(0, 1 - normal[0] * normal[0]));
-        const ez = radius * Math.sqrt(Math.max(0, 1 - normal[1] * normal[1]));
-        const z = center[1] + g.lift;
-        box.minX = Math.min(box.minX, center[0] - ex);
-        box.maxX = Math.max(box.maxX, center[0] + ex);
-        box.minZ = Math.min(box.minZ, z - ez);
-        box.maxZ = Math.max(box.maxZ, z + ez);
-      }
-      if (g.blend > 0) {
-        for (let i = 0; i <= g.steps; i++) {
-          const outerR = sockR + (tubeR - sockR) * smooth(i / g.steps) + stopExtra;
-          add(g.centers[i], g.tangents[i], outerR);
-        }
-      } else {
-        const steps = Math.max(24, Math.round(Math.abs(spec.angle)));
-        for (let i = 0; i <= steps; i++) {
-          const t = i / steps;
-          add(g.pos(t), g.tangent(t), sockR + (tubeR - sockR) * t + stopExtra);
-        }
-      }
-      add(g.tubeEnd, g.dir, tubeR);
-      box.minX = Math.min(box.minX, -sockR - stopExtra);
-      box.maxX = Math.max(box.maxX, sockR + stopExtra);
-      // The model sits on the tube-end rim, and the top mouth is the top.
-      return { width: box.maxX - box.minX, height: g.lift + spec.topH };
-    }
+    function describe() {
+      const c = COPY[appState.lang];
+      const topStyle = appState.top_style;
+      const diameter = appState.diameter;
+      const topDiameter = appState.top_diameter;
+      const length = appState.length;
+      const topLength = appState.top_length;
+      const thickness = appState.thickness;
+      const angle = appState.angle;
+      const allowVal = appState.print_allowance;
+      const stopperSide = appState.stopper_side;
+      const stopperLength = appState.stopper_length;
+      const stopperHeight = appState.stopper_height;
 
-    function describe(input) {
-      const {
-        diameter, length, thickness, measurement, alignment, angle, optimize, printAllowance,
-        topStyle, topDiameter, topMeasurement, topLength,
-        stopperSide, stopperLength, stopperHeight,
-      } = input;
-      if (!topStyle) return { error: "Choose a top connector." };
-      if (!measurement) return { error: "Choose inner or outer diameter for the bottom tube." };
-      if (topStyle === "tube" && !topMeasurement) {
-        return { error: "Choose inner or outer diameter for the top tube." };
-      }
-      if (alignment !== "center" && alignment !== "edge") {
-        return { error: "Choose centered or along one edge." };
-      }
-      if (!stopperSide) return { error: "Choose a stopper placement." };
-      const required = [diameter, length, thickness, angle];
-      if (topStyle === "tube") required.push(topDiameter, topLength);
-      if (stopperSide !== "none") required.push(stopperLength, stopperHeight);
-      if (optimize) required.push(printAllowance);
-      if (!required.every(Number.isFinite)) {
-        return { error: "Enter a number for every size field." };
-      }
-      if (diameter <= 0 || length <= 0 || thickness <= 0) {
-        return { error: "Diameter, tube length, and wall thickness must be positive." };
-      }
-      if (topStyle === "tube" && (topDiameter <= 0 || topLength <= 0)) {
-        return { error: "Top diameter and top tube length must be positive." };
-      }
-      if (angle < -90 || angle > 90) {
-        return { error: "Angle must be from -90 to 90 degrees." };
-      }
-      if (stopperSide !== "none" && (stopperLength <= 0 || stopperHeight <= 0)) {
-        return { error: "Stopper length and height must be positive." };
-      }
-      const allowanceValue = Number.isFinite(printAllowance) ? printAllowance : 0.2;
-      if (optimize && allowanceValue < 0) {
-        return { error: "Print allowance must be zero or a positive number." };
-      }
-      const allowance = optimize ? allowanceValue : 0;
-      const sized = measurement === "outer" ? diameter - allowance : diameter + allowance;
-      if (sized <= 0) {
-        return { error: "The print allowance removes the whole bottom diameter. Reduce the allowance or turn optimization off." };
-      }
-      const tubeId = measurement === "outer" ? sized - 2 * thickness : sized;
-      const tubeOd = measurement === "outer" ? sized : sized + 2 * thickness;
-      if (tubeId <= 0.5) {
-        return { error: "Wall thickness leaves no airflow. Reduce it or increase the diameter." };
-      }
+      const isComplex = Math.abs(angle) > 1e-6 || appState.alignment === "edge" || stopperSide !== "none";
+      const firstUnit = isComplex ? 2195 : 1695;
+      const qty = Math.max(1, Math.min(20, Math.floor(appState.quantity || 1)));
+      const subtotal = firstUnit + (qty - 1) * 1195;
+      const shipping = subtotal >= 4500 ? 0 : 695;
+      const totalCents = subtotal + shipping;
+      const remFree = subtotal >= 4500 ? 0 : 4500 - subtotal;
+      const pricing = { isComplex, firstUnit, qty, subtotal, shipping, totalCents, remFree };
+
+      if (topStyle === "tube" && !Number.isFinite(topDiameter)) return { error: c.errMissingTop, pricing };
+      if (!Number.isFinite(diameter)) return { error: c.errMissingBottom, pricing };
+      if (diameter < 10 || diameter > 120) return { error: c.errDiamRange, pricing };
+      if (topStyle === "tube" && (topDiameter < 10 || topDiameter > 120)) return { error: c.errDiamRange, pricing };
+      if (length < 15 || length > 60 || (topStyle === "tube" && (topLength < 15 || topLength > 60))) return { error: c.errLenRange, pricing };
+      if (thickness < 2.0 || thickness > 4.0) return { error: c.errWallRange, pricing };
+      if (appState.optimize && (allowVal < 0 || allowVal > 0.6)) return { error: c.errAllowRange, pricing };
+      if (angle < -90 || angle > 90) return { error: c.errAngleRange, pricing };
+
+      const allowance = appState.optimize ? allowVal : 0;
+      const sized = appState.measurement === "outer" ? diameter - allowance : diameter + allowance;
+      const tubeId = appState.measurement === "outer" ? sized - 2 * thickness : sized;
+      const tubeOd = appState.measurement === "outer" ? sized : sized + 2 * thickness;
+      if (tubeId <= 0.5) return { error: c.errAirflow, pricing };
 
       let topOd, topId, topH, topBoreD, topMouthD;
       if (topStyle === "cleantec") {
-        // Female socket: open inner faces; outer shell stays nominal.
-        topOd = CLEANTEC.od;
-        topId = CLEANTEC.exitD + allowance;
-        topH = CLEANTEC.h;
-        topBoreD = CLEANTEC.boreD + allowance;
-        topMouthD = CLEANTEC.mouthD + allowance;
+        topOd = CLEANTEC.od; topId = CLEANTEC.exitD + allowance; topH = CLEANTEC.h;
+        topBoreD = CLEANTEC.boreD + allowance; topMouthD = CLEANTEC.mouthD + allowance;
       } else if (topStyle === "dyson") {
-        topOd = DYSON.od - allowance;
-        topId = DYSON.id;
-        topH = DYSON.h;
-        topBoreD = DYSON.id;
-        topMouthD = DYSON.id;
+        topOd = DYSON.od - allowance; topId = DYSON.id; topH = DYSON.h;
+        topBoreD = DYSON.id; topMouthD = DYSON.id;
       } else {
-        const topSized = topMeasurement === "outer" ? topDiameter - allowance : topDiameter + allowance;
-        if (topSized <= 0) {
-          return { error: "The print allowance removes the whole top diameter. Reduce the allowance or turn optimization off." };
-        }
-        topId = topMeasurement === "outer" ? topSized - 2 * thickness : topSized;
-        topOd = topMeasurement === "outer" ? topSized : topSized + 2 * thickness;
-        if (topId <= 0.5) {
-          return { error: "Wall thickness leaves no airflow in the top tube. Reduce it or increase the top diameter." };
-        }
-        topH = topLength;
-        topBoreD = topId;
-        topMouthD = topId;
+        const tSized = appState.top_measurement === "outer" ? topDiameter - allowance : topDiameter + allowance;
+        topId = appState.top_measurement === "outer" ? tSized - 2 * thickness : tSized;
+        topOd = appState.top_measurement === "outer" ? tSized : tSized + 2 * thickness;
+        if (topId <= 0.5) return { error: c.errAirflow, pricing };
+        topH = topLength; topBoreD = topId; topMouthD = topId;
       }
 
       if (stopperSide === "inside" || stopperSide === "both") {
-        const minBore = Math.min(tubeId, topId) / 2;
-        if (minBore - stopperHeight <= 0.5) {
-          return { error: "Inside stopper closes the airflow. Reduce stopper height or increase the diameter." };
-        }
+        if (Math.min(tubeId, topId) / 2 - stopperHeight <= 0.5) return { error: c.errStopperAir, pricing };
       }
 
       const transition = Math.max(
@@ -1441,83 +2482,193 @@ echo(Print_allowance = allowance);
         stopperSide !== "none" ? stopperLength : 0
       );
       const total = length + transition + topH;
-      const stopperChamfer = (optimize && stopperSide !== "none")
-        ? Math.min(stopperHeight, stopperLength / 2)
-        : 0;
-      const spec = {
-        diameter, tubeId, tubeOd, length, thickness, measurement, alignment, angle, optimize,
-        printAllowance: allowanceValue,
-        transition, total, topStyle, topDiameter, topMeasurement, topLength,
+      const stopperChamfer = (appState.optimize && stopperSide !== "none") ? Math.min(stopperHeight, stopperLength / 2) : 0;
+
+      return {
+        diameter, tubeId, tubeOd, length, thickness, measurement: appState.measurement,
+        alignment: appState.alignment, angle, optimize: appState.optimize, printAllowance: allowVal,
+        transition, total, topStyle, topDiameter, topMeasurement: appState.top_measurement, topLength,
         topOd, topId, topH, topBoreD, topMouthD,
         stopperSide, stopperLength, stopperHeight, stopperChamfer,
+        warnWall: thickness < 2.4,
+        pricing,
       };
-      const size = partSize(spec);
-      spec.width = size.width;
-      spec.height = size.height;
-      return spec;
     }
 
-    function topLabel(spec) {
-      if (spec.topStyle === "cleantec") return "CLEANTEC socket";
-      if (spec.topStyle === "dyson") return "Dyson V6 connector";
-      return "top tube";
+    function sectionProfile(spec) {
+      const sockR = spec.topOd / 2, tubeR = spec.tubeOd / 2, tubeRi = spec.tubeId / 2, exitR = spec.topId / 2;
+      const boreR = spec.topBoreD / 2, mouthR = spec.topMouthD / 2;
+      function topInner(zBase) {
+        if (spec.topStyle === "cleantec") {
+          return [[-exitR,zBase],[-boreR,zBase+6],[-boreR,zBase+40],[-mouthR,zBase+spec.topH],[mouthR,zBase+spec.topH],[boreR,zBase+40],[boreR,zBase+6],[exitR,zBase]];
+        }
+        return [[-exitR,zBase],[-exitR,zBase+spec.topH],[exitR,zBase+spec.topH],[exitR,zBase]];
+      }
+      function topOuter(zBase) {
+        if (spec.topStyle === "dyson") {
+          const grooveR = DYSON.grooveD / 2, zMouth = zBase + spec.topH, zG1 = zMouth - DYSON.rimH, zG0 = zG1 - DYSON.grooveH, zS = zG0 - DYSON.grooveTaperH;
+          return [[-sockR,zBase],[-sockR,zS],[-grooveR,zG0],[-grooveR,zG1],[-sockR,zG1],[-sockR,zMouth],[sockR,zMouth],[sockR,zG1],[grooveR,zG1],[grooveR,zG0],[sockR,zS],[sockR,zBase]];
+        }
+        return [[-sockR,zBase],[-sockR,zBase+spec.topH],[sockR,zBase+spec.topH],[sockR,zBase]];
+      }
+
+      if (spec.angle === 0) {
+        const off = edgeOffsetOf(spec);
+        const z1 = spec.length, z2 = spec.length + spec.transition;
+        const topOut = topOuter(z2), innerTop = topInner(z2);
+        const leftTop = topOut.slice(0, topOut.length / 2), rightTop = topOut.slice(topOut.length / 2);
+        const leftAir = innerTop.slice(0, innerTop.length / 2), rightAir = innerTop.slice(innerTop.length / 2);
+
+        function wallAt(z, innerFace) {
+          const t = Math.max(0, Math.min(1, (z - z1) / spec.transition));
+          const ox = off * (1 - smooth(t));
+          return innerFace ? { ox, r: tubeRi + (exitR - tubeRi) * t } : { ox, r: tubeR + (sockR - tubeR) * t };
+        }
+        function coneSpan(zA, zB, innerFace, sign) {
+          const pts = [];
+          for (let i = 0; i <= 8; i++) {
+            const z = zA + (zB - zA) * i / 8, w = wallAt(z, innerFace);
+            pts.push([w.ox + sign * w.r, z]);
+          }
+          return pts;
+        }
+        const hasOut = spec.stopperSide === "outside" || spec.stopperSide === "both";
+        const hasIn = spec.stopperSide === "inside" || spec.stopperSide === "both";
+        let lOut = null, rOut = null, lIn = null, rIn = null;
+        if (hasOut || hasIn) {
+          const zMid = z2 - spec.transition / 2, z0 = zMid - spec.stopperLength / 2, zStop1 = z0 + spec.stopperLength;
+          const L = spec.stopperLength, H = spec.stopperHeight, c = spec.stopperChamfer || 0;
+          const w0 = wallAt(z0, false), w1 = wallAt(zStop1, false), wMid = wallAt(zMid, false);
+          const i0 = wallAt(z0, true), i1 = wallAt(zStop1, true), iMid = wallAt(zMid, true);
+          const rOutTip = wMid.r + H, rInTip = Math.max(0.02, iMid.r - H);
+          if (hasOut) {
+            const lTip = c >= L / 2 ? [[wMid.ox - rOutTip, zMid]] : [[w0.ox - (rOutTip - c), z0], [w0.ox - rOutTip, z0 + c], [w1.ox - rOutTip, zStop1 - c], [w1.ox - (rOutTip - c), zStop1]];
+            const rTip = c >= L / 2 ? [[wMid.ox + rOutTip, zMid]] : [[w0.ox + (rOutTip - c), z0], [w0.ox + rOutTip, z0 + c], [w1.ox + rOutTip, zStop1 - c], [w1.ox + (rOutTip - c), zStop1]];
+            lOut = [...coneSpan(z1, z0, false, -1), ...lTip, ...coneSpan(zStop1, z2, false, -1)];
+            rOut = [...coneSpan(z2, zStop1, false, 1), ...rTip.slice().reverse(), ...coneSpan(z0, z1, false, 1)];
+          }
+          if (hasIn) {
+            const lTip = c >= L / 2 ? [[iMid.ox - rInTip, zMid]] : [[i0.ox - (rInTip + c), z0], [i0.ox - rInTip, z0 + c], [i1.ox - rInTip, zStop1 - c], [i1.ox - (rInTip + c), zStop1]];
+            const rTip = c >= L / 2 ? [[iMid.ox + rInTip, zMid]] : [[i0.ox + (rInTip + c), z0], [i0.ox + rInTip, z0 + c], [i1.ox + rInTip, zStop1 - c], [i1.ox + (rInTip + c), zStop1]];
+            lIn = [...coneSpan(z1, z0, true, -1), ...lTip, ...coneSpan(zStop1, z2, true, -1)];
+            rIn = [...coneSpan(z2, zStop1, true, 1), ...rTip.slice().reverse(), ...coneSpan(z0, z1, true, 1)];
+          }
+        }
+        const outer = hasOut
+          ? [[off - tubeR, 0], [off - tubeR, z1], ...lOut, ...leftTop, ...rightTop, ...rOut, [off + tubeR, 0]]
+          : [[off - tubeR, 0], [off - tubeR, z1], [-sockR, z2], ...leftTop, ...rightTop, [sockR, z2], [off + tubeR, z1], [off + tubeR, 0]];
+        const inner = hasIn
+          ? [[off - tubeRi, 0], [off - tubeRi, z1], ...lIn, ...leftAir, ...rightAir, ...rIn, [off + tubeRi, 0]]
+          : [[off - tubeRi, 0], [off - tubeRi, z1], ...leftAir, ...rightAir, [off + tubeRi, z1], [off + tubeRi, 0]];
+        return { outer, inner };
+      }
+
+      const g = bendGeometry(spec);
+      const shift = (p) => [p[0], p[1] + g.lift];
+      const tipOut = topOuter(0);
+      const tipIn = topInner(0);
+      const leftTip = tipOut.slice(0, tipOut.length / 2).map(shift);
+      const rightTip = tipOut.slice(tipOut.length / 2).map(shift);
+      const leftTipAir = tipIn.slice(0, tipIn.length / 2).map(shift);
+      const rightTipAir = tipIn.slice(tipIn.length / 2).map(shift);
+
+      if (g.blend > 0) {
+        const left = [], right = [], leftAir = [], rightAir = [];
+        for (let i = 0; i <= g.steps; i++) {
+          const p = g.centers[i], tan = g.tangents[i], n = [-tan[1], tan[0]];
+          const eased = smooth(i / g.steps);
+          const oR = sockR + (tubeR - sockR) * eased, iR = exitR + (tubeRi - exitR) * eased;
+          left.push(shift([p[0] - n[0] * oR, p[1] - n[1] * oR]));
+          right.push(shift([p[0] + n[0] * oR, p[1] + n[1] * oR]));
+          leftAir.push(shift([p[0] - n[0] * iR, p[1] - n[1] * iR]));
+          rightAir.push(shift([p[0] + n[0] * iR, p[1] + n[1] * iR]));
+        }
+        const nE = [-g.dir[1], g.dir[0]];
+        const eL = shift([g.tubeEnd[0] - nE[0] * tubeR, g.tubeEnd[1] - nE[1] * tubeR]);
+        const eR = shift([g.tubeEnd[0] + nE[0] * tubeR, g.tubeEnd[1] + nE[1] * tubeR]);
+        const eLA = shift([g.tubeEnd[0] - nE[0] * tubeRi, g.tubeEnd[1] - nE[1] * tubeRi]);
+        const eRA = shift([g.tubeEnd[0] + nE[0] * tubeRi, g.tubeEnd[1] + nE[1] * tubeRi]);
+        return {
+          outer: [...leftTip.slice().reverse(), ...left, eL, eR, ...right.slice().reverse(), ...rightTip.slice().reverse()],
+          inner: [eLA, ...leftAir.slice().reverse(), ...leftTipAir, ...rightTipAir, ...rightAir, eRA],
+        };
+      }
+      const steps = Math.max(12, Math.round(Math.abs(spec.angle)));
+      const inward = (t) => { const [tx, tz] = g.tangent(t); return [-tz * g.side, tx * g.side]; };
+      const out = [], ins = [], outA = [], inA = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps, p = g.pos(t), n = inward(t);
+        const oR = sockR + (tubeR - sockR) * t, iR = exitR + (tubeRi - exitR) * t;
+        out.push(shift([p[0] - n[0] * oR, p[1] - n[1] * oR]));
+        ins.push(shift([p[0] + n[0] * oR, p[1] + n[1] * oR]));
+        outA.push(shift([p[0] - n[0] * iR, p[1] - n[1] * iR]));
+        inA.push(shift([p[0] + n[0] * iR, p[1] + n[1] * iR]));
+      }
+      const nE = inward(1);
+      const eO = shift([g.tubeEnd[0] - nE[0] * tubeR, g.tubeEnd[1] - nE[1] * tubeR]);
+      const eI = shift([g.tubeEnd[0] + nE[0] * tubeR, g.tubeEnd[1] + nE[1] * tubeR]);
+      const eOA = shift([g.tubeEnd[0] - nE[0] * tubeRi, g.tubeEnd[1] - nE[1] * tubeRi]);
+      const eIA = shift([g.tubeEnd[0] + nE[0] * tubeRi, g.tubeEnd[1] + nE[1] * tubeRi]);
+      const lW = g.side < 0 ? ins : out, rW = g.side < 0 ? out : ins;
+      const lE = g.side < 0 ? eI : eO, rE = g.side < 0 ? eO : eI;
+      const lA = g.side < 0 ? inA : outA, rA = g.side < 0 ? outA : inA;
+      const lEA = g.side < 0 ? eIA : eOA, rEA = g.side < 0 ? eOA : eIA;
+      return {
+        outer: [...leftTip.slice().reverse(), ...lW, lE, rE, ...rW.slice().reverse(), ...rightTip.slice().reverse()],
+        inner: [lEA, ...lA.slice().reverse(), ...leftTipAir, ...rightTipAir, ...rA, rEA],
+      };
     }
 
-    function summaryText(spec) {
-      const face = spec.measurement === "outer" ? "Outer bottom" : "Inner bottom";
-      const place = spec.alignment === "edge" ? "along one edge" : "centered";
-      let topBit;
-      if (spec.topStyle === "tube") {
-        topBit = "Top tube " + display(spec.topId) + " / " + display(spec.topOd) + " mm";
-      } else if (spec.topStyle === "dyson") {
-        topBit = "Dyson V6 " + display(spec.topOd) + " mm across";
-      } else {
-        topBit = "CLEANTEC " + display(spec.topOd) + " mm across";
+    function drawDiagram(spec, svgEl, compact) {
+      if (spec.error) {
+        svgEl.setAttribute("viewBox", "0 0 300 140");
+        svgEl.innerHTML = `<rect x="8" y="8" width="284" height="124" fill="#f8e8e4" stroke="#8d2e24" stroke-dasharray="4 4"/>` +
+          `<text x="150" y="75" text-anchor="middle" fill="#8d2e24" font-size="13">${appState.lang === "nl" ? "Vul geldige maten in" : "Enter valid dimensions"}</text>`;
+        return;
       }
-      let tail;
-      if (spec.angle !== 0) {
-        tail = "bent " + fmt(spec.angle) + "°. " + topBit +
-          ". Overall " + display(spec.height) +
-          " mm tall and " + display(spec.width) + " mm wide. The elbow may need support.";
-      } else {
-        tail = "straight. " + topBit +
-          (spec.topStyle === "cleantec"
-            ? " and " + display(spec.topH) + " mm long"
-            : "") +
-          ", with a transition of " + display(spec.transition) +
-          " mm. Overall length " + display(spec.total) + " mm.";
+      const { outer, inner } = sectionProfile(spec);
+      const all = outer.concat(inner);
+      const minX = Math.min(...all.map(p => p[0])), maxX = Math.max(...all.map(p => p[0]));
+      const minZ = Math.min(...all.map(p => p[1])), maxZ = Math.max(...all.map(p => p[1]));
+      const spanX = Math.max(maxX - minX, 1), spanZ = Math.max(maxZ - minZ, 1);
+      const margin = compact ? { l: 8, r: 8, t: 8, b: 8 } : { l: 58, r: 150, t: 28, b: 22 };
+      const scale = compact ? Math.min(64 / spanZ, 64 / spanX) : Math.min(340 / spanZ, 280 / spanX);
+      const W = margin.l + margin.r + spanX * scale;
+      const H = margin.t + margin.b + spanZ * scale;
+      const xOf = (x) => margin.l + (x - minX) * scale;
+      const yOf = (z) => margin.t + (maxZ - z) * scale;
+      const chain = (pts) => pts.map(([x, z]) => `${xOf(x).toFixed(1)},${yOf(z).toFixed(1)}`).join(" ");
+
+      const topText = spec.topStyle === "cleantec" ? "CLEANTEC D27"
+        : spec.topStyle === "dyson" ? "Dyson V6"
+        : `Ø ${display(spec.topId)}/${display(spec.topOd)} mm`;
+
+      const dims = compact ? "" : `
+        <line x1="22" y1="${yOf(minZ).toFixed(1)}" x2="22" y2="${yOf(maxZ).toFixed(1)}" stroke="#8a8175" stroke-width="1"/>
+        <text x="16" y="${((yOf(minZ) + yOf(maxZ)) / 2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 16 ${((yOf(minZ) + yOf(maxZ)) / 2).toFixed(1)})" fill="#5c564c" font-size="12" font-family="ui-monospace,Menlo,monospace">${display(maxZ - minZ)} mm</text>
+        <text x="${(xOf(maxX) + 12).toFixed(1)}" y="${(yOf(maxZ) + 14).toFixed(1)}" fill="#1c1915" font-size="12" font-family="ui-monospace,Menlo,monospace">${topText}</text>
+        <text x="${(xOf(maxX) + 12).toFixed(1)}" y="${(yOf(minZ) - 8).toFixed(1)}" fill="#1c1915" font-size="12" font-family="ui-monospace,Menlo,monospace">Ø ${display(spec.tubeId)}/${display(spec.tubeOd)} mm</text>
+        <text x="${(xOf(maxX) + 12).toFixed(1)}" y="${(yOf(minZ) + 8).toFixed(1)}" fill="#5c564c" font-size="11">${appState.lang === "nl" ? "binnen / buiten" : "inside / outside"}</text>
+      `;
+      svgEl.setAttribute("viewBox", `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`);
+      svgEl.innerHTML =
+        `<polygon points="${chain(outer)}" fill="#d7e4d6" stroke="#0e5c32" stroke-width="1.5"/>` +
+        `<polygon points="${chain(inner)}" fill="#fffcf7" stroke="#0e5c32" stroke-width="1"/>` +
+        dims;
+    }
+
+    function guideSvg(slug) {
+      const nl = appState.lang === "nl";
+      if (slug === "slides-over") {
+        return `<svg viewBox="0 0 220 72"><rect x="46" y="20" width="128" height="34" fill="#e6e1d6" stroke="#1c1915" stroke-width="1.2"/><line x1="46" y1="10" x2="174" y2="10" stroke="#0e5c32" stroke-width="1.5"/><line x1="46" y1="5" x2="46" y2="18" stroke="#0e5c32" stroke-width="1.2"/><line x1="174" y1="5" x2="174" y2="18" stroke="#0e5c32" stroke-width="1.2"/><text x="110" y="41" text-anchor="middle" font-size="11" fill="#1c1915" font-family="ui-monospace,monospace">${nl ? "Meet BUITENKANT poort" : "Measure OUTER port"}</text></svg>`;
       }
-      let fit = "";
-      if (spec.optimize) {
-        const fitMm = display(spec.printAllowance);
-        const bits = [];
-        bits.push(
-          spec.measurement === "outer"
-            ? "bottom outer printed " + fitMm + " mm smaller than " + display(spec.diameter) + " mm"
-            : "bottom inner printed " + fitMm + " mm larger than " + display(spec.diameter) + " mm"
-        );
-        if (spec.topStyle === "tube") {
-          bits.push(
-            spec.topMeasurement === "outer"
-              ? "top outer printed " + fitMm + " mm smaller than " + display(spec.topDiameter) + " mm"
-              : "top inner printed " + fitMm + " mm larger than " + display(spec.topDiameter) + " mm"
-          );
-        } else if (spec.topStyle === "dyson") {
-          bits.push("Dyson outer printed " + fitMm + " mm smaller");
-        }
-        if (spec.stopperSide !== "none") {
-          bits.push("stopper outer corners cut 45° to the horizontal edges");
-        }
-        fit = " Print fit: " + bits.join("; ") + ".";
+      if (slug === "slides-in") {
+        return `<svg viewBox="0 0 220 72"><rect x="28" y="14" width="164" height="44" fill="#d7e4d6" stroke="#1c1915" stroke-width="1.2"/><rect x="54" y="14" width="112" height="44" fill="#fff" stroke="#1c1915" stroke-width="1"/><line x1="54" y1="36" x2="166" y2="36" stroke="#0e5c32" stroke-width="1.5"/><text x="110" y="31" text-anchor="middle" font-size="11" fill="#0e5c32" font-family="ui-monospace,monospace">${nl ? "Meet BINNENKANT mof" : "Measure INNER bore"}</text></svg>`;
       }
-      const stop = spec.stopperSide !== "none"
-        ? " Stopper " + spec.stopperSide + ", " + display(spec.stopperLength) +
-          " mm long and " + display(spec.stopperHeight) + " mm high."
-        : "";
-      return (
-        face + ", " + display(spec.tubeId) + " mm inside and " + display(spec.tubeOd) +
-        " mm outside, " + display(spec.length) + " mm long, " + place + ", " + tail + stop + fit
-      );
+      if (slug === "tapered-port") {
+        return `<svg viewBox="0 0 220 72"><polygon points="48,60 66,14 154,14 172,60" fill="#e6e1d6" stroke="#1c1915" stroke-width="1.2"/><line x1="57" y1="37" x2="163" y2="37" stroke="#8a530f" stroke-width="1.6" stroke-dasharray="3 2"/><text x="110" y="33" text-anchor="middle" font-size="10.5" fill="#8a530f" font-family="ui-monospace,monospace">${nl ? "Meet op ca. 15 mm diepte" : "Measure ~15 mm in"}</text></svg>`;
+      }
+      return `<svg viewBox="0 0 220 72"><rect x="20" y="16" width="76" height="40" rx="4" fill="#d7e4d6" stroke="#0e5c32" stroke-width="1.2"/><text x="58" y="34" text-anchor="middle" font-size="10" fill="#1c1915" font-family="ui-monospace,monospace">CLEANTEC</text><text x="58" y="47" text-anchor="middle" font-size="9" fill="#5c564c">D27 (36 mm)</text><rect x="122" y="16" width="78" height="40" rx="4" fill="#e6e1d6" stroke="#1c1915" stroke-width="1.2"/><text x="161" y="34" text-anchor="middle" font-size="10" fill="#1c1915" font-family="ui-monospace,monospace">Dyson V6</text><text x="161" y="47" text-anchor="middle" font-size="9" fill="#5c564c">34.1 mm tip</text></svg>`;
     }
 
     function withParams(spec) {
@@ -1526,7 +2677,7 @@ echo(Print_allowance = allowance);
         .replace(/^top_style = "[^"]+";/m, 'top_style = "' + spec.topStyle + '";')
         .replace(/^top_diameter = [^;]+;/m, "top_diameter = " + fmt(spec.topDiameter || 28) + ";")
         .replace(/^top_measurement = "[^"]+";/m, 'top_measurement = "' + (spec.topMeasurement || "inner") + '";')
-        .replace(/^top_wall_length = [^;]+;/m, "top_wall_length = " + fmt(spec.topLength || 40) + ";")
+        .replace(/^top_wall_length = [^;]+;/m, "top_wall_length = " + fmt(spec.topLength || 30) + ";")
         .replace(/^diameter = [^;]+;/m, "diameter = " + fmt(spec.diameter) + ";")
         .replace(/^measurement = "[^"]+";/m, 'measurement = "' + spec.measurement + '";')
         .replace(/^optimize_print = [^;]+;/m, "optimize_print = " + (spec.optimize ? "true" : "false") + ";")
@@ -1537,13 +2688,13 @@ echo(Print_allowance = allowance);
         .replace(/^angle = [^;]+;/m, "angle = " + fmt(spec.angle) + ";")
         .replace(/^stopper_side = "[^"]+";/m, 'stopper_side = "' + spec.stopperSide + '";')
         .replace(/^stopper_length = [^;]+;/m, "stopper_length = " + fmt(spec.stopperLength || 4) + ";")
-        .replace(/^stopper_height = [^;]+;/m, "stopper_height = " + fmt(spec.stopperHeight || 3) + ";");
+        .replace(/^stopper_height = [^;]+;/m, "stopper_height = " + fmt(spec.stopperHeight || 2) + ";")
+        .replace(/^lead_in_chamfer = [^;]+;/m, "lead_in_chamfer = 0.8;");
       const topNote = spec.topStyle === "tube"
         ? "tube " + spec.topMeasurement + " " + fmt(spec.topDiameter) + " mm"
         : (spec.topStyle === "dyson" ? "Dyson V6" : "CLEANTEC");
       const stop = spec.stopperSide !== "none"
-        ? ", stopper " + spec.stopperSide + " " + fmt(spec.stopperLength) +
-          "x" + fmt(spec.stopperHeight) + " mm"
+        ? ", stopper " + spec.stopperSide + " " + fmt(spec.stopperLength) + "x" + fmt(spec.stopperHeight) + " mm"
         : "";
       const note =
         "// Top " + topNote + ", bottom " + spec.measurement + " diameter " + fmt(spec.diameter) +
@@ -1553,586 +2704,451 @@ echo(Print_allowance = allowance);
       return note + source;
     }
 
-    function filename(spec) {
-      const side = spec.measurement === "outer" ? "od" : "id";
-      let name = "adapter-" + spec.topStyle + "-" + side + fmt(spec.diameter) +
-        "-len" + fmt(spec.length) + "-wall" + fmt(spec.thickness);
-      if (spec.topStyle === "tube") {
-        const topSide = spec.topMeasurement === "outer" ? "od" : "id";
-        name += "-top" + topSide + fmt(spec.topDiameter);
+    function buildQueryString() {
+      const p = new URLSearchParams();
+      p.set("lang", appState.lang);
+      if (appState.presetId) p.set("preset", appState.presetId);
+      p.set("top", appState.top_style);
+      if (appState.top_style === "tube") {
+        if (Number.isFinite(appState.top_diameter)) p.set("td", fmt(appState.top_diameter));
+        p.set("ts", appState.top_measurement);
+        p.set("tl", fmt(appState.top_length));
       }
-      if (spec.alignment === "edge") name += "-edge";
-      if (spec.angle !== 0) name += "-a" + fmt(spec.angle);
-      if (spec.stopperSide !== "none") {
-        name += "-stop" + spec.stopperSide[0] + fmt(spec.stopperLength) + "x" + fmt(spec.stopperHeight);
+      if (Number.isFinite(appState.diameter)) p.set("bd", fmt(appState.diameter));
+      p.set("bs", appState.measurement);
+      p.set("bl", fmt(appState.length));
+      p.set("wall", fmt(appState.thickness));
+      p.set("opt", appState.optimize ? "1" : "0");
+      p.set("allow", fmt(appState.print_allowance));
+      p.set("align", appState.alignment);
+      p.set("angle", fmt(appState.angle));
+      p.set("stop", appState.stopper_side);
+      if (appState.stopper_side !== "none") {
+        p.set("sl", fmt(appState.stopper_length));
+        p.set("sh", fmt(appState.stopper_height));
       }
-      if (spec.optimize) name += "-fit" + fmt(spec.printAllowance || 0.2);
-      return name;
+      if (appState.quantity > 1) p.set("qty", String(appState.quantity));
+      return "?" + p.toString();
     }
 
-    function download(spec) {
-      const blob = new Blob([withParams(spec)], { type: "text/plain" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = filename(spec) + ".scad";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(link.href);
+    function loadFromUrl() {
+      const p = new URLSearchParams(location.search);
+      if (p.get("lang") === "en" || p.get("lang") === "nl") appState.lang = p.get("lang");
+      if (p.has("preset")) {
+        applyPreset(p.get("preset"));
+      } else if (p.has("top") || p.has("bd") || p.has("bottom")) {
+        applyPreset(null);
+      } else {
+        applyPreset("tube-32-to-35");
+      }
+      const num = (k) => (p.has(k) && p.get(k) !== "" && Number.isFinite(Number(p.get(k))) ? Number(p.get(k)) : null);
+      if (["cleantec", "dyson", "tube"].includes(p.get("top"))) appState.top_style = p.get("top");
+      if (num("td") !== null) appState.top_diameter = num("td");
+      if (["inner", "outer"].includes(p.get("ts"))) appState.top_measurement = p.get("ts");
+      if (num("tl") !== null) appState.top_length = num("tl");
+      const bd = num("bd") !== null ? num("bd") : num("bottom");
+      if (bd !== null) appState.diameter = bd;
+      const bs = p.get("bs") || p.get("side");
+      if (["inner", "outer"].includes(bs)) appState.measurement = bs;
+      if (num("bl") !== null) appState.length = num("bl");
+      if (num("wall") !== null) appState.thickness = num("wall");
+      if (p.has("opt")) appState.optimize = p.get("opt") !== "0";
+      if (num("allow") !== null) appState.print_allowance = num("allow");
+      if (["center", "edge"].includes(p.get("align"))) appState.alignment = p.get("align");
+      if (num("angle") !== null) appState.angle = num("angle");
+      if (["none", "inside", "outside", "both"].includes(p.get("stop"))) appState.stopper_side = p.get("stop");
+      if (num("sl") !== null) appState.stopper_length = num("sl");
+      if (num("sh") !== null) appState.stopper_height = num("sh");
+      if (num("qty") !== null) appState.quantity = Math.max(1, Math.min(20, Math.floor(num("qty"))));
     }
 
-    function sectionProfile(spec) {
-      const sockR = spec.topOd / 2;
-      const tubeR = spec.tubeOd / 2;
-      const tubeRi = spec.tubeId / 2;
-      const exitR = spec.topId / 2;
-      const boreR = spec.topBoreD / 2;
-      const mouthR = spec.topMouthD / 2;
-
-      function topInner(zBase) {
-        if (spec.topStyle === "cleantec") {
-          return [
-            [-exitR, zBase],
-            [-boreR, zBase + 6],
-            [-boreR, zBase + 40],
-            [-mouthR, zBase + spec.topH],
-            [mouthR, zBase + spec.topH],
-            [boreR, zBase + 40],
-            [boreR, zBase + 6],
-            [exitR, zBase],
-          ];
-        }
-        // Dyson bore is a plain cylinder — locking is only on the outside.
-        return [
-          [-exitR, zBase],
-          [-exitR, zBase + spec.topH],
-          [exitR, zBase + spec.topH],
-          [exitR, zBase],
-        ];
-      }
-
-      function topOuter(zBase) {
-        if (spec.topStyle === "dyson") {
-          // Outer groove near the free mouth; shaft is constant OD below.
-          const grooveR = DYSON.grooveD / 2;
-          const zMouth = zBase + spec.topH;
-          const zGroove1 = zMouth - DYSON.rimH;
-          const zGroove0 = zGroove1 - DYSON.grooveH;
-          const zShaft = zGroove0 - DYSON.grooveTaperH;
-          return [
-            [-sockR, zBase],
-            [-sockR, zShaft],
-            [-grooveR, zGroove0],
-            [-grooveR, zGroove1],
-            [-sockR, zGroove1],
-            [-sockR, zMouth],
-            [sockR, zMouth],
-            [sockR, zGroove1],
-            [grooveR, zGroove1],
-            [grooveR, zGroove0],
-            [sockR, zShaft],
-            [sockR, zBase],
-          ];
-        }
-        return [
-          [-sockR, zBase],
-          [-sockR, zBase + spec.topH],
-          [sockR, zBase + spec.topH],
-          [sockR, zBase],
-        ];
-      }
-
-      // Radial extent of the outer tip from the wall. Optimize mode chamfers
-      // only the outer corners at 45° to the horizontal top/bottom edges.
-      function stopperExtent(s) {
-        if (!spec.stopperSide || spec.stopperSide === "none") return 0;
-        const H = spec.stopperHeight;
-        const L = spec.stopperLength;
-        const c = spec.stopperChamfer || 0;
-        if (c <= 0) return H;
-        if (s <= c) return H - c + s;
-        if (s >= L - c) return H - c + (L - s);
-        return H;
-      }
-
-      if (spec.angle === 0) {
-        const off = edgeOffsetOf(spec);
-        const z1 = spec.length;
-        const z2 = spec.length + spec.transition;
-        const topOut = topOuter(z2);
-        const leftTop = topOut.filter((_, i) => i < topOut.length / 2);
-        const rightTop = topOut.filter((_, i) => i >= topOut.length / 2);
-        const innerTop = topInner(z2);
-        const leftAir = innerTop.filter((_, i) => i < innerTop.length / 2);
-        const rightAir = innerTop.filter((_, i) => i >= innerTop.length / 2);
-
-        function wallAt(z, innerFace) {
-          const t = Math.max(0, Math.min(1, (z - z1) / spec.transition));
-          const ease = t * t * (3 - 2 * t);
-          const ox = off * (1 - ease);
-          if (innerFace) {
-            return { ox, r: tubeRi + (exitR - tubeRi) * t };
-          }
-          return { ox, r: tubeR + (sockR - tubeR) * t };
-        }
-        // Points along the cone from zA to zB, inclusive. sign -1 left, +1 right.
-        function coneSpan(zA, zB, innerFace, sign) {
-          const pts = [];
-          const steps = 8;
-          for (let i = 0; i <= steps; i++) {
-            const z = zA + (zB - zA) * i / steps;
-            const w = wallAt(z, innerFace);
-            pts.push([w.ox + sign * w.r, z]);
-          }
-          return pts;
-        }
-
-        const hasOutside = spec.stopperSide === "outside" || spec.stopperSide === "both";
-        const hasInside = spec.stopperSide === "inside" || spec.stopperSide === "both";
-        let leftOuterRun = [[-sockR, z2]];
-        let rightOuterRun = [[sockR, z2], [off + tubeR, z1]];
-        let leftInnerRun = null;
-        let rightInnerRun = null;
-
-        if (hasOutside || hasInside) {
-          const zMid = z2 - spec.transition / 2;
-          const z0 = zMid - spec.stopperLength / 2;
-          const zStop1 = z0 + spec.stopperLength;
-          const L = spec.stopperLength;
-          const H = spec.stopperHeight;
-          const c = spec.stopperChamfer || 0;
-          const w0 = wallAt(z0, false);
-          const w1 = wallAt(zStop1, false);
-          const wMid = wallAt(zMid, false);
-          const i0 = wallAt(z0, true);
-          const i1 = wallAt(zStop1, true);
-          const iMid = wallAt(zMid, true);
-          // Tip height H from the mid-span wall, matching OpenSCAD.
-          const rOutTip = wMid.r + H;
-          const rInTip = Math.max(0.02, iMid.r - H);
-          const leftOutTip = c >= L / 2
-            ? [[wMid.ox - rOutTip, zMid]]
-            : [
-                [w0.ox - (rOutTip - c), z0],
-                [w0.ox - rOutTip, z0 + c],
-                [w1.ox - rOutTip, zStop1 - c],
-                [w1.ox - (rOutTip - c), zStop1],
-              ];
-          const rightOutTip = c >= L / 2
-            ? [[wMid.ox + rOutTip, zMid]]
-            : [
-                [w0.ox + (rOutTip - c), z0],
-                [w0.ox + rOutTip, z0 + c],
-                [w1.ox + rOutTip, zStop1 - c],
-                [w1.ox + (rOutTip - c), zStop1],
-              ];
-          if (hasOutside) {
-            // Splice the ridge into the outer outline so wall and tip are
-            // one stroke — no overlay seam at the cone.
-            leftOuterRun = [
-              ...coneSpan(z1, z0, false, -1),
-              ...leftOutTip,
-              ...coneSpan(zStop1, z2, false, -1),
-            ];
-            rightOuterRun = [
-              ...coneSpan(z2, zStop1, false, 1),
-              ...rightOutTip.slice().reverse(),
-              ...coneSpan(z0, z1, false, 1),
-            ];
-          }
-          if (hasInside) {
-            const leftInTip = c >= L / 2
-              ? [[iMid.ox - rInTip, zMid]]
-              : [
-                  [i0.ox - (rInTip + c), z0],
-                  [i0.ox - rInTip, z0 + c],
-                  [i1.ox - rInTip, zStop1 - c],
-                  [i1.ox - (rInTip + c), zStop1],
-                ];
-            const rightInTip = c >= L / 2
-              ? [[iMid.ox + rInTip, zMid]]
-              : [
-                  [i0.ox + (rInTip + c), z0],
-                  [i0.ox + rInTip, z0 + c],
-                  [i1.ox + rInTip, zStop1 - c],
-                  [i1.ox + (rInTip + c), zStop1],
-                ];
-            leftInnerRun = [
-              ...coneSpan(z1, z0, true, -1),
-              ...leftInTip,
-              ...coneSpan(zStop1, z2, true, -1),
-            ];
-            rightInnerRun = [
-              ...coneSpan(z2, zStop1, true, 1),
-              ...rightInTip.slice().reverse(),
-              ...coneSpan(z0, z1, true, 1),
-            ];
-          }
-        }
-
-        const outer2 = hasOutside
-          ? [
-              [off - tubeR, 0],
-              [off - tubeR, z1],
-              ...leftOuterRun,
-              ...leftTop,
-              ...rightTop,
-              ...rightOuterRun,
-              [off + tubeR, 0],
-            ]
-          : [
-              [off - tubeR, 0],
-              [off - tubeR, z1],
-              [-sockR, z2],
-              ...leftTop,
-              ...rightTop,
-              [sockR, z2],
-              [off + tubeR, z1],
-              [off + tubeR, 0],
-            ];
-        const inner = hasInside
-          ? [
-              [off - tubeRi, 0],
-              [off - tubeRi, z1],
-              ...leftInnerRun,
-              ...leftAir,
-              ...rightAir,
-              ...rightInnerRun,
-              [off + tubeRi, 0],
-            ]
-          : [
-              [off - tubeRi, 0],
-              [off - tubeRi, z1],
-              ...leftAir,
-              ...rightAir,
-              [off + tubeRi, z1],
-              [off + tubeRi, 0],
-            ];
-        return { outer: outer2, inner, stopPolys: [] };
-      }
-
-      const g = bendGeometry(spec);
-      const steps = Math.max(12, Math.round(Math.abs(spec.angle)));
-      function shift(point) { return [point[0], point[1] + g.lift]; }
-      // Same tip outline as the straight section (Dyson groove, CLEANTEC bore).
-      // Bent winding runs mouth → base on the left, base → mouth on the right.
-      const tipOut = topOuter(0);
-      const tipIn = topInner(0);
-      const leftTip = tipOut.filter((_, i) => i < tipOut.length / 2).map(shift);
-      const rightTip = tipOut.filter((_, i) => i >= tipOut.length / 2).map(shift);
-      const leftTipAir = tipIn.filter((_, i) => i < tipIn.length / 2).map(shift);
-      const rightTipAir = tipIn.filter((_, i) => i >= tipIn.length / 2).map(shift);
-      if (g.blend > 0) {
-        const left = [];
-        const right = [];
-        const leftAir = [];
-        const rightAir = [];
-        for (let i = 0; i <= g.steps; i++) {
-          const p = g.centers[i];
-          const tangent = g.tangents[i];
-          const n = [-tangent[1], tangent[0]];
-          const eased = smooth(i / g.steps);
-          const outerR = sockR + (tubeR - sockR) * eased;
-          const innerR = exitR + (tubeRi - exitR) * eased;
-          left.push(shift([p[0] - n[0] * outerR, p[1] - n[1] * outerR]));
-          right.push(shift([p[0] + n[0] * outerR, p[1] + n[1] * outerR]));
-          leftAir.push(shift([p[0] - n[0] * innerR, p[1] - n[1] * innerR]));
-          rightAir.push(shift([p[0] + n[0] * innerR, p[1] + n[1] * innerR]));
-        }
-        const nEnd = [-g.dir[1], g.dir[0]];
-        const endLeft = shift([g.tubeEnd[0] - nEnd[0] * tubeR, g.tubeEnd[1] - nEnd[1] * tubeR]);
-        const endRight = shift([g.tubeEnd[0] + nEnd[0] * tubeR, g.tubeEnd[1] + nEnd[1] * tubeR]);
-        const endLeftAir = shift([
-          g.tubeEnd[0] - nEnd[0] * tubeRi, g.tubeEnd[1] - nEnd[1] * tubeRi,
-        ]);
-        const endRightAir = shift([
-          g.tubeEnd[0] + nEnd[0] * tubeRi, g.tubeEnd[1] + nEnd[1] * tubeRi,
-        ]);
-        return {
-          outer: [
-            ...leftTip.slice().reverse(),
-            ...left,
-            endLeft,
-            endRight,
-            ...right.slice().reverse(),
-            ...rightTip.slice().reverse(),
-          ],
-          inner: [
-            endLeftAir,
-            ...leftAir.slice().reverse(),
-            ...leftTipAir,
-            ...rightTipAir,
-            ...rightAir,
-            endRightAir,
-          ],
-          stopPolys: [],
-        };
-      }
-      // Points to the inside of the elbow. At the top this is +X for a positive angle.
-      function inward(t) {
-        const [tx, tz] = g.tangent(t);
-        return [-tz * g.side, tx * g.side];
-      }
-      const outside = [];
-      const inside = [];
-      const outAir = [];
-      const inAir = [];
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const p = g.pos(t);
-        const n = inward(t);
-        const outerR = sockR + (tubeR - sockR) * t;
-        const innerR = exitR + (tubeRi - exitR) * t;
-        outside.push(shift([p[0] - n[0] * outerR, p[1] - n[1] * outerR]));
-        inside.push(shift([p[0] + n[0] * outerR, p[1] + n[1] * outerR]));
-        outAir.push(shift([p[0] - n[0] * innerR, p[1] - n[1] * innerR]));
-        inAir.push(shift([p[0] + n[0] * innerR, p[1] + n[1] * innerR]));
-      }
-      const nEnd = inward(1);
-      const endOut = shift([
-        g.tubeEnd[0] - nEnd[0] * tubeR,
-        g.tubeEnd[1] - nEnd[1] * tubeR,
-      ]);
-      const endIn = shift([
-        g.tubeEnd[0] + nEnd[0] * tubeR,
-        g.tubeEnd[1] + nEnd[1] * tubeR,
-      ]);
-      const endOutAir = shift([
-        g.tubeEnd[0] - nEnd[0] * tubeRi,
-        g.tubeEnd[1] - nEnd[1] * tubeRi,
-      ]);
-      const endInAir = shift([
-        g.tubeEnd[0] + nEnd[0] * tubeRi,
-        g.tubeEnd[1] + nEnd[1] * tubeRi,
-      ]);
-      // A negative bend puts the elbow's inside on the left, so the rails swap.
-      const leftWall = g.side < 0 ? inside : outside;
-      const rightWall = g.side < 0 ? outside : inside;
-      const leftEnd = g.side < 0 ? endIn : endOut;
-      const rightEnd = g.side < 0 ? endOut : endIn;
-      const leftAir = g.side < 0 ? inAir : outAir;
-      const rightAir = g.side < 0 ? outAir : inAir;
-      const leftEndAir = g.side < 0 ? endInAir : endOutAir;
-      const rightEndAir = g.side < 0 ? endOutAir : endInAir;
-      const outer = [
-        ...leftTip.slice().reverse(),
-        ...leftWall,
-        leftEnd,
-        rightEnd,
-        ...rightWall.slice().reverse(),
-        ...rightTip.slice().reverse(),
-      ];
-      const inner = [
-        leftEndAir,
-        ...leftAir.slice().reverse(),
-        ...leftTipAir,
-        ...rightTipAir,
-        ...rightAir,
-        rightEndAir,
-      ];
-      return { outer, inner, stopPolys: [] };
-    }
-
-    function draw(spec) {
-      const svg = document.getElementById("diagram");
-      const { outer, inner, stopPolys } = sectionProfile(spec);
-      const allPoints = outer.concat(inner);
-      for (const poly of stopPolys || []) allPoints.push(...poly.outer);
-      const xs = allPoints.map((point) => point[0]);
-      const zs = allPoints.map((point) => point[1]);
-      const minX = Math.min(...xs);
-      const maxX = Math.max(...xs);
-      const minZ = Math.min(...zs);
-      const maxZ = Math.max(...zs);
-      const spanX = Math.max(maxX - minX, 1);
-      const spanZ = Math.max(maxZ - minZ, 1);
-      const margin = { left: 108, right: 200, top: 32, bottom: spec.angle !== 0 ? 40 : 24 };
-      const scale = Math.min(460 / spanZ, 460 / spanX);
-      const width = margin.left + margin.right + spanX * scale;
-      const height = margin.top + margin.bottom + spanZ * scale;
-      const xOf = (x) => margin.left + (x - minX) * scale;
-      const yOf = (z) => margin.top + (maxZ - z) * scale;
-      const chain = (points) => points.map(([x, z]) => xOf(x).toFixed(2) + "," + yOf(z).toFixed(2)).join(" ");
-
-      const title =
-        "Side view. The top mouth is at the top. " + summaryText(spec);
-      const dim = (x1, y1, x2, y2) =>
-        '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) +
-        '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#8a8175" stroke-width="1"/>';
-
-      const labelX = xOf(maxX) + 14;
-      const midY = yOf((minZ + maxZ) / 2);
-      const heightLabel = spec.angle !== 0 ? display(spec.height) + " mm tall" : display(spec.total) + " mm overall";
-      let widthDim = "";
-      if (spec.angle !== 0) {
-        const yb = yOf(minZ) + 22;
-        widthDim =
-          dim(xOf(minX), yb, xOf(maxX), yb) +
-          '<text x="' + ((xOf(minX) + xOf(maxX)) / 2).toFixed(1) + '" y="' + (yb + 14).toFixed(1) +
-          '" text-anchor="middle" fill="#5c564c" font-size="13">' +
-          display(spec.width) + " mm wide</text>";
-      }
-
-      const stopSvg = (stopPolys || []).map((poly) =>
-        '<polygon points="' + chain(poly.outer) +
-        '" fill="#d7e4d6" stroke="#0e5c32" stroke-width="1"/>'
-      ).join("");
-      svg.setAttribute("viewBox", "0 0 " + width.toFixed(1) + " " + height.toFixed(1));
-      svg.innerHTML =
-        '<title id="diagram-title">' + title + "</title>" +
-        '<polygon points="' + chain(outer) + '" fill="#d7e4d6" stroke="#0e5c32" stroke-width="1.5"/>' +
-        '<polygon points="' + chain(inner) + '" fill="#fffcf7" stroke="#0e5c32" stroke-width="1"/>' +
-        stopSvg +
-        dim(28, yOf(minZ), 28, yOf(maxZ)) +
-        '<text x="22" y="' + midY.toFixed(1) + '" text-anchor="middle" transform="rotate(-90 22 ' +
-          midY.toFixed(1) + ')" fill="#5c564c" font-size="13">' + heightLabel + "</text>" +
-        widthDim +
-        '<text x="' + labelX.toFixed(1) + '" y="' + (midY - 8).toFixed(1) +
-          '" fill="#1c1915" font-size="13">Bottom ' + display(spec.tubeId) + " / " +
-          display(spec.tubeOd) + " mm</text>" +
-        '<text x="' + labelX.toFixed(1) + '" y="' + (midY + 8).toFixed(1) +
-          '" fill="#5c564c" font-size="12">inside / outside</text>' +
-        '<text x="' + labelX.toFixed(1) + '" y="' + (midY + 28).toFixed(1) +
-          '" fill="#1c1915" font-size="13">' + topLabel(spec) + "</text>" +
-        '<text x="' + xOf(0).toFixed(1) + '" y="18" text-anchor="middle" fill="#5c564c" font-size="12">' +
-          (spec.topStyle === "cleantec" ? "mouth, twist-lock" :
-            spec.topStyle === "dyson" ? "Dyson tip" : "top tube") + "</text>";
-    }
-
-    let stlBusy = false;
-
-    function setButtons(invalid) {
-      document.getElementById("download").disabled = invalid;
-      document.getElementById("download-stl").disabled = invalid || stlBusy;
-    }
-
-    function stlEndpoint() {
-      if (location.protocol === "file:") return "http://127.0.0.1:8765/stl";
-      return new URL("/stl", location.origin).href;
-    }
-
-    async function downloadStl(spec) {
-      const status = document.getElementById("status");
-      stlBusy = true;
-      setButtons(false);
-      status.textContent = "Rendering the STL with OpenSCAD. A straight adapter usually finishes within a minute. A bend takes longer.";
+    function syncUrl() {
       try {
-        const response = await fetch(stlEndpoint(), {
-          method: "POST",
-          headers: { "Content-Type": "text/plain" },
-          body: withParams(spec),
-        });
-        if (!response.ok) {
-          const detail = (await response.text()).trim();
-          throw new Error(detail || "OpenSCAD could not render this adapter.");
-        }
-        const blob = await response.blob();
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = filename(spec) + ".stl";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(link.href);
-        status.textContent = "";
-      } catch (err) {
-        const detail = err && err.message ? err.message : "";
-        const refused = !detail || /failed to fetch|networkerror|load failed/i.test(detail);
-        status.textContent = refused
-          ? "STL export needs the local helper. Run python3 generate.py --serve and open the address it prints, then try again."
-          : detail;
-      } finally {
-        stlBusy = false;
-        refresh();
+        history.replaceState(null, "", location.pathname + buildQueryString());
+      } catch (_) {}
+    }
+
+    function renderGuide() {
+      const c = COPY[appState.lang];
+      const prefix = basePath();
+      document.getElementById("guide-list").innerHTML = c.guide.map((g) => `
+        <div class="guide-card">
+          <h3>${g.title}</h3>
+          <img src="${prefix}/static/guide/${g.slug}.png" alt="${g.title}" loading="lazy" onerror="this.hidden=true">
+          ${guideSvg(g.slug)}
+          <p>${g.text}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderPresets() {
+      const lang = appState.lang;
+      document.querySelectorAll(".cat-tabs button[data-cat]").forEach((b) => {
+        b.setAttribute("aria-selected", String(b.dataset.cat === appState.cat && appState.presetId !== null));
+      });
+      document.getElementById("btn-custom-start").setAttribute("aria-selected", String(appState.presetId === null));
+
+      const filtered = PRESETS.filter((p) => p.group === appState.cat);
+      document.getElementById("preset-grid").innerHTML = filtered.map((p) => `
+        <button type="button" class="preset-card" data-preset="${p.id}" aria-pressed="${appState.presetId === p.id}">
+          <span class="p-title">${p.label[lang]}</span>
+          <span class="p-meta">${p.meta[lang]}</span>
+        </button>
+      `).join("");
+    }
+
+    function renderQuickChoices() {
+      const preset = findPreset(appState.presetId);
+      const topWrap = document.getElementById("quick-top-choices");
+      if (preset && preset.quick_top_choices) {
+        topWrap.hidden = false;
+        topWrap.innerHTML = preset.quick_top_choices.map((v) =>
+          `<button type="button" data-quick-field="top_diameter" data-quick-val="${v}">${v} mm</button>`
+        ).join("");
+      } else {
+        topWrap.hidden = true;
       }
+      const botWrap = document.getElementById("quick-bottom-choices");
+      if (preset && preset.quick_bottom_choices) {
+        botWrap.hidden = false;
+        botWrap.innerHTML = preset.quick_bottom_choices.map((v) =>
+          `<button type="button" data-quick-field="diameter" data-quick-val="${v}">${v} mm</button>`
+        ).join("");
+      } else {
+        botWrap.hidden = true;
+      }
+    }
+
+    function renderCopy() {
+      const c = COPY[appState.lang];
+      document.documentElement.lang = appState.lang;
+      document.title = c.title + " — MeloenCreations";
+      const map = {
+        "t-title": c.title, "t-subtitle": c.subtitle, "t-preset-kicker": c.presetKicker,
+        "t-cat-workshop": c.catWorkshop, "t-cat-household": c.catHousehold, "t-cat-cordless": c.catCordless,
+        "btn-custom-start": c.customStart, "t-top-heading": c.topHeading, "t-bottom-heading": c.bottomHeading,
+        "t-options-heading": c.optionsHeading, "t-top-connector": c.topConnector,
+        "t-opt-cleantec": c.cleantec, "t-opt-dyson": c.dyson, "t-opt-tube": c.tube, "t-top-hint": c.topHint,
+        "t-top-diam": c.diameter, "t-top-len": c.length, "t-top-face": c.fitFace,
+        "t-top-inner": c.slidesOver, "t-top-outer": c.slidesIn,
+        "t-bottom-diam": c.diameter, "t-bottom-len": c.length, "t-bottom-face": c.fitFace,
+        "t-bottom-inner": c.slidesOver, "t-bottom-outer": c.slidesIn,
+        "t-wall": c.wall, "t-angle": c.angle, "t-align": c.align,
+        "t-align-center": c.centered, "t-align-edge": c.edge,
+        "t-stopper": c.stopper, "t-stop-none": c.stopNone, "t-stop-in": c.stopIn, "t-stop-out": c.stopOut, "t-stop-both": c.stopBoth,
+        "t-stop-len": c.stopLen, "t-stop-height": c.stopHeight,
+        "t-optimize": c.optimize, "t-allow": c.allow, "t-allow-hint": c.allowHint,
+        "t-plate-heading": c.plateHeading, "tab-section": c.tabSection, "tab-guide": c.tabGuide,
+        "badge-customized": c.customized, "t-price-meta": c.priceMeta,
+        "t-checkout-title": c.checkoutTitle, "t-c-name": c.cName, "t-c-email": c.cEmail,
+        "t-c-street": c.cStreet, "t-c-house": c.cHouse, "t-c-postcode": c.cPostcode, "t-c-city": c.cCity,
+        "t-maatwerk": c.maatwerk, "download-stl": c.freeStl,
+        "t-trademark": c.trademark, "t-safety": c.safety, "t-reprint": c.reprint,
+      };
+      for (const [id, text] of Object.entries(map)) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      }
+      document.getElementById("lang-nl").setAttribute("aria-pressed", String(appState.lang === "nl"));
+      document.getElementById("lang-en").setAttribute("aria-pressed", String(appState.lang === "en"));
+      renderGuide();
+    }
+
+    function syncInputs() {
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        const s = Number.isFinite(v) ? String(v) : "";
+        if (document.activeElement !== el) el.value = s;
+      };
+      setVal("top_diameter", appState.top_diameter);
+      setVal("top_length", appState.top_length);
+      setVal("diameter", appState.diameter);
+      setVal("length", appState.length);
+      setVal("thickness", appState.thickness);
+      setVal("angle", appState.angle);
+      document.getElementById("angle-range").value = String(appState.angle);
+      setVal("stopper_length", appState.stopper_length);
+      setVal("stopper_height", appState.stopper_height);
+      setVal("print_allowance", appState.print_allowance);
+      document.getElementById("optimize").checked = appState.optimize;
+      setVal("quantity", appState.quantity);
+
+      document.querySelectorAll("button[data-radio]").forEach((b) => {
+        b.setAttribute("aria-pressed", String(appState[b.dataset.radio] === b.dataset.val));
+      });
+      document.getElementById("top-tube-fields").hidden = appState.top_style !== "tube";
+      document.getElementById("stopper-fields").hidden = appState.stopper_side === "none";
+      document.getElementById("optimize-fields").hidden = !appState.optimize;
+
+      document.getElementById("tab-section").setAttribute("aria-pressed", String(appState.plateTab === "section"));
+      document.getElementById("tab-guide").setAttribute("aria-pressed", String(appState.plateTab === "guide"));
+      document.getElementById("view-section").hidden = appState.plateTab !== "section";
+      document.getElementById("view-guide").hidden = appState.plateTab !== "guide";
+      document.getElementById("checkout-box").hidden = !appState.checkoutOpen;
     }
 
     function refresh() {
-      syncTopFields();
-      const input = readForm();
-      const result = describe(input);
-      const error = document.getElementById("error");
-      const summary = document.getElementById("summary");
-      if (result.error) {
-        error.textContent = result.error;
-        setButtons(true);
-        summary.textContent = "";
-        return;
+      syncInputs();
+      renderPresets();
+      renderQuickChoices();
+      const c = COPY[appState.lang];
+      const spec = describe();
+      const preset = findPreset(appState.presetId);
+
+      const noteEl = document.getElementById("preset-note");
+      if (preset) {
+        noteEl.hidden = false;
+        noteEl.textContent = preset.note[appState.lang];
+      } else {
+        noteEl.hidden = true;
       }
-      error.textContent = "";
-      setButtons(false);
-      summary.textContent = summaryText(result);
-      result.diameter = input.diameter;
-      result.topDiameter = input.topDiameter;
-      result.topLength = input.topLength;
-      result.stopperLength = input.stopperLength;
-      result.stopperHeight = input.stopperHeight;
-      draw(result);
+      document.getElementById("badge-customized").hidden = !isCustomized();
+
+      const errEl = document.getElementById("error");
+      if (spec.error) {
+        errEl.hidden = false;
+        errEl.textContent = spec.error;
+      } else {
+        errEl.hidden = true;
+      }
+
+      const warnEl = document.getElementById("wall-warning");
+      if (!spec.error && spec.warnWall) {
+        warnEl.hidden = false;
+        warnEl.textContent = c.wallWarn;
+      } else {
+        warnEl.hidden = true;
+      }
+
+      const p = spec.pricing;
+      document.getElementById("price-display").textContent = "€" + fmtEur(p.subtotal);
+      document.getElementById("shipping-line").textContent = p.remFree === 0
+        ? c.shippingFree
+        : c.shippingPaid(fmtEur(p.remFree));
+      const orderBtn = document.getElementById("btn-open-checkout");
+      orderBtn.textContent = c.openCheckout(fmtEur(p.totalCents));
+      orderBtn.disabled = Boolean(spec.error);
+      const submitBtn = document.getElementById("btn-submit-order");
+      submitBtn.textContent = appState.orderBusy ? c.submittingOrder : c.submitOrder(fmtEur(p.totalCents));
+      submitBtn.disabled = Boolean(spec.error) || appState.orderBusy;
+
+      document.getElementById("download").disabled = Boolean(spec.error);
+      document.getElementById("download-stl").disabled = Boolean(spec.error) || appState.stlBusy;
+
+      const summaryEl = document.getElementById("summary");
+      if (!spec.error) {
+        summaryEl.textContent = appState.lang === "nl"
+          ? `Onderkant ${display(spec.tubeId)} / ${display(spec.tubeOd)} mm (binnen/buiten), lengte ${display(spec.length)} mm, wand ${display(spec.thickness)} mm, hoek ${fmt(spec.angle)}°.`
+          : `Bottom ${display(spec.tubeId)} / ${display(spec.tubeOd)} mm (inside/outside), length ${display(spec.length)} mm, wall ${display(spec.thickness)} mm, angle ${fmt(spec.angle)}°.`;
+      } else {
+        summaryEl.textContent = "";
+      }
+
+      drawDiagram(spec, document.getElementById("diagram"), false);
+      drawDiagram(spec, document.getElementById("mobile-diagram"), true);
+      document.getElementById("mp-title").textContent = preset ? preset.label[appState.lang] : c.customStart;
+      document.getElementById("mp-dims").textContent = Number.isFinite(appState.diameter)
+        ? `Ø ${display(appState.diameter)} mm · ${appState.angle}°`
+        : "—";
+      document.getElementById("mp-price").textContent = "€" + fmtEur(p.totalCents);
+      syncUrl();
     }
 
-    function init() {
-      document.getElementById("diameter").value = paramLine("diameter");
-      document.getElementById("length").value = paramLine("wall_length");
-      document.getElementById("thickness").value = paramLine("wall_thickness");
-      document.getElementById("angle").value = paramLine("angle");
-      document.getElementById("angle-range").value = paramLine("angle");
-      document.getElementById("top_diameter").value = paramLine("top_diameter");
-      document.getElementById("top_length").value = paramLine("top_wall_length");
-      document.getElementById("stopper_length").value = paramLine("stopper_length");
-      document.getElementById("stopper_height").value = paramLine("stopper_height");
-      document.getElementById("print_allowance").value = paramLine("print_allowance");
-      const measurement = paramLine("measurement");
-      document.querySelector('input[name="measurement"][value="' + measurement + '"]').checked = true;
-      const topMeasurement = paramLine("top_measurement");
-      document.querySelector('input[name="top_measurement"][value="' + topMeasurement + '"]').checked = true;
-      const topStyle = paramLine("top_style");
-      document.querySelector('input[name="top_style"][value="' + topStyle + '"]').checked = true;
-      const alignment = paramLine("alignment");
-      document.querySelector('input[name="alignment"][value="' + alignment + '"]').checked = true;
-      const stopperSide = paramLine("stopper_side");
-      document.querySelector('input[name="stopper_side"][value="' + stopperSide + '"]').checked = true;
-      document.getElementById("optimize").checked = paramLine("optimize_print") === "true";
-      document.getElementById("adapter-form").addEventListener("input", (event) => {
-        if (event.target.id === "angle" && event.target.value !== "") {
-          document.getElementById("angle-range").value = event.target.value;
-        } else if (event.target.id === "angle-range") {
-          document.getElementById("angle").value = event.target.value;
+    function configPayload() {
+      return {
+        lang: appState.lang,
+        preset_id: appState.presetId,
+        top_style: appState.top_style,
+        top_diameter: appState.top_diameter,
+        top_measurement: appState.top_measurement,
+        top_length: appState.top_length,
+        bottom_diameter: appState.diameter,
+        bottom_measurement: appState.measurement,
+        bottom_length: appState.length,
+        wall_thickness: appState.thickness,
+        optimize: appState.optimize,
+        print_allowance: appState.print_allowance,
+        alignment: appState.alignment,
+        angle: appState.angle,
+        stopper_side: appState.stopper_side,
+        stopper_length: appState.stopper_length,
+        stopper_height: appState.stopper_height,
+      };
+    }
+
+    async function downloadStl() {
+      const spec = describe();
+      if (spec.error) return;
+      const c = COPY[appState.lang];
+      const status = document.getElementById("status");
+      appState.stlBusy = true;
+      status.textContent = c.stlWorking;
+      refresh();
+      try {
+        const endpoint = location.protocol === "file:"
+          ? "http://127.0.0.1:8765/stl"
+          : `${basePath()}/api/stl`;
+        const isJsonApi = endpoint.endsWith("/api/stl");
+        const resp = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": isJsonApi ? "application/json" : "text/plain" },
+          body: isJsonApi ? JSON.stringify(configPayload()) : withParams(spec),
+        });
+        if (!resp.ok) {
+          const detail = (await resp.text()).trim();
+          throw new Error(detail || c.stlNeedsServer);
+        }
+        const blob = await resp.blob();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `adapter-${appState.top_style}-${fmt(appState.diameter)}mm.stl`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(a.href);
+        status.textContent = "";
+      } catch (err) {
+        status.textContent = err && err.message ? err.message : c.stlNeedsServer;
+      } finally {
+        appState.stlBusy = false;
+        refresh();
+      }
+    }
+
+    async function submitOrder() {
+      const spec = describe();
+      if (spec.error) return;
+      const errBox = document.getElementById("checkout-error");
+      errBox.hidden = true;
+      appState.orderBusy = true;
+      refresh();
+      try {
+        const resp = await fetch(`${basePath()}/api/orders`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            configuration: configPayload(),
+            quantity: appState.quantity,
+            customer_name: document.getElementById("c-name").value.trim(),
+            customer_email: document.getElementById("c-email").value.trim(),
+            street: document.getElementById("c-street").value.trim(),
+            house_number: document.getElementById("c-house").value.trim(),
+            postal_code: document.getElementById("c-postcode").value.trim(),
+            city: document.getElementById("c-city").value.trim(),
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(Array.isArray(data.detail) ? data.detail.join(" ") : (data.detail || "Checkout failed."));
+        }
+        if (data.checkout_url) {
+          location.href = data.checkout_url;
+        }
+      } catch (err) {
+        errBox.hidden = false;
+        errBox.textContent = err && err.message ? err.message : "Checkout failed.";
+      } finally {
+        appState.orderBusy = false;
+        refresh();
+      }
+    }
+
+    // Event wiring
+    document.getElementById("lang-nl").addEventListener("click", () => { appState.lang = "nl"; renderCopy(); refresh(); });
+    document.getElementById("lang-en").addEventListener("click", () => { appState.lang = "en"; renderCopy(); refresh(); });
+    document.getElementById("tab-section").addEventListener("click", () => { appState.plateTab = "section"; refresh(); });
+    document.getElementById("tab-guide").addEventListener("click", () => { appState.plateTab = "guide"; refresh(); });
+    document.getElementById("btn-custom-start").addEventListener("click", () => { applyPreset(null); refresh(); });
+    document.getElementById("btn-open-checkout").addEventListener("click", () => {
+      appState.checkoutOpen = !appState.checkoutOpen;
+      refresh();
+      if (appState.checkoutOpen) document.getElementById("c-name").focus();
+    });
+    document.getElementById("btn-submit-order").addEventListener("click", submitOrder);
+    document.getElementById("download-stl").addEventListener("click", downloadStl);
+    document.getElementById("download").addEventListener("click", () => {
+      const spec = describe();
+      if (spec.error) return;
+      const blob = new Blob([withParams(spec)], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `adapter-${appState.top_style}-${fmt(appState.diameter)}mm.scad`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById("qty-minus").addEventListener("click", () => {
+      appState.quantity = Math.max(1, appState.quantity - 1);
+      refresh();
+    });
+    document.getElementById("qty-plus").addEventListener("click", () => {
+      appState.quantity = Math.min(20, appState.quantity + 1);
+      refresh();
+    });
+    document.getElementById("quantity").addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      if (Number.isFinite(v) && v >= 1) { appState.quantity = Math.min(20, Math.floor(v)); refresh(); }
+    });
+
+    document.addEventListener("click", (e) => {
+      const catBtn = e.target.closest("button[data-cat]");
+      if (catBtn) { appState.cat = catBtn.dataset.cat; refresh(); return; }
+      const presetBtn = e.target.closest("button[data-preset]");
+      if (presetBtn) { applyPreset(presetBtn.dataset.preset); refresh(); return; }
+      const radioBtn = e.target.closest("button[data-radio]");
+      if (radioBtn) {
+        appState[radioBtn.dataset.radio] = radioBtn.dataset.val;
+        if (radioBtn.dataset.radio === "top_style" && radioBtn.dataset.val === "tube" && !Number.isFinite(appState.top_diameter)) {
+          appState.top_diameter = 35.0;
         }
         refresh();
-      });
-      document.getElementById("adapter-form").addEventListener("submit", (event) => {
-        event.preventDefault();
-        const input = readForm();
-        const result = describe(input);
-        if (result.error) {
-          refresh();
-          return;
-        }
-        result.diameter = input.diameter;
-        result.topDiameter = input.topDiameter;
-        result.topLength = input.topLength;
-        result.stopperLength = input.stopperLength;
-        result.stopperHeight = input.stopperHeight;
-        download(result);
-      });
-      document.getElementById("download-stl").addEventListener("click", () => {
-        const input = readForm();
-        const result = describe(input);
-        if (result.error) {
-          refresh();
-          return;
-        }
-        result.diameter = input.diameter;
-        result.topDiameter = input.topDiameter;
-        result.topLength = input.topLength;
-        result.stopperLength = input.stopperLength;
-        result.stopperHeight = input.stopperHeight;
-        downloadStl(result);
-      });
-      refresh();
-    }
+        return;
+      }
+      const qBtn = e.target.closest("button[data-quick-field]");
+      if (qBtn) {
+        appState[qBtn.dataset.quickField] = Number(qBtn.dataset.quickVal);
+        refresh();
+        return;
+      }
+      const nBtn = e.target.closest("button[data-nudge]");
+      if (nBtn) {
+        const field = nBtn.dataset.nudge;
+        const delta = Number(nBtn.dataset.delta);
+        const cur = Number.isFinite(appState[field]) ? appState[field] : (field === "thickness" ? 2.5 : 32.0);
+        const bounds = {
+          top_diameter: [10, 120], diameter: [10, 120],
+          top_length: [15, 60], length: [15, 60],
+          thickness: [2.0, 4.0], angle: [-90, 90],
+          print_allowance: [0.0, 0.6], stopper_length: [1, 40], stopper_height: [0.5, 20],
+        }[field] || [-999, 999];
+        const next = Math.round((cur + delta) * 100) / 100;
+        appState[field] = Math.max(bounds[0], Math.min(bounds[1], next));
+        refresh();
+      }
+    });
 
-    init();
+    const numFieldIds = ["top_diameter", "top_length", "diameter", "length", "thickness", "angle", "stopper_length", "stopper_height", "print_allowance"];
+    numFieldIds.forEach((id) => {
+      document.getElementById(id).addEventListener("input", (e) => {
+        const raw = e.target.value.trim();
+        appState[id] = raw === "" ? null : Number(raw);
+        refresh();
+      });
+    });
+    document.getElementById("angle-range").addEventListener("input", (e) => {
+      appState.angle = Number(e.target.value);
+      refresh();
+    });
+    document.getElementById("optimize").addEventListener("change", (e) => {
+      appState.optimize = e.target.checked;
+      refresh();
+    });
+
+    loadFromUrl();
+    renderCopy();
+    refresh();
   </script>
 </body>
 </html>

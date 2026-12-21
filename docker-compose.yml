@@ -1,0 +1,17 @@
+services:
+  vacuum-shop:
+    build: .
+    container_name: meloencreations-vacuum-shop
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - BASE_PATH=${BASE_PATH:-/vacuum}
+      - DATA_DIR=/data
+      - QT_QPA_PLATFORM=offscreen
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/data
+    mem_limit: 2g
+    cpus: 2.0

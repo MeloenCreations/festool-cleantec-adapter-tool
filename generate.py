@@ -7,10 +7,13 @@ import argparse
 import math
 import os
 import re
+import signal
+import struct
 import subprocess
 import sys
 import tempfile
 import threading
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -19,10 +22,14 @@ SCAD_PATH = ROOT / "scad" / "cleantec_adapter.scad"
 PAGE_TEMPLATE = ROOT / "web" / "page.template.html"
 INDEX_PATH = ROOT / "index.html"
 PLACEHOLDER = "___SCAD_SOURCE___"
+PRESETS_PLACEHOLDER = "___PRESETS_JSON___"
+PRESETS_PATH = ROOT / "presets.json"
 SERVE_HOST = "127.0.0.1"
 SERVE_PORT = 8765
 RENDER_LOCK = threading.Lock()
 PRINT_ALLOWANCE = 0.2
+LEAD_IN_CHAMFER = 0.8
+RENDER_TIMEOUT_SECONDS = 60
 TOP_STYLES = ("cleantec", "dyson", "tube")
 STOPPER_SIDES = ("none", "inside", "outside", "both")
 CLEANTEC_OD = 44.5
@@ -48,6 +55,7 @@ PARAM_PATTERNS = {
     "stopper_side": re.compile(r'^stopper_side = "[^"]+";', re.M),
     "stopper_length": re.compile(r"^stopper_length = [^;]+;", re.M),
     "stopper_height": re.compile(r"^stopper_height = [^;]+;", re.M),
+    "lead_in_chamfer": re.compile(r"^lead_in_chamfer = [^;]+;", re.M),
 }
 
 
@@ -126,6 +134,7 @@ def validate(
     stopper_length: float = 4,
     stopper_height: float = 3,
     print_allowance: float = PRINT_ALLOWANCE,
+    lead_in_chamfer: float = LEAD_IN_CHAMFER,
 ) -> tuple[float, float, float, float, float]:
     if top_style not in TOP_STYLES:
         raise ValueError('top_style must be "cleantec", "dyson", or "tube".')
@@ -150,6 +159,8 @@ def validate(
         raise ValueError("Angle must be from -90 to 90 degrees.")
     if not math.isfinite(print_allowance) or print_allowance < 0:
         raise ValueError("Print allowance must be zero or a positive number.")
+    if not math.isfinite(lead_in_chamfer) or lead_in_chamfer < 0:
+        raise ValueError("Lead-in chamfer must be zero or a positive number.")
     if stopper_side != "none":
         for name, value in (("stopper length", stopper_length), ("stopper height", stopper_height)):
             if not math.isfinite(value) or value <= 0:
@@ -195,6 +206,7 @@ def substitute(
     stopper_length: float = 4,
     stopper_height: float = 3,
     print_allowance: float = PRINT_ALLOWANCE,
+    lead_in_chamfer: float = LEAD_IN_CHAMFER,
 ) -> str:
     validate(
         diameter,
@@ -212,6 +224,7 @@ def substitute(
         stopper_length,
         stopper_height,
         print_allowance,
+        lead_in_chamfer,
     )
     replacements = {
         "top_style": f'top_style = "{top_style}";',
@@ -229,6 +242,7 @@ def substitute(
         "stopper_side": f'stopper_side = "{stopper_side}";',
         "stopper_length": f"stopper_length = {fmt(stopper_length)};",
         "stopper_height": f"stopper_height = {fmt(stopper_height)};",
+        "lead_in_chamfer": f"lead_in_chamfer = {fmt(lead_in_chamfer)};",
     }
     updated = source
     for key, pattern in PARAM_PATTERNS.items():
@@ -258,9 +272,57 @@ def load_template() -> str:
     return SCAD_PATH.read_text(encoding="utf-8")
 
 
-def render_stl(scad_text: str, dest: Path) -> None:
-    """Render an OpenSCAD model to a binary STL."""
-    with RENDER_LOCK:
+@lru_cache(maxsize=1)
+def openscad_supports_manifold(binary: str = "openscad") -> bool:
+    """Return True if the installed OpenSCAD binary advertises --backend."""
+    try:
+        res = subprocess.run(
+            [binary, "--help"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return "--backend" in ((res.stdout or "") + (res.stderr or ""))
+
+
+def verify_manifold_output(output: str) -> None:
+    """Ensure OpenSCAD reported a valid manifold mesh under Manifold or CGAL."""
+    if "Status: NoError" in output:
+        return
+    if "Simple:        yes" in output or re.search(r"Simple:\s+yes", output):
+        return
+    if "Status:" in output and "Status: NoError" not in output:
+        raise RuntimeError(f"OpenSCAD Manifold reported an error:\n{output.strip()}")
+    if re.search(r"Simple:\s+no", output):
+        raise RuntimeError(f"OpenSCAD CGAL mesh is not manifold:\n{output.strip()}")
+
+
+def verify_binary_stl(data: bytes) -> int:
+    """Validate binary STL header length and triangle count; return facet count."""
+    if len(data) < 84:
+        raise RuntimeError("Rendered STL is truncated (fewer than 84 bytes).")
+    count = struct.unpack_from("<I", data, 80)[0]
+    expected = 84 + count * 50
+    if count == 0 or len(data) != expected:
+        raise RuntimeError(
+            f"Rendered binary STL size mismatch: got {len(data)} bytes for {count} triangles."
+        )
+    return count
+
+
+def render_stl(
+    scad_text: str,
+    dest: Path,
+    *,
+    timeout: int = RENDER_TIMEOUT_SECONDS,
+    binary: str = "openscad",
+    use_lock: bool = True,
+) -> str:
+    """Render an OpenSCAD model to a verified binary STL and return OpenSCAD log output."""
+    def _run() -> str:
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             scad_path = folder / "adapter.scad"
@@ -268,18 +330,41 @@ def render_stl(scad_text: str, dest: Path) -> None:
             scad_path.write_text(scad_text, encoding="utf-8")
             env = os.environ.copy()
             env["QT_QPA_PLATFORM"] = "offscreen"
-            result = subprocess.run(
-                ["openscad", "--export-format=binstl", "-o", str(stl_path), str(scad_path)],
-                check=False,
-                capture_output=True,
+            cmd = [binary, "--export-format=binstl"]
+            if openscad_supports_manifold(binary):
+                cmd.append("--backend=manifold")
+            cmd.extend(["-o", str(stl_path), str(scad_path)])
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
                 text=True,
                 env=env,
+                start_new_session=True,
             )
-            output = (result.stderr or "") + (result.stdout or "")
-            if result.returncode != 0 or not stl_path.exists():
+            try:
+                stdout, stderr = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired as exc:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except OSError:
+                    proc.kill()
+                proc.communicate()
+                raise RuntimeError(f"OpenSCAD timed out after {timeout}s.") from exc
+            output = (stderr or "") + (stdout or "")
+            if proc.returncode != 0 or not stl_path.exists():
                 detail = output.strip() or "OpenSCAD failed."
                 raise RuntimeError(detail)
-            dest.write_bytes(stl_path.read_bytes())
+            verify_manifold_output(output)
+            raw = stl_path.read_bytes()
+            verify_binary_stl(raw)
+            dest.write_bytes(raw)
+            return output
+
+    if use_lock:
+        with RENDER_LOCK:
+            return _run()
+    return _run()
 
 
 def make_server(port: int = SERVE_PORT) -> ThreadingHTTPServer:
@@ -358,14 +443,20 @@ def serve(port: int = SERVE_PORT) -> None:
         server.server_close()
 
 
-def build_page(template: str | None = None) -> str:
+def build_page(template: str | None = None, presets_json: str | None = None) -> str:
     source = template if template is not None else load_template()
     if "</" in source:
         raise RuntimeError("The OpenSCAD source contains '</', which cannot be embedded in the page.")
     page = PAGE_TEMPLATE.read_text(encoding="utf-8")
     if PLACEHOLDER not in page:
         raise RuntimeError(f"{PAGE_TEMPLATE.name} is missing {PLACEHOLDER}.")
-    return page.replace(PLACEHOLDER, source.rstrip() + "\n")
+    page = page.replace(PLACEHOLDER, source.rstrip() + "\n")
+    if PRESETS_PLACEHOLDER in page:
+        raw_presets = presets_json if presets_json is not None else PRESETS_PATH.read_text(encoding="utf-8")
+        if "</" in raw_presets:
+            raise RuntimeError("presets.json contains '</', which cannot be embedded in the page.")
+        page = page.replace(PRESETS_PLACEHOLDER, raw_presets.strip())
+    return page
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -445,6 +536,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="Stopper height out from the wall in mm (default 3).",
     )
     parser.add_argument(
+        "--lead-in-chamfer",
+        type=float,
+        default=LEAD_IN_CHAMFER,
+        help=f"45-degree lead-in chamfer on sized-tube mating faces in mm (default {LEAD_IN_CHAMFER}).",
+    )
+    parser.add_argument(
         "-o",
         "--output",
         type=Path,
@@ -488,6 +585,7 @@ def main(argv: list[str] | None = None) -> int:
             args.stopper_length,
             args.stopper_height,
             args.print_allowance,
+            args.lead_in_chamfer,
         )
         if str(args.output) == "-":
             sys.stdout.write(text)

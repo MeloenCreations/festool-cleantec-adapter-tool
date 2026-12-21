@@ -1,0 +1,632 @@
+"""Authoritative domain engine: presets, validation, VAT-inclusive pricing, and URL state.
+
+Mirrors the validated Phase 1 Logic Prototype (#13) and GLOSSARY.md terminology.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, urlencode
+
+import generate
+
+ROOT = Path(__file__).resolve().parents[1]
+PRESETS_PATH = ROOT / "presets.json"
+
+# Phase 1 pricing constants in integer EUR cents (incl. 21% BTW)
+PRICE_STRAIGHT_CENTS = 1695
+PRICE_COMPLEX_CENTS = 2195  # bend (angle != 0), flush edge, or stopper
+PRICE_EXTRA_IDENTICAL_CENTS = 1195
+SHIPPING_NL_CENTS = 695
+FREE_SHIPPING_THRESHOLD_CENTS = 4500
+REPRINT_CUSTOMER_ERROR_CENTS = 995
+VAT_RATE_PERCENT = 21
+
+# Shop UI validation bounds (from Developer Brief Section 5)
+DIAMETER_MIN = 10.0
+DIAMETER_MAX = 120.0
+LENGTH_MIN = 15.0
+LENGTH_MAX = 60.0
+WALL_MIN = 2.0
+WALL_MAX = 4.0
+WALL_WARN_BELOW = 2.4
+ALLOWANCE_MIN = 0.0
+ALLOWANCE_MAX = 0.6
+ANGLE_MIN = -90.0
+ANGLE_MAX = 90.0
+STOPPER_LENGTH_MIN = 1.0
+STOPPER_LENGTH_MAX = 40.0
+STOPPER_HEIGHT_MIN = 0.5
+STOPPER_HEIGHT_MAX = 20.0
+QUANTITY_MIN = 1
+QUANTITY_MAX = 20
+
+NL_POSTCODE_RE = re.compile(r"^\d{4}\s?[A-Za-z]{2}$")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+PRESET_ALIASES = {
+    "henry-32": "henry-numatic-32",
+}
+
+LEGAL_COPY = {
+    "nl": {
+        "trademark": (
+            "Compatibel onderdeel. Geen officieel Festool-, Dyson-, Miele-, Numatic-, "
+            "Kärcher-, Bosch-, Makita-, Philips- of Shark-product."
+        ),
+        "safety": (
+            "Alleen voor stofafzuiging en stofzuigen. Niet voor perslucht, gas, "
+            "drinkwater of hete uitlaatgassen."
+        ),
+        "reprint": (
+            "Pasgarantie: wijkt de geleverde adapter af van uw ingevoerde maat (gemeten bij ontvangst), "
+            "dan printen wij gratis opnieuw (€0). Verkeerd opgemeten? Herdruk voor €9,95 + verzendkosten "
+            "na bevestiging van de nieuwe maat."
+        ),
+        "maatwerk": (
+            "Maatwerk: deze adapter wordt speciaal op uw ingevoerde maten in PETG geprint. "
+            "Daarom geldt het wettelijke 14-dagen herroepingsrecht niet; in plaats daarvan geldt "
+            "onze duidelijke pasgarantie hierboven."
+        ),
+        "lead_time": "Verzending binnen 2 werkdagen (PETG, geprint op Bambu H2D).",
+    },
+    "en": {
+        "trademark": (
+            "Compatible part. Not an official Festool, Dyson, Miele, Numatic, Kärcher, "
+            "Bosch, Makita, Philips, or Shark product."
+        ),
+        "safety": (
+            "Suction and dust extraction only. Not compressed air, gas, drinking water, "
+            "or hot exhaust."
+        ),
+        "reprint": (
+            "Fit guarantee: if the delivered part does not match your entered size (measured on receipt), "
+            "we reprint free (€0). Wrong customer measurement? Reprint for €9.95 + shipping "
+            "once you confirm the new measurement."
+        ),
+        "maatwerk": (
+            "Custom-made part: this adapter is 3D-printed in PETG to your exact measurements. "
+            "The statutory 14-day return right does not apply to custom-sized items; our fit-reprint "
+            "guarantee above applies instead."
+        ),
+        "lead_time": "Dispatched in 2 working days (PETG, printed on Bambu H2D).",
+    },
+}
+
+
+def load_presets_data(path: Path = PRESETS_PATH) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def list_presets(path: Path = PRESETS_PATH) -> list[dict[str, Any]]:
+    return load_presets_data(path)["presets"]
+
+
+def get_preset(preset_id: str | None, path: Path = PRESETS_PATH) -> dict[str, Any] | None:
+    if not preset_id:
+        return None
+    canonical = PRESET_ALIASES.get(preset_id, preset_id)
+    for preset in list_presets(path):
+        if preset["id"] == canonical:
+            return preset
+    return None
+
+
+@dataclass(frozen=True)
+class Configuration:
+    top_style: str = "tube"  # "cleantec" | "dyson" | "tube"
+    top_diameter: float | None = 35.0
+    top_measurement: str = "inner"  # "inner" (slides over) | "outer" (slides in)
+    top_length: float = 30.0
+    bottom_diameter: float | None = 32.0
+    bottom_measurement: str = "outer"
+    bottom_length: float = 30.0
+    wall_thickness: float = 2.5
+    optimize: bool = True
+    print_allowance: float = 0.2
+    alignment: str = "center"  # "center" | "edge"
+    angle: float = 0.0
+    stopper_side: str = "none"  # "none" | "inside" | "outside" | "both"
+    stopper_length: float = 4.0
+    stopper_height: float = 2.0
+    lead_in_chamfer: float = generate.LEAD_IN_CHAMFER
+    preset_id: str | None = "tube-32-to-35"
+    lang: str = "nl"  # "nl" | "en"
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class PriceBreakdown:
+    tier: str  # "straight" | "complex"
+    quantity: int
+    first_unit_cents: int
+    extra_units: int
+    extra_unit_cents: int
+    extra_total_cents: int
+    subtotal_cents: int
+    shipping_cents: int
+    free_shipping: bool
+    remaining_for_free_shipping_cents: int
+    total_cents: int
+    vat_cents: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class EvaluationResult:
+    valid: bool
+    errors: list[str]
+    warnings: list[str]
+    customized: bool
+    preset_id: str | None
+    tube_id_mm: float | None
+    tube_od_mm: float | None
+    top_id_mm: float | None
+    top_od_mm: float | None
+    chamfer_mm: float
+    pricing: PriceBreakdown
+    url_query: str
+
+    def to_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        data["pricing"] = self.pricing.to_dict()
+        return data
+
+
+def _t(lang: str, nl: str, en: str) -> str:
+    return en if lang == "en" else nl
+
+
+def _opt_float(value: Any) -> float | None:
+    if value is None or value == "":
+        return None
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return None
+    return num if math.isfinite(num) else None
+
+
+def _num_or(value: Any, default: float) -> float:
+    parsed = _opt_float(value)
+    return default if parsed is None else parsed
+
+
+def config_from_preset(preset_id: str, lang: str = "nl", path: Path = PRESETS_PATH) -> Configuration:
+    preset = get_preset(preset_id, path)
+    if preset is None:
+        raise ValueError(f"Unknown preset: {preset_id}")
+    d = preset["defaults"]
+    return Configuration(
+        top_style=d["top_style"],
+        top_diameter=d.get("top_diameter", 35.0 if d["top_style"] == "tube" else None),
+        top_measurement=d.get("top_measurement", "inner"),
+        top_length=float(d.get("top_length", 30.0)),
+        bottom_diameter=d.get("bottom_diameter"),
+        bottom_measurement=d.get("bottom_measurement", "inner"),
+        bottom_length=float(d.get("bottom_length", 30.0)),
+        wall_thickness=float(d.get("wall_thickness", 3.0)),
+        optimize=bool(d.get("optimize", True)),
+        print_allowance=float(d.get("print_allowance", 0.2)),
+        alignment=d.get("alignment", "center"),
+        angle=float(d.get("angle", 0.0)),
+        stopper_side=d.get("stopper_side", "none"),
+        stopper_length=float(d.get("stopper_length", 4.0)),
+        stopper_height=float(d.get("stopper_height", 2.0)),
+        lead_in_chamfer=generate.LEAD_IN_CHAMFER,
+        preset_id=preset["id"],
+        lang="en" if lang == "en" else "nl",
+    )
+
+
+def config_from_dict(payload: dict[str, Any], path: Path = PRESETS_PATH) -> Configuration:
+    lang = "en" if str(payload.get("lang", "nl")).lower() == "en" else "nl"
+    raw_preset = payload.get("preset_id") or payload.get("preset")
+    preset = get_preset(str(raw_preset), path) if raw_preset else None
+    base = config_from_preset(preset["id"], lang=lang, path=path) if preset else Configuration(preset_id=None, lang=lang)
+
+    def pick_opt(key: str, default: float | None) -> float | None:
+        if key not in payload:
+            return default
+        return _opt_float(payload[key])
+
+    top_style = str(payload.get("top_style", base.top_style))
+    return Configuration(
+        top_style=top_style,
+        top_diameter=pick_opt("top_diameter", base.top_diameter),
+        top_measurement=str(payload.get("top_measurement", base.top_measurement)),
+        top_length=_num_or(payload.get("top_length"), base.top_length),
+        bottom_diameter=pick_opt("bottom_diameter", base.bottom_diameter),
+        bottom_measurement=str(payload.get("bottom_measurement", base.bottom_measurement)),
+        bottom_length=_num_or(payload.get("bottom_length"), base.bottom_length),
+        wall_thickness=_num_or(payload.get("wall_thickness"), base.wall_thickness),
+        optimize=bool(payload["optimize"]) if "optimize" in payload else base.optimize,
+        print_allowance=_num_or(payload.get("print_allowance"), base.print_allowance),
+        alignment=str(payload.get("alignment", base.alignment)),
+        angle=_num_or(payload.get("angle"), base.angle),
+        stopper_side=str(payload.get("stopper_side", base.stopper_side)),
+        stopper_length=_num_or(payload.get("stopper_length"), base.stopper_length),
+        stopper_height=_num_or(payload.get("stopper_height"), base.stopper_height),
+        lead_in_chamfer=_num_or(payload.get("lead_in_chamfer"), base.lead_in_chamfer),
+        preset_id=preset["id"] if preset else None,
+        lang=lang,
+    )
+
+
+def is_customized(config: Configuration, path: Path = PRESETS_PATH) -> bool:
+    if not config.preset_id:
+        return True
+    preset = get_preset(config.preset_id, path)
+    if preset is None:
+        return True
+    expected = config_from_preset(preset["id"], lang=config.lang, path=path)
+    fields = [
+        "top_style",
+        "bottom_diameter",
+        "bottom_measurement",
+        "bottom_length",
+        "wall_thickness",
+        "optimize",
+        "print_allowance",
+        "alignment",
+        "angle",
+        "stopper_side",
+        "stopper_length",
+        "stopper_height",
+    ]
+    if config.top_style == "tube" or expected.top_style == "tube":
+        fields.extend(["top_diameter", "top_measurement", "top_length"])
+    for field in fields:
+        a = getattr(config, field)
+        b = getattr(expected, field)
+        if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+            if abs(float(a) - float(b)) > 1e-6:
+                return True
+        elif a != b:
+            return True
+    return False
+
+
+def extract_vat_cents(gross_cents: int) -> int:
+    return int(round(gross_cents * VAT_RATE_PERCENT / (100 + VAT_RATE_PERCENT)))
+
+
+def calculate_pricing(config: Configuration, quantity: int = 1) -> PriceBreakdown:
+    qty = max(QUANTITY_MIN, min(QUANTITY_MAX, int(quantity)))
+    is_complex = (
+        abs(config.angle) > 1e-6
+        or config.alignment == "edge"
+        or config.stopper_side != "none"
+    )
+    first_unit = PRICE_COMPLEX_CENTS if is_complex else PRICE_STRAIGHT_CENTS
+    extra_units = max(0, qty - 1)
+    extra_total = extra_units * PRICE_EXTRA_IDENTICAL_CENTS
+    subtotal = first_unit + extra_total
+    free_shipping = subtotal >= FREE_SHIPPING_THRESHOLD_CENTS
+    shipping = 0 if free_shipping else SHIPPING_NL_CENTS
+    remaining = 0 if free_shipping else FREE_SHIPPING_THRESHOLD_CENTS - subtotal
+    total = subtotal + shipping
+    return PriceBreakdown(
+        tier="complex" if is_complex else "straight",
+        quantity=qty,
+        first_unit_cents=first_unit,
+        extra_units=extra_units,
+        extra_unit_cents=PRICE_EXTRA_IDENTICAL_CENTS,
+        extra_total_cents=extra_total,
+        subtotal_cents=subtotal,
+        shipping_cents=shipping,
+        free_shipping=free_shipping,
+        remaining_for_free_shipping_cents=remaining,
+        total_cents=total,
+        vat_cents=extract_vat_cents(total),
+    )
+
+
+def calculate_reprint_pricing(order_type: str) -> tuple[int, int, int, int]:
+    """Return (subtotal_cents, shipping_cents, total_cents, vat_cents) for a reprint."""
+    if order_type == "reprint_fit_error":
+        return 0, 0, 0, 0
+    if order_type == "reprint_measurement_error":
+        subtotal = REPRINT_CUSTOMER_ERROR_CENTS
+        shipping = SHIPPING_NL_CENTS
+        total = subtotal + shipping
+        return subtotal, shipping, total, extract_vat_cents(total)
+    raise ValueError(f"Unsupported reprint order_type: {order_type}")
+
+
+def to_query_string(config: Configuration, quantity: int = 1) -> str:
+    params: list[tuple[str, str]] = [("lang", "en" if config.lang == "en" else "nl")]
+    if config.preset_id:
+        params.append(("preset", config.preset_id))
+    params.append(("top", config.top_style))
+    if config.top_style == "tube":
+        if config.top_diameter is not None:
+            params.append(("td", generate.fmt(config.top_diameter)))
+        params.append(("ts", config.top_measurement))
+        params.append(("tl", generate.fmt(config.top_length)))
+    if config.bottom_diameter is not None:
+        params.append(("bd", generate.fmt(config.bottom_diameter)))
+    params.append(("bs", config.bottom_measurement))
+    params.append(("bl", generate.fmt(config.bottom_length)))
+    params.append(("wall", generate.fmt(config.wall_thickness)))
+    params.append(("opt", "1" if config.optimize else "0"))
+    params.append(("allow", generate.fmt(config.print_allowance)))
+    params.append(("align", config.alignment))
+    params.append(("angle", generate.fmt(config.angle)))
+    params.append(("stop", config.stopper_side))
+    if config.stopper_side != "none":
+        params.append(("sl", generate.fmt(config.stopper_length)))
+        params.append(("sh", generate.fmt(config.stopper_height)))
+    if quantity > 1:
+        params.append(("qty", str(int(quantity))))
+    return "?" + urlencode(params)
+
+
+def from_query_string(query: str, default_lang: str = "nl", path: Path = PRESETS_PATH) -> tuple[Configuration, int]:
+    qs = query[1:] if query.startswith("?") else query
+    parsed = parse_qs(qs, keep_blank_values=False)
+
+    def first(key: str) -> str | None:
+        vals = parsed.get(key)
+        return vals[0] if vals else None
+
+    lang_raw = first("lang")
+    lang = "en" if lang_raw == "en" else ("nl" if lang_raw == "nl" else default_lang)
+
+    preset_raw = first("preset")
+    preset = get_preset(preset_raw, path) if preset_raw else None
+    base = config_from_preset(preset["id"], lang=lang, path=path) if preset else Configuration(preset_id=None, lang=lang)
+
+    top_style = first("top")
+    if top_style not in generate.TOP_STYLES:
+        top_style = base.top_style
+
+    td = _opt_float(first("td"))
+    ts = first("ts")
+    tl = _opt_float(first("tl"))
+
+    # Support shorthand aliases from the brief (?preset=henry-32&bottom=32.4&side=inner)
+    bd = _opt_float(first("bd"))
+    if bd is None:
+        bd = _opt_float(first("bottom"))
+    bs = first("bs") or first("side")
+    bl = _opt_float(first("bl"))
+
+    wall = _opt_float(first("wall"))
+    opt_raw = first("opt")
+    allow = _opt_float(first("allow"))
+    align = first("align")
+    angle = _opt_float(first("angle"))
+    stop = first("stop")
+    sl = _opt_float(first("sl"))
+    sh = _opt_float(first("sh"))
+    qty_raw = _opt_float(first("qty"))
+    qty = max(QUANTITY_MIN, min(QUANTITY_MAX, int(qty_raw))) if qty_raw is not None else 1
+
+    cfg = Configuration(
+        top_style=top_style,
+        top_diameter=td if td is not None else base.top_diameter,
+        top_measurement=ts if ts in ("inner", "outer") else base.top_measurement,
+        top_length=tl if tl is not None else base.top_length,
+        bottom_diameter=bd if bd is not None else base.bottom_diameter,
+        bottom_measurement=bs if bs in ("inner", "outer") else base.bottom_measurement,
+        bottom_length=bl if bl is not None else base.bottom_length,
+        wall_thickness=wall if wall is not None else base.wall_thickness,
+        optimize=(opt_raw != "0") if opt_raw is not None else base.optimize,
+        print_allowance=allow if allow is not None else base.print_allowance,
+        alignment=align if align in ("center", "edge") else base.alignment,
+        angle=angle if angle is not None else base.angle,
+        stopper_side=stop if stop in generate.STOPPER_SIDES else base.stopper_side,
+        stopper_length=sl if sl is not None else base.stopper_length,
+        stopper_height=sh if sh is not None else base.stopper_height,
+        lead_in_chamfer=base.lead_in_chamfer,
+        preset_id=preset["id"] if preset else None,
+        lang=lang,
+    )
+    return cfg, qty
+
+
+def evaluate(config: Configuration, quantity: int = 1, path: Path = PRESETS_PATH) -> EvaluationResult:
+    lang = config.lang
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    if config.top_style not in generate.TOP_STYLES:
+        errors.append(_t(lang, "Ongeldige aansluiting boven.", "Invalid top connector."))
+    if config.bottom_measurement not in ("inner", "outer"):
+        errors.append(_t(lang, "Kies binnen- of buitendiameter onder.", "Choose inner or outer diameter for the bottom end."))
+    if config.top_style == "tube" and config.top_measurement not in ("inner", "outer"):
+        errors.append(_t(lang, "Kies binnen- of buitendiameter boven.", "Choose inner or outer diameter for the top end."))
+    if config.alignment not in ("center", "edge"):
+        errors.append(_t(lang, "Kies gecentreerd of langs één rand.", "Choose centered or flush edge alignment."))
+    if config.stopper_side not in generate.STOPPER_SIDES:
+        errors.append(_t(lang, "Ongeldige stopper-positie.", "Invalid stopper placement."))
+
+    if config.top_style == "tube" and config.top_diameter is None:
+        errors.append(_t(lang, "Vul de gemeten bovendiameter in (in mm).", "Enter the measured top diameter (in mm)."))
+    if config.bottom_diameter is None:
+        errors.append(_t(lang, "Vul de gemeten onderdiameter in (in mm).", "Enter the measured bottom diameter (in mm)."))
+
+    if config.bottom_diameter is not None and not (DIAMETER_MIN <= config.bottom_diameter <= DIAMETER_MAX):
+        errors.append(_t(lang, "Onderdiameter moet tussen 10 en 120 mm liggen.", "Bottom diameter must be between 10 and 120 mm."))
+    if config.top_style == "tube" and config.top_diameter is not None and not (DIAMETER_MIN <= config.top_diameter <= DIAMETER_MAX):
+        errors.append(_t(lang, "Bovendiameter moet tussen 10 en 120 mm liggen.", "Top diameter must be between 10 and 120 mm."))
+    if not (LENGTH_MIN <= config.bottom_length <= LENGTH_MAX):
+        errors.append(_t(lang, "Buislengte onder moet tussen 15 en 60 mm liggen.", "Bottom tube length must be between 15 and 60 mm."))
+    if config.top_style == "tube" and not (LENGTH_MIN <= config.top_length <= LENGTH_MAX):
+        errors.append(_t(lang, "Buislengte boven moet tussen 15 en 60 mm liggen.", "Top tube length must be between 15 and 60 mm."))
+    if not (WALL_MIN <= config.wall_thickness <= WALL_MAX):
+        errors.append(_t(lang, "Wanddikte moet tussen 2,0 en 4,0 mm liggen.", "Wall thickness must be between 2.0 and 4.0 mm."))
+    elif config.wall_thickness < WALL_WARN_BELOW:
+        warnings.append(
+            _t(
+                lang,
+                "Sterktewaarschuwing: wanddikte onder 2,4 mm is minder sterk bij zijdelingse belasting.",
+                "Strength warning: wall thickness below 2.4 mm reduces strength under side load.",
+            )
+        )
+    if config.optimize and not (ALLOWANCE_MIN <= config.print_allowance <= ALLOWANCE_MAX):
+        errors.append(_t(lang, "Printspeling moet tussen 0,0 en 0,6 mm liggen.", "Print allowance must be between 0.0 and 0.6 mm."))
+    if not (ANGLE_MIN <= config.angle <= ANGLE_MAX):
+        errors.append(_t(lang, "Hoek moet tussen −90° en 90° liggen.", "Angle must be between −90° and 90°."))
+    if config.stopper_side != "none":
+        if not (STOPPER_LENGTH_MIN <= config.stopper_length <= STOPPER_LENGTH_MAX):
+            errors.append(_t(lang, "Stopperlengte moet tussen 1 en 40 mm liggen.", "Stopper length must be between 1 and 40 mm."))
+        if not (STOPPER_HEIGHT_MIN <= config.stopper_height <= STOPPER_HEIGHT_MAX):
+            errors.append(_t(lang, "Stopperhoogte moet tussen 0,5 en 20 mm liggen.", "Stopper height must be between 0.5 and 20 mm."))
+
+    tube_id = tube_od = top_id = top_od = None
+    if not errors:
+        try:
+            tube_id, tube_od, top_od, top_id, _ = generate.validate(
+                diameter=float(config.bottom_diameter),
+                measurement=config.bottom_measurement,
+                length=config.bottom_length,
+                thickness=config.wall_thickness,
+                alignment=config.alignment,
+                angle=config.angle,
+                optimize=config.optimize,
+                top_style=config.top_style,
+                top_diameter=float(config.top_diameter if config.top_diameter is not None else 28.0),
+                top_measurement=config.top_measurement,
+                top_length=config.top_length,
+                stopper_side=config.stopper_side,
+                stopper_length=config.stopper_length,
+                stopper_height=config.stopper_height,
+                print_allowance=config.print_allowance,
+                lead_in_chamfer=config.lead_in_chamfer,
+            )
+        except ValueError as exc:
+            msg = str(exc)
+            if "Inside stopper closes" in msg:
+                errors.append(_t(lang, "De binnenstopper sluit de luchtdoorlaat af. Verklein de stopperhoogte.", msg))
+            elif "airflow" in msg:
+                errors.append(_t(lang, "Wanddikte laat geen luchtdoorlaat over. Verklein de wanddikte of vergroot de diameter.", msg))
+            else:
+                errors.append(msg)
+
+    chamfer_mm = round(min(max(0.0, config.lead_in_chamfer), max(0.0, config.wall_thickness) / 3.0), 3)
+    pricing = calculate_pricing(config, quantity=quantity)
+    customized = is_customized(config, path=path)
+    return EvaluationResult(
+        valid=len(errors) == 0,
+        errors=errors,
+        warnings=warnings,
+        customized=customized,
+        preset_id=config.preset_id,
+        tube_id_mm=round(tube_id, 3) if tube_id is not None else None,
+        tube_od_mm=round(tube_od, 3) if tube_od is not None else None,
+        top_id_mm=round(top_id, 3) if top_id is not None else None,
+        top_od_mm=round(top_od, 3) if top_od is not None else None,
+        chamfer_mm=chamfer_mm,
+        pricing=pricing,
+        url_query=to_query_string(config, quantity=pricing.quantity),
+    )
+
+
+def render_scad_source(config: Configuration) -> str:
+    """Produce the OpenSCAD source for a validated Configuration."""
+    result = evaluate(config)
+    if not result.valid:
+        raise ValueError("; ".join(result.errors))
+    return generate.substitute(
+        generate.load_template(),
+        diameter=float(config.bottom_diameter),
+        measurement=config.bottom_measurement,
+        length=config.bottom_length,
+        thickness=config.wall_thickness,
+        alignment=config.alignment,
+        angle=config.angle,
+        optimize=config.optimize,
+        top_style=config.top_style,
+        top_diameter=float(config.top_diameter if config.top_diameter is not None else 28.0),
+        top_measurement=config.top_measurement,
+        top_length=config.top_length,
+        stopper_side=config.stopper_side,
+        stopper_length=config.stopper_length,
+        stopper_height=config.stopper_height,
+        print_allowance=config.print_allowance,
+        lead_in_chamfer=config.lead_in_chamfer,
+    )
+
+
+def scad_cache_key(config: Configuration) -> str:
+    """Deterministic SHA-256 key over geometry-affecting parameters only."""
+    geom = {
+        "top_style": config.top_style,
+        "top_diameter": config.top_diameter if config.top_style == "tube" else None,
+        "top_measurement": config.top_measurement if config.top_style == "tube" else None,
+        "top_length": config.top_length if config.top_style == "tube" else None,
+        "bottom_diameter": config.bottom_diameter,
+        "bottom_measurement": config.bottom_measurement,
+        "bottom_length": config.bottom_length,
+        "wall_thickness": config.wall_thickness,
+        "optimize": config.optimize,
+        "print_allowance": config.print_allowance if config.optimize else 0.0,
+        "alignment": config.alignment,
+        "angle": config.angle,
+        "stopper_side": config.stopper_side,
+        "stopper_length": config.stopper_length if config.stopper_side != "none" else 0.0,
+        "stopper_height": config.stopper_height if config.stopper_side != "none" else 0.0,
+        "lead_in_chamfer": config.lead_in_chamfer,
+    }
+    blob = json.dumps(geom, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()
+
+
+def validate_nl_address(
+    customer_name: str,
+    customer_email: str,
+    street: str,
+    house_number: str,
+    postal_code: str,
+    city: str,
+    lang: str = "nl",
+) -> list[str]:
+    errors: list[str] = []
+    if not customer_name.strip():
+        errors.append(_t(lang, "Vul uw naam in.", "Enter your name."))
+    if not EMAIL_RE.match(customer_email.strip()):
+        errors.append(_t(lang, "Vul een geldig e-mailadres in.", "Enter a valid email address."))
+    if not street.strip():
+        errors.append(_t(lang, "Vul uw straatnaam in.", "Enter your street name."))
+    if not house_number.strip():
+        errors.append(_t(lang, "Vul uw huisnummer in.", "Enter your house number."))
+    if not NL_POSTCODE_RE.match(postal_code.strip()):
+        errors.append(_t(lang, "Vul een Nederlandse postcode in (bijv. 1234 AB).", "Enter a Dutch postal code (e.g. 1234 AB)."))
+    if not city.strip():
+        errors.append(_t(lang, "Vul uw woonplaats in.", "Enter your city."))
+    return errors
+
+
+def format_eur(cents: int, lang: str = "nl") -> str:
+    euros = f"{cents / 100:.2f}"
+    return f"€{euros.replace('.', ',')}" if lang == "nl" else f"€{euros}"
+
+
+def describe_ends_bilingual(config: Configuration, lang: str = "nl") -> tuple[str, str]:
+    """Human-readable summary of Top End and Bottom End for emails and packing slips."""
+    def face_label(m: str) -> str:
+        if m == "inner":
+            return _t(lang, "binnendiameter (schuift eroverheen)", "inner diameter (slides over)")
+        return _t(lang, "buitendiameter (schuift erin)", "outer diameter (slides in)")
+
+    if config.top_style == "cleantec":
+        top_desc = _t(lang, "Festool CLEANTEC D27 slangmof", "Festool CLEANTEC D27 hose socket")
+    elif config.top_style == "dyson":
+        top_desc = _t(lang, "Dyson V6 / DC35–DC59 tip", "Dyson V6 / DC35–DC59 tip")
+    else:
+        top_desc = f"{config.top_diameter:.1f} mm {face_label(config.top_measurement)} ({config.top_length:.0f} mm)"
+
+    bottom_desc = f"{config.bottom_diameter:.1f} mm {face_label(config.bottom_measurement)} ({config.bottom_length:.0f} mm)"
+    return top_desc, bottom_desc

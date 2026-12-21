@@ -1,0 +1,426 @@
+{
+  "version": 1,
+  "phase": 1,
+  "fit_tests": {
+    "cleantec_socket": {
+      "printer": "Bambu H2D",
+      "passed": true,
+      "accepts_plug": "D27",
+      "verified_allowance_mm": 0.2,
+      "notes": "Accepts Festool CLEANTEC D27 bayonet hose plug (36.2 mm nominal bore). D36 is a separate Phase 2 size."
+    },
+    "dyson_v6_tip": {
+      "printer": "Bambu H2D",
+      "passed": true,
+      "compatible_models": ["V6", "DC35", "DC45", "DC52", "DC58", "DC59"],
+      "verified_allowance_mm": 0.2,
+      "notes": "Latches on Dyson V6 / listed DC models only. Incompatible with newer quick-release models."
+    },
+    "sized_tube": {
+      "printer": "Bambu H2D",
+      "passed": true,
+      "verified_allowance_mm": 0.2,
+      "lead_in_chamfer_mm": 0.8
+    }
+  },
+  "presets": [
+    {
+      "id": "festool-d27-to-32",
+      "group": "workshop",
+      "label": {
+        "nl": "Festool D27 slang naar 32 mm buis",
+        "en": "Festool D27 hose to 32 mm tube"
+      },
+      "meta": {
+        "nl": "CLEANTEC D27 mof · meet 32 mm zelf na",
+        "en": "CLEANTEC D27 socket · measure your 32 mm end"
+      },
+      "note": {
+        "nl": "Past op een Festool CLEANTEC D27 bajonetslang (getest op H2D met 0,2 mm speling). Bevestig of uw 32 mm buis eroverheen of erin schuift en meet altijd zelf na.",
+        "en": "Accepts a Festool CLEANTEC D27 bayonet hose plug (H2D tested at 0.2 mm allowance). Confirm whether your 32 mm end slides over or slides in and always measure yours."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "cleantec",
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 3.0,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "festool-d27-to-35",
+      "group": "workshop",
+      "label": {
+        "nl": "Festool D27 slang naar 35 mm buis",
+        "en": "Festool D27 hose to 35 mm tube"
+      },
+      "meta": {
+        "nl": "CLEANTEC D27 mof · meet 35 mm zelf na",
+        "en": "CLEANTEC D27 socket · measure your 35 mm end"
+      },
+      "note": {
+        "nl": "Festool CLEANTEC D27 slangmof naar 35 mm buis. Meet uw 35 mm aansluiting na met een schuifmaat.",
+        "en": "Festool CLEANTEC D27 hose socket to 35 mm tube. Measure your 35 mm port before ordering."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "cleantec",
+        "bottom_diameter": 35.0,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 3.0,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "festool-d27-to-36",
+      "group": "workshop",
+      "label": {
+        "nl": "Festool D27 slang naar 36 mm buis",
+        "en": "Festool D27 hose to 36 mm tube"
+      },
+      "meta": {
+        "nl": "CLEANTEC D27 mof · meet 36 mm zelf na",
+        "en": "CLEANTEC D27 socket · measure your 36 mm end"
+      },
+      "note": {
+        "nl": "Festool CLEANTEC D27 slangmof naar 36 mm buis. Meet uw 36 mm buis of mof altijd zelf na.",
+        "en": "Festool CLEANTEC D27 hose socket to 36 mm tube. Always measure your 36 mm tube or cuff."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "cleantec",
+        "bottom_diameter": 36.0,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 3.0,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "eu-35-port-to-32-hose",
+      "group": "workshop",
+      "label": {
+        "nl": "35 mm EU-machinepoort naar 32 mm slang",
+        "en": "35 mm EU tool port to 32 mm hose"
+      },
+      "meta": {
+        "nl": "Schuift over 35 mm poort · 32 mm buis",
+        "en": "Slides over 35 mm port · 32 mm tube"
+      },
+      "note": {
+        "nl": "Bovenkant schuift over een 35 mm machinepoort (binnendiameter). Meet beide zijden zelf na.",
+        "en": "Top end slides over a 35 mm outer tool port (inner diameter). Measure both ends yourself."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 35.0,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 3.0,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "makita-sander-cuff",
+      "group": "workshop",
+      "label": {
+        "nl": "Makita schuurmachine (~24–28 mm) naar 32 of 38 mm slang",
+        "en": "Makita sander cuff (~24–28 mm) to 32 or 38 mm hose"
+      },
+      "meta": {
+        "nl": "Eigen meting verplicht · kies 32 of 38 mm",
+        "en": "Measurement required · 32 or 38 mm hose"
+      },
+      "note": {
+        "nl": "Makita-aansluitingen verschillen sterk per model (ongeveer 24 tot 28 mm). Meet uw machinepoort op en vul de gemeten diameter hierboven in.",
+        "en": "Makita sander ports vary widely by model (about 24 to 28 mm). Measure your tool port and enter the exact diameter above."
+      },
+      "requires_measurement": ["top_diameter"],
+      "quick_bottom_choices": [32.0, 38.0],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": null,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 3.0,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "bosch-karcher-dn35-plain",
+      "group": "workshop",
+      "label": {
+        "nl": "Bosch GAS / Kärcher DN 35 (gladde mof) naar machinepoort",
+        "en": "Bosch GAS / Kärcher DN 35 plain cuff to tool port"
+      },
+      "meta": {
+        "nl": "Alleen gladde 35 mm mof · geen klikslot",
+        "en": "Plain 35 mm cuff only · no clip lock"
+      },
+      "note": {
+        "nl": "Alleen voor gladde 35 mm moffen (bevestig binnendiameter van de mof). Niet voor klikvergrendelingen. Meet uw machinepoort op en vul de onderdiameter in.",
+        "en": "Plain 35 mm cuffs only (confirm cuff inner diameter); not for clip-lock cuffs. Measure your tool port and enter the bottom diameter."
+      },
+      "requires_measurement": ["bottom_diameter"],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 35.0,
+        "top_measurement": "outer",
+        "top_length": 30.0,
+        "bottom_diameter": null,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 3.0,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "tube-32-to-35",
+      "group": "household",
+      "label": {
+        "nl": "32 mm naar 35 mm verloop",
+        "en": "32 mm to 35 mm"
+      },
+      "meta": {
+        "nl": "Meest gekozen · beide zijden buis · meet zelf na",
+        "en": "Most common mismatch · both sized tubes · measure yours"
+      },
+      "note": {
+        "nl": "Het meest voorkomende huishoudverloop. Miele, Bosch en Siemens zijn vaak 35 mm; Henry, Nilfisk, AEG en Electrolux vaak 32 mm. Meet beide kanten na.",
+        "en": "The most common household mismatch. Miele, Bosch, and Siemens wands are often 35 mm; Henry, Nilfisk, AEG, and Electrolux are often 32 mm. Measure both ends."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 35.0,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "outer",
+        "bottom_length": 30.0,
+        "wall_thickness": 2.5,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "henry-numatic-32",
+      "group": "household",
+      "label": {
+        "nl": "Henry / Numatic 32 mm",
+        "en": "Henry / Numatic 32 mm"
+      },
+      "meta": {
+        "nl": "32 mm buis · nieuwere FloMax-slang is 38 mm",
+        "en": "32 mm tube · newer FloMax hose is 38 mm"
+      },
+      "note": {
+        "nl": "Voor Henry, Hetty, James en vergelijkbare 32 mm modellen. Let op: nieuwere FloMax-slangen zijn 38 mm — controleer welke slang u heeft en meet na.",
+        "en": "For Henry, Hetty, James, and similar 32 mm models. Newer FloMax hoses are 38 mm — verify which hose you have and measure yours."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 32.0,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "outer",
+        "bottom_length": 30.0,
+        "wall_thickness": 2.5,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "miele-35-plain",
+      "group": "household",
+      "label": {
+        "nl": "Miele 35 mm accessoire",
+        "en": "Miele 35 mm accessory"
+      },
+      "meta": {
+        "nl": "35 mm gladde buis · kopieert geen kliksluiting",
+        "en": "35 mm plain tube · does not copy click lock"
+      },
+      "note": {
+        "nl": "C1, C2 en C3 accessoires zijn meestal 35 mm. Let op: dit is een gladde klembuis en kopieert de Miele-kliksluiting niet. Meet uw buis zelf na.",
+        "en": "C1, C2, and C3 accessories are commonly 35 mm. Note: a plain friction tube does not copy the Miele click lock. Measure yours."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 35.0,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "outer",
+        "bottom_length": 30.0,
+        "wall_thickness": 2.5,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "philips-32-or-35",
+      "group": "household",
+      "label": {
+        "nl": "Philips 32 mm of 35 mm",
+        "en": "Philips 32 mm or 35 mm"
+      },
+      "meta": {
+        "nl": "Kies 32 of 35 mm · meet zelf na",
+        "en": "Pick 32 or 35 mm · measure yours"
+      },
+      "note": {
+        "nl": "PowerPro en Performer zijn vaak 35 mm; oudere compacte modellen kunnen 32 mm zijn. Kies niet alleen op merknaam maar meet uw buis na.",
+        "en": "PowerPro and Performer are often 35 mm; older compact models can be 32 mm. Do not pick from brand name alone — measure yours."
+      },
+      "requires_measurement": [],
+      "quick_top_choices": [32.0, 35.0],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 35.0,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "outer",
+        "bottom_length": 30.0,
+        "wall_thickness": 2.5,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "karcher-wd-mv-dn35",
+      "group": "household",
+      "label": {
+        "nl": "Kärcher WD / MV, DN 35",
+        "en": "Kärcher WD / MV, DN 35"
+      },
+      "meta": {
+        "nl": "35 mm glad · bedrade WD/MV (geen Clip 2.0)",
+        "en": "35 mm plain · corded WD/MV (not Clip 2.0)"
+      },
+      "note": {
+        "nl": "Bedrade WD- en MV-accessoires zijn DN 35 (gladde passing). Latere Clip 2.0 klik-aansluitingen worden hier niet ondersteund. Meet uw buis na.",
+        "en": "Corded WD and MV accessories are DN 35 (plain fit). Later Clip 2.0 locking ends are not supported here. Measure yours."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "tube",
+        "top_diameter": 35.0,
+        "top_measurement": "inner",
+        "top_length": 30.0,
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "outer",
+        "bottom_length": 30.0,
+        "wall_thickness": 2.5,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    },
+    {
+      "id": "dyson-v6-to-32",
+      "group": "cordless",
+      "label": {
+        "nl": "Dyson V6, DC35, DC45, DC58, DC59 naar 32 mm",
+        "en": "Dyson V6, DC35, DC45, DC58, DC59 to 32 mm"
+      },
+      "meta": {
+        "nl": "Alleen V6 & DC-serie · NIET voor nieuwere snelsluiting",
+        "en": "V6 & listed DC models only · NOT for newer quick-release"
+      },
+      "note": {
+        "nl": "Alleen geschikt voor Dyson V6, DC35, DC45, DC52, DC58 en DC59 (34,1 mm buitenmaat, 30,7 mm groef). Past niet op nieuwere Dyson-snelsluitingen.",
+        "en": "Fits Dyson V6, DC35, DC45, DC52, DC58, and DC59 only (34.1 mm tip OD, 30.7 mm groove). Does not lock onto newer Dyson quick-release vacuums."
+      },
+      "requires_measurement": [],
+      "defaults": {
+        "top_style": "dyson",
+        "bottom_diameter": 32.0,
+        "bottom_measurement": "inner",
+        "bottom_length": 30.0,
+        "wall_thickness": 2.5,
+        "optimize": true,
+        "print_allowance": 0.2,
+        "alignment": "center",
+        "angle": 0,
+        "stopper_side": "none",
+        "stopper_length": 4.0,
+        "stopper_height": 2.0
+      }
+    }
+  ]
+}

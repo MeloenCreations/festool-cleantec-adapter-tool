@@ -1,0 +1,114 @@
+"""Environment-driven settings for the Vacuum Adapter Shop."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _normalize_base_path(raw: str) -> str:
+    cleaned = raw.strip().rstrip("/")
+    if not cleaned or cleaned == "/":
+        return ""
+    return cleaned if cleaned.startswith("/") else "/" + cleaned
+
+
+@dataclass(frozen=True)
+class Settings:
+    base_path: str = "/vacuum"
+    public_base_url: str = "http://127.0.0.1:8000"
+    mollie_webhook_base_url: str = ""
+    data_dir: Path = ROOT / "data"
+    mollie_api_key: str = ""
+    admin_username: str = "admin"
+    admin_password_hash: str = ""
+    admin_password_plain: str = ""
+    resend_api_key: str = ""
+    email_from: str = "MeloenCreations <orders@meloencreations.com>"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    shop_company_name: str = "MeloenCreations"
+    shop_kvk: str = ""
+    shop_btw_id: str = ""
+    shop_address: str = "Nederland"
+    shop_support_email: str = "support@meloencreations.com"
+    openscad_binary: str = "openscad"
+    render_timeout_seconds: int = 60
+    render_max_retries: int = 3
+    stl_rate_limit_per_hour: int = 20
+    start_background_worker: bool = True
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "vacuum_shop.sqlite3"
+
+    @property
+    def orders_dir(self) -> Path:
+        return self.data_dir / "orders"
+
+    @property
+    def stl_cache_dir(self) -> Path:
+        return self.data_dir / "stl_cache"
+
+    def absolute_url(self, subpath: str) -> str:
+        origin = self.public_base_url.rstrip("/")
+        suffix = subpath if subpath.startswith("/") else "/" + subpath
+        return f"{origin}{self.base_path}{suffix}"
+
+    def webhook_url(self) -> str | None:
+        origin = (self.mollie_webhook_base_url or self.public_base_url).rstrip("/")
+        if not origin:
+            return None
+        # Mollie rejects localhost / 127.0.0.1 webhookUrl with HTTP 422 even in test mode.
+        lowered = origin.lower()
+        if "localhost" in lowered or "127.0.0.1" in lowered:
+            return None
+        return f"{origin}{self.base_path}/api/webhooks/mollie"
+
+    def verify_admin_credentials(self, username: str, password: str) -> bool:
+        if not hmac.compare_digest(username, self.admin_username):
+            return False
+        if self.admin_password_hash:
+            if self.admin_password_hash.startswith("sha256:"):
+                expected = self.admin_password_hash.split(":", 1)[1].strip().lower()
+                actual = hashlib.sha256(password.encode("utf-8")).hexdigest().lower()
+                return hmac.compare_digest(actual, expected)
+            return hmac.compare_digest(password, self.admin_password_hash)
+        if self.admin_password_plain:
+            return hmac.compare_digest(password, self.admin_password_plain)
+        return False
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        return cls(
+            base_path=_normalize_base_path(os.environ.get("BASE_PATH", "/vacuum")),
+            public_base_url=os.environ.get("PUBLIC_BASE_URL", "http://127.0.0.1:8000").rstrip("/"),
+            mollie_webhook_base_url=os.environ.get("MOLLIE_WEBHOOK_BASE_URL", "").rstrip("/"),
+            data_dir=Path(os.environ.get("DATA_DIR", str(ROOT / "data"))),
+            mollie_api_key=os.environ.get("MOLLIE_API_KEY", "").strip(),
+            admin_username=os.environ.get("ADMIN_USERNAME", "admin").strip(),
+            admin_password_hash=os.environ.get("ADMIN_PASSWORD_HASH", "").strip(),
+            admin_password_plain=os.environ.get("ADMIN_PASSWORD", "").strip(),
+            resend_api_key=os.environ.get("RESEND_API_KEY", "").strip(),
+            email_from=os.environ.get("EMAIL_FROM", "MeloenCreations <orders@meloencreations.com>").strip(),
+            smtp_host=os.environ.get("SMTP_HOST", "").strip(),
+            smtp_port=int(os.environ.get("SMTP_PORT", "587")),
+            smtp_username=os.environ.get("SMTP_USERNAME", "").strip(),
+            smtp_password=os.environ.get("SMTP_PASSWORD", "").strip(),
+            shop_company_name=os.environ.get("SHOP_COMPANY_NAME", "MeloenCreations").strip(),
+            shop_kvk=os.environ.get("SHOP_KVK", "").strip(),
+            shop_btw_id=os.environ.get("SHOP_BTW_ID", "").strip(),
+            shop_address=os.environ.get("SHOP_ADDRESS", "Nederland").strip(),
+            shop_support_email=os.environ.get("SHOP_SUPPORT_EMAIL", "support@meloencreations.com").strip(),
+            openscad_binary=os.environ.get("OPENSCAD_BINARY", "openscad").strip(),
+            render_timeout_seconds=int(os.environ.get("RENDER_TIMEOUT_SECONDS", "60")),
+            render_max_retries=int(os.environ.get("RENDER_MAX_RETRIES", "3")),
+            stl_rate_limit_per_hour=int(os.environ.get("STL_RATE_LIMIT_PER_HOUR", "20")),
+        )
