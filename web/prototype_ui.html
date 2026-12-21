@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PROTOTYPE — Vacuum Adapter Configurator (3 De-Slopified Variants, #12)</title>
+  <style>
+    /* =====================================================================
+       SHARED RESET & FLOATING PROTOTYPE SWITCHER (Ticket #12 — Throwaway)
+       ===================================================================== */
+    * { box-sizing: border-box; }
+    body { margin: 0; padding-bottom: 84px; }
+    button, input, select { font: inherit; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    [hidden] { display: none !important; }
+
+    /* Floating prototype switcher — clearly distinct from the design */
+    .proto-switcher {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #141210;
+      color: #f7f4ec;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #3c3832;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      white-space: nowrap;
+    }
+    .proto-switcher button {
+      background: #2b2824;
+      color: #f7f4ec;
+      border: 1px solid #49443d;
+      border-radius: 999px;
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .proto-switcher button:hover { background: #3f3b35; }
+    .proto-switcher .label { padding: 0 4px; }
+    .proto-switcher .tag {
+      font: 600 10px/1 ui-monospace, Menlo, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: #d9a441;
+      color: #141210;
+      padding: 3px 6px;
+      border-radius: 999px;
+    }
+
+    /* =====================================================================
+       VARIANT A — WORKSHOP BENCH (Editorial Drafting Sheet)
+       Palette: existing warm paper (#f3efe6), cream card (#fffcf7), forest green (#0e5c32)
+       Typography: Palatino/Georgia editorial serif + tabular monospace measurements
+       ===================================================================== */
+    body[data-variant="A"] {
+      --bg: #f3efe6;
+      --card: #fffcf7;
+      --well: #faf6ee;
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --line: #d6cfc2;
+      --accent: #0e5c32;
+      --accent-dark: #0a4023;
+      --accent-tint: #e8f1ea;
+      --warn: #8a530f;
+      --warn-bg: #fbf1df;
+      --err: #8d2e24;
+      --err-bg: #f8e8e4;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    }
+    .va-shell { max-width: 1120px; margin: 0 auto; padding: 20px 18px 48px; }
+    .va-topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px;
+      padding-bottom: 14px; border-bottom: 1px solid var(--line);
+    }
+    .va-brand { font-size: 26px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+    .va-sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; max-width: 58ch; }
+    .va-lang { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); }
+    .va-lang button {
+      border: 0; background: transparent; padding: 7px 12px; min-height: 38px; cursor: pointer;
+      font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted);
+    }
+    .va-lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+    /* Mobile pinned bar (keeps preview + price visible on small screens) */
+    .va-mobile-pin {
+      display: none;
+      position: sticky; top: 0; z-index: 40;
+      background: var(--card); border-bottom: 1px solid var(--line);
+      padding: 8px 14px; margin: 0 -18px 14px;
+      align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .va-mobile-pin svg { width: 58px; height: 48px; flex: none; }
+    .va-mobile-pin .mp-meta { flex: 1; min-width: 0; font-size: 13px; }
+    .va-mobile-pin .mp-price { font: 700 18px/1.1 ui-monospace, Menlo, monospace; color: var(--accent-dark); }
+
+    /* Preset ledger strip */
+    .va-presets { margin-top: 18px; }
+    .va-presets-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .va-kicker {
+      font: 700 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    }
+    .va-cat-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .va-cat-tabs button {
+      min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px;
+      background: var(--card); color: var(--ink); cursor: pointer;
+      font: 600 14px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .va-cat-tabs button[aria-selected="true"] {
+      background: var(--ink); color: #fff; border-color: var(--ink);
+    }
+    .va-preset-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 8px;
+    }
+    .va-preset-btn {
+      min-height: 54px; text-align: left; padding: 10px 12px;
+      background: var(--card); border: 1px solid var(--line); border-radius: 6px;
+      cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+    }
+    .va-preset-btn:hover { border-color: var(--accent); }
+    .va-preset-btn[aria-pressed="true"] {
+      border-color: var(--accent); background: var(--accent-tint); box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .va-preset-btn .pt { font-weight: 700; font-size: 14.5px; color: var(--ink); line-height: 1.25; }
+    .va-preset-btn .pm { font: 500 12px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted); }
+
+    /* 2-column drafting bench */
+    .va-bench {
+      display: grid; grid-template-columns: minmax(320px, 1.05fr) minmax(300px, 0.95fr);
+      gap: 22px; margin-top: 18px; align-items: start;
+    }
+    .va-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px;
+    }
+    .va-card + .va-card { margin-top: 14px; }
+    .va-sticky { position: sticky; top: 16px; }
+    .va-section-title {
+      margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    }
+    .va-section-title h2 { margin: 0; font-size: 18px; font-weight: 700; }
+    .va-note-box {
+      padding: 10px 12px; border-radius: 6px; background: var(--well); border-left: 3px solid var(--accent);
+      font-size: 14px; color: var(--ink); margin-bottom: 14px;
+    }
+    .va-note-box.warn { background: var(--warn-bg); border-left-color: var(--warn); color: var(--warn); }
+    .va-note-box.err { background: var(--err-bg); border-left-color: var(--err); color: var(--err); }
+
+    .va-field-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;
+    }
+    .va-field label {
+      display: block; font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink); margin-bottom: 5px;
+    }
+    .va-stepper {
+      display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 6px;
+      background: #fff; overflow: hidden;
+    }
+    .va-stepper button {
+      border: 0; background: var(--well); color: var(--ink); min-width: 38px; min-height: 42px;
+      cursor: pointer; font: 600 15px/1 ui-monospace, Menlo, monospace;
+    }
+    .va-stepper button:hover { background: var(--accent-tint); }
+    .va-stepper input {
+      width: 100%; min-width: 0; border: 0; padding: 8px 6px; text-align: center;
+      font: 600 16px/1 ui-monospace, Menlo, monospace; color: var(--ink);
+    }
+    .va-stepper .unit {
+      display: grid; place-items: center; padding: 0 8px;
+      font: 500 12px/1 ui-monospace, Menlo, monospace; color: var(--muted); background: #fff;
+    }
+    .va-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .va-seg.three { grid-template-columns: repeat(3, 1fr); }
+    .va-seg.four { grid-template-columns: repeat(4, 1fr); }
+    .va-seg button {
+      min-height: 42px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
+      background: #fff; color: var(--ink); cursor: pointer;
+      font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .va-seg button[aria-pressed="true"] {
+      background: var(--accent-tint); border-color: var(--accent); color: var(--accent-dark); font-weight: 700;
+    }
+
+    .va-price-plate {
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);
+    }
+    .va-price-hero {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+    }
+    .va-price-num { font: 700 28px/1 ui-monospace, Menlo, monospace; color: var(--accent-dark); }
+    .va-price-sub { font: 500 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted); }
+    .va-cta {
+      width: 100%; min-height: 48px; margin-top: 12px; border: 0; border-radius: 6px;
+      background: var(--accent); color: #fff; cursor: pointer;
+      font: 700 15px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .va-cta:hover:enabled { background: var(--accent-dark); }
+    .va-cta:disabled { background: #b7b1a6; cursor: not-allowed; }
+    .va-secondary {
+      width: 100%; min-height: 42px; margin-top: 8px; border: 1px solid var(--accent); border-radius: 6px;
+      background: transparent; color: var(--accent-dark); cursor: pointer;
+      font: 600 14px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .va-secondary:hover:enabled { background: var(--accent-tint); }
+    .va-legal {
+      margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line);
+      font: 400 12.5px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted);
+    }
+    @media (max-width: 840px) {
+      .va-bench { grid-template-columns: 1fr; }
+      .va-mobile-pin { display: flex; }
+      .va-sticky { position: static; }
+      .va-field-row { grid-template-columns: 1fr; }
+    }
+
+    /* =====================================================================
+       VARIANT B — GUIDED STEPPER (Swiss Technical Manual, 3-Step Flow)
+       Palette: chalk paper (#f6f4ef), pure white panels, ink (#161614),
+                forest green (#0e5c32), brass-ochre (#8c5a19)
+       Typography: clean humanist sans + monospace indices
+       ===================================================================== */
+    body[data-variant="B"] {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --well: #f0ede6;
+      --ink: #161614;
+      --muted: #59554d;
+      --line: #d4cec2;
+      --accent: #0e5c32;
+      --accent-dark: #093f22;
+      --accent-tint: #e8f3ec;
+      --ochre: #8c5a19;
+      --ochre-bg: #fcf3e3;
+      --err: #8d2e24;
+      --err-bg: #f8e8e4;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .vb-shell { max-width: 1140px; margin: 0 auto; padding: 16px 18px 48px; }
+    .vb-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 0 0 14px; border-bottom: 2px solid var(--ink);
+    }
+    .vb-title-block h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .vb-title-block span { font-size: 13px; color: var(--muted); }
+    .vb-steps {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0;
+    }
+    .vb-step-btn {
+      min-height: 52px; padding: 10px 12px; text-align: left;
+      background: var(--card); border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .vb-step-btn .num {
+      font: 700 13px/1 ui-monospace, Menlo, monospace;
+      width: 26px; height: 26px; border-radius: 4px; flex: none;
+      display: grid; place-items: center; background: var(--well); color: var(--ink);
+    }
+    .vb-step-btn[aria-current="step"] {
+      border-color: var(--ink); border-width: 2px; background: var(--card);
+    }
+    .vb-step-btn[aria-current="step"] .num { background: var(--accent); color: #fff; }
+    .vb-step-btn .st-title { font-weight: 700; font-size: 14px; display: block; }
+    .vb-step-btn .st-sub { font-size: 12px; color: var(--muted); display: block; }
+
+    .vb-main {
+      display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr); gap: 20px; align-items: start;
+    }
+    .vb-pane {
+      background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 20px;
+    }
+    .vb-rail {
+      background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 16px;
+      position: sticky; top: 14px;
+    }
+    .vb-dir-group { margin-bottom: 16px; }
+    .vb-dir-group h3 {
+      margin: 0 0 8px; font: 700 12px/1 ui-monospace, Menlo, monospace;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--ochre);
+    }
+    .vb-dir-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+    .vb-dir-row {
+      min-height: 48px; padding: 10px 10px; border: 0; border-bottom: 1px solid var(--line);
+      background: transparent; text-align: left; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .vb-dir-row:hover { background: var(--well); }
+    .vb-dir-row[aria-pressed="true"] { background: var(--accent-tint); }
+    .vb-dir-row .r-name { font-weight: 600; font-size: 14.5px; color: var(--ink); }
+    .vb-dir-row .r-hint { font-size: 12.5px; color: var(--muted); display: block; }
+    .vb-dir-row .r-spec { font: 600 12px/1.2 ui-monospace, Menlo, monospace; color: var(--muted); white-space: nowrap; }
+    .vb-nav-footer {
+      display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .vb-nav-footer button {
+      min-height: 46px; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-weight: 600;
+    }
+    .vb-btn-primary { background: var(--accent); color: #fff; border: 0; }
+    .vb-btn-primary:hover:enabled { background: var(--accent-dark); }
+    .vb-btn-primary:disabled { background: #b8b2a7; cursor: not-allowed; }
+    .vb-btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    .vb-btn-ghost:hover { background: var(--well); }
+    .vb-rail-price {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 10px 0;
+    }
+    .vb-rail-price strong { font: 700 24px/1 ui-monospace, Menlo, monospace; color: var(--accent-dark); }
+    @media (max-width: 860px) {
+      .vb-main { grid-template-columns: 1fr; }
+      .vb-rail { order: -1; position: sticky; top: 0; z-index: 30; padding: 10px 12px; }
+      .vb-rail .vb-svg-wrap svg { max-height: 120px; }
+      .vb-steps { grid-template-columns: 1fr; }
+    }
+
+    /* =====================================================================
+       VARIANT C — SPLIT SPEC SHEET (Fixed Drafting Canvas + Scrollable Ledger)
+       Palette: bone drafting paper (#efece4), subtle drafting grid, crisp 1px rules
+       Typography: technical grotesque + dense monospace spec ledger
+       ===================================================================== */
+    body[data-variant="C"] {
+      --bg: #efece4;
+      --card: #faf8f3;
+      --ink: #191815;
+      --muted: #5a564e;
+      --line: #cbc5b8;
+      --accent: #0e5c32;
+      --accent-dark: #093d21;
+      --accent-tint: #e3f0e7;
+      --warn: #8a530f;
+      --warn-bg: #fbf1df;
+      --err: #8d2e24;
+      --err-bg: #f8e8e4;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14.5px/1.42 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .vc-grid {
+      display: grid; grid-template-columns: 1.05fr 0.95fr; min-height: calc(100vh - 64px);
+    }
+    .vc-canvas {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      border-right: 1px solid var(--line);
+      background-color: #f7f4ec;
+      background-image:
+        linear-gradient(to right, rgba(25,24,21,0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(25,24,21,0.045) 1px, transparent 1px);
+      background-size: 24px 24px;
+      padding: 16px 20px 76px;
+    }
+    .vc-canvas-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--line);
+    }
+    .vc-canvas-top h1 { margin: 0; font-size: 16px; letter-spacing: 0.01em; text-transform: uppercase; }
+    .vc-view-tabs { display: inline-flex; border: 1px solid var(--line); background: var(--card); border-radius: 5px; overflow: hidden; }
+    .vc-view-tabs button {
+      border: 0; background: transparent; padding: 6px 11px; min-height: 36px; cursor: pointer;
+      font: 600 12.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted);
+    }
+    .vc-view-tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .vc-stage {
+      flex: 1; min-height: 0; display: grid; place-items: center; overflow: auto; padding: 12px 0;
+    }
+    .vc-stage svg { max-height: 100%; max-width: 100%; }
+    .vc-dock {
+      background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .vc-dock-price { font: 700 24px/1 ui-monospace, Menlo, monospace; color: var(--accent-dark); }
+    .vc-dock-meta { font-size: 12px; color: var(--muted); }
+    .vc-dock-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .vc-dock-actions button { min-height: 44px; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: 700; }
+
+    .vc-ledger { padding: 18px 22px 48px; background: var(--card); }
+    .vc-ledger-row {
+      display: grid; grid-template-columns: 155px 1fr; gap: 10px; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--line);
+    }
+    .vc-ledger-row .lk { font-weight: 600; font-size: 13px; color: var(--muted); }
+    .vc-ledger h2 {
+      margin: 18px 0 6px; font: 700 11.5px/1 ui-monospace, Menlo, monospace;
+      letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent-dark);
+    }
+    .vc-ledger h2:first-child { margin-top: 0; }
+    .vc-preset-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .vc-preset-pills button {
+      min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px;
+      background: #fff; color: var(--ink); cursor: pointer; font-size: 13px; text-align: left;
+    }
+    .vc-preset-pills button[aria-pressed="true"] {
+      background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600;
+    }
+    @media (max-width: 900px) {
+      .vc-grid { grid-template-columns: 1fr; }
+      .vc-canvas { position: sticky; top: 0; height: auto; max-height: 42vh; border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 12px; z-index: 30; }
+      .vc-ledger-row { grid-template-columns: 1fr; gap: 6px; }
+    }
+
+    /* Measuring Guide SVG box */
+    .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+    .guide-item {
+      border: 1px solid var(--line); border-radius: 6px; padding: 10px; background: #fff;
+    }
+    .guide-item h4 { margin: 0 0 4px; font-size: 13px; }
+    .guide-item p { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+    .photo-slot {
+      margin-top: 6px; border: 1px dashed var(--line); border-radius: 4px; padding: 4px 6px;
+      font: 500 11px/1.3 ui-monospace, Menlo, monospace; color: var(--muted); text-align: center;
+    }
+    details.adv {
+      margin-top: 10px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--well);
+    }
+    details.adv summary {
+      cursor: pointer; font: 600 13.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 30px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .pill-custom {
+      display: inline-block; font: 600 11px/1 ui-monospace, Menlo, monospace; text-transform: uppercase;
+      padding: 3px 6px; border-radius: 4px; background: var(--warn-bg); color: var(--warn);
+    }
+    .checkout-modal {
+      margin-top: 12px; padding: 12px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent-tint);
+      font-size: 13.5px;
+    }
+  </style>
+</head>
+<body data-variant="A">
+  <!-- Plan: Three structurally different de-slopified variants of apps.meloencreations.com/vacuum,
+       switchable via ?variant=A|B|C with floating bottom bar. Prototype for Wayfinder Ticket #12. -->
+
+  <div id="app"></div>
+
+  <div class="proto-switcher" role="region" aria-label="UI Prototype Switcher">
+    <span class="tag">Prototype #12</span>
+    <button id="prev-variant" type="button" title="Previous variant (←)">←</button>
+    <span class="label" id="variant-label">A — Workshop Bench</span>
+    <button id="next-variant" type="button" title="Next variant (→)">→</button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA, PRESETS, COPY (NL default / EN switch) & LIVE SVG SECTION ENGINE
+    // =========================================================================
+    const VARIANTS = [
+      { key: "A", name: "Workshop Bench (Editorial Drafting Sheet)" },
+      { key: "B", name: "Guided Stepper (3-Step Technical Manual)" },
+      { key: "C", name: "Split Spec Sheet (Fixed Canvas + Ledger)" },
+    ];
+
+    const CLEANTEC = { od: 44.5, h: 45.4, exitD: 32.0, boreD: 36.2, mouthD: 40.0 };
+    const DYSON = { od: 34.1, id: 28.5, h: 32.0, rimH: 5.0, grooveH: 4.45, grooveTaperH: 2.75, grooveD: 30.7 };
+
+    const PRESETS = [
+      { id: "festool-d27-to-32", group: "workshop",
+        nl: "Festool D27 slang → 32 mm", en: "Festool D27 hose → 32 mm",
+        metaNl: "CLEANTEC D27 mof · meet 32 mm na", metaEn: "CLEANTEC D27 socket · measure 32 mm",
+        noteNl: "CLEANTEC D27 slangmof (getest op H2D met 0,2 mm speling). Bevestig of uw 32 mm buis eroverheen of erin schuift.",
+        noteEn: "CLEANTEC D27 hose socket (H2D tested at 0.2 mm allowance). Confirm whether your 32 mm tube slides over or slides in.",
+        d: { topStyle: "cleantec", bottomDiameter: 32.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 3.0 } },
+      { id: "festool-d27-to-35", group: "workshop",
+        nl: "Festool D27 slang → 35 mm", en: "Festool D27 hose → 35 mm",
+        metaNl: "CLEANTEC D27 mof · meet 35 mm na", metaEn: "CLEANTEC D27 socket · measure 35 mm",
+        noteNl: "Festool D27 slang naar 35 mm buis. Meet uw buis altijd na met een schuifmaat.",
+        noteEn: "Festool D27 hose to 35 mm tube. Measure your own tube before ordering.",
+        d: { topStyle: "cleantec", bottomDiameter: 35.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 3.0 } },
+      { id: "festool-d27-to-36", group: "workshop",
+        nl: "Festool D27 slang → 36 mm", en: "Festool D27 hose → 36 mm",
+        metaNl: "CLEANTEC D27 mof · meet 36 mm na", metaEn: "CLEANTEC D27 socket · measure 36 mm",
+        noteNl: "Festool D27 slang naar 36 mm buis. Meet uw aansluiting na.",
+        noteEn: "Festool D27 hose to 36 mm tube. Measure yours.",
+        d: { topStyle: "cleantec", bottomDiameter: 36.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 3.0 } },
+      { id: "eu-35-port-to-32-hose", group: "workshop",
+        nl: "35 mm EU-poort → 32 mm slang", en: "35 mm EU tool port → 32 mm hose",
+        metaNl: "35 mm over poort · 32 mm buis", metaEn: "35 mm over port · 32 mm tube",
+        noteNl: "Bovenkant schuift over een 35 mm machinepoort. Meet beide zijden op.",
+        noteEn: "Top slides over a 35 mm tool port. Measure both sides.",
+        d: { topStyle: "tube", topDiameter: 35.0, topMeasurement: "inner", topLength: 30, bottomDiameter: 32.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 3.0 } },
+      { id: "makita-sander-cuff", group: "workshop",
+        nl: "Makita schuurmachine (~24–28 mm)", en: "Makita sander cuff (~24–28 mm)",
+        metaNl: "Eigen meting vereist → 32/38 mm", metaEn: "Measurement required → 32/38 mm",
+        noteNl: "Makita-aansluitingen lopen uiteen van ca. 24 tot 28 mm. Vul uw eigen meting in.",
+        noteEn: "Makita cuffs vary from about 24 to 28 mm. Enter your own measurement.",
+        d: { topStyle: "tube", topDiameter: 26.0, topMeasurement: "inner", topLength: 30, bottomDiameter: 32.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 3.0 } },
+      { id: "bosch-karcher-dn35-plain", group: "workshop",
+        nl: "Bosch GAS / Kärcher DN 35 (glad)", en: "Bosch GAS / Kärcher DN 35 (plain)",
+        metaNl: "Gladde 35 mm mof · geen klikslot", metaEn: "Plain 35 mm cuff · no clip lock",
+        noteNl: "Alleen voor gladde 35 mm moffen zonder klikvergrendeling. Meet de machinepoort op.",
+        noteEn: "Plain 35 mm cuffs without clip lock only. Measure the tool port.",
+        d: { topStyle: "tube", topDiameter: 35.0, topMeasurement: "outer", topLength: 30, bottomDiameter: 28.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 3.0 } },
+      { id: "tube-32-to-35", group: "household",
+        nl: "32 mm ↔ 35 mm verloop", en: "32 mm ↔ 35 mm adapter",
+        metaNl: "Meest gekozen · beide zijden buis", metaEn: "Most common · both sized tubes",
+        noteNl: "Miele, Bosch en Siemens zijn vaak 35 mm; Henry, Nilfisk, AEG en Electrolux vaak 32 mm. Meet zelf na.",
+        noteEn: "Miele, Bosch, and Siemens are often 35 mm; Henry, Nilfisk, AEG, and Electrolux often 32 mm. Measure yours.",
+        d: { topStyle: "tube", topDiameter: 35.0, topMeasurement: "inner", topLength: 30, bottomDiameter: 32.0, bottomMeasurement: "outer", bottomLength: 30, wallThickness: 2.5 } },
+      { id: "henry-numatic-32", group: "household",
+        nl: "Henry / Numatic 32 mm", en: "Henry / Numatic 32 mm",
+        metaNl: "32 mm · nieuwere FloMax is 38 mm", metaEn: "32 mm · newer FloMax is 38 mm",
+        noteNl: "Henry, Hetty, James e.d. Let op: nieuwere FloMax-slangen zijn 38 mm — controleer uw slang.",
+        noteEn: "Henry, Hetty, James and similar. Newer FloMax hoses are 38 mm — verify your hose.",
+        d: { topStyle: "tube", topDiameter: 32.0, topMeasurement: "inner", topLength: 30, bottomDiameter: 32.0, bottomMeasurement: "outer", bottomLength: 30, wallThickness: 2.5 } },
+      { id: "miele-35-plain", group: "household",
+        nl: "Miele 35 mm accessoire", en: "Miele 35 mm accessory",
+        metaNl: "35 mm gladde buis · geen klikslot", metaEn: "35 mm plain tube · no click lock",
+        noteNl: "Voor C1, C2 en C3 accessoires (meestal 35 mm). Gladde buis — kopieert de Miele-kliksluiting niet.",
+        noteEn: "For C1, C2, and C3 accessories (commonly 35 mm). Plain tube — does not copy the click lock.",
+        d: { topStyle: "tube", topDiameter: 35.0, topMeasurement: "inner", topLength: 30, bottomDiameter: 32.0, bottomMeasurement: "outer", bottomLength: 30, wallThickness: 2.5 } },
+      { id: "philips-32-or-35", group: "household",
+        nl: "Philips 32 mm of 35 mm", en: "Philips 32 mm or 35 mm",
+        metaNl: "Kies 32 of 35 mm · meet zelf na", metaEn: "Pick 32 or 35 mm · measure yours",
+        noteNl: "PowerPro en Performer zijn vaak 35 mm; oudere compacte modellen soms 32 mm. Vertrouw niet op merknaam alleen.",
+        noteEn: "PowerPro and Performer are often 35 mm; older compact models can be 32 mm. Measure before ordering.",
+        d: { topStyle: "tube", topDiameter: 35.0, topMeasurement: "inner", topLength: 30, bottomDiameter: 32.0, bottomMeasurement: "outer", bottomLength: 30, wallThickness: 2.5 } },
+      { id: "karcher-wd-mv-dn35", group: "household",
+        nl: "Kärcher WD / MV (DN 35)", en: "Kärcher WD / MV (DN 35)",
+        metaNl: "35 mm · bedrade WD/MV (geen Clip 2.0)", metaEn: "35 mm · corded WD/MV (not Clip 2.0)",
+        noteNl: "Bedrade WD- en MV-accessoires zijn DN 35. Latere Clip 2.0-aansluitingen met vergrendeling worden hier niet ondersteund.",
+        noteEn: "Corded WD and MV accessories are DN 35. Later Clip 2.0 locking ends are not supported here.",
+        d: { topStyle: "tube", topDiameter: 35.0, topMeasurement: "inner", topLength: 30, bottomDiameter: 32.0, bottomMeasurement: "outer", bottomLength: 30, wallThickness: 2.5 } },
+      { id: "dyson-v6-to-32", group: "cordless",
+        nl: "Dyson V6 / DC35–DC59 → 32 mm", en: "Dyson V6 / DC35–DC59 → 32 mm",
+        metaNl: "Alleen V6 & DC · NIET voor V7–Gen5", metaEn: "V6 & DC only · NOT for V7–Gen5",
+        noteNl: "Alleen voor Dyson V6, DC35, DC45, DC58, DC59. Niet geschikt voor V7, V8, V10, V11, V15 of Gen5.",
+        noteEn: "For Dyson V6, DC35, DC45, DC58, DC59 only. Incompatible with V7, V8, V10, V11, V15, and Gen5.",
+        d: { topStyle: "dyson", bottomDiameter: 32.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 2.5 } },
+    ];
+
+    const COPY = {
+      nl: {
+        title: "Stofzuigeradapter op maat",
+        sub: "Geprint in stevig PETG en binnen 2 werkdagen verzonden vanuit Nederland. Gratis STL voor eigen gebruik blijft altijd beschikbaar.",
+        catWorkshop: "Werkplaats", catHousehold: "Huishouden", catCordless: "Snoerloos", catCustom: "Ik vul zelf maten in",
+        presetHeading: "1. Kies een startpunt (meet uw aansluiting altijd na)",
+        topEnd: "Bovenkant", bottomEnd: "Onderkant (printbed)", options: "Vorm, wanddikte & stopper",
+        connector: "Aansluiting", cleantec: "CLEANTEC D27 mof", dyson: "Dyson V6 tip", tube: "Buis op maat",
+        diameter: "Diameter", length: "Insteeklengte", fitFace: "Passing",
+        slidesOver: "Schuift eroverheen (binnen Ø)", slidesIn: "Schuift erin (buiten Ø)",
+        wall: "Wanddikte", wallWarn: "Onder 2,4 mm is de wand minder sterk bij zijdelingse belasting.",
+        angle: "Bocht (hoek)", align: "Uitlijning", centered: "Gecentreerd", edge: "Langs één rand (+€5)",
+        stopper: "Stopper-rand", stopNone: "Geen", stopIn: "Binnen", stopOut: "Buiten", stopBoth: "Beide",
+        optPrint: "Printspeling toepassen", allow: "Speling",
+        sectionTitle: "Doorsnede", guideTitle: "Meethulp",
+        priceVat: "incl. 21% btw · PETG · verzending binnen 2 werkdagen",
+        shippingLine: (rem) => rem === 0 ? "Gratis NL-verzending (vanaf €45)" : `NL-verzending €6,95 (gratis vanaf €45 · nog €${rem.toFixed(2).replace(".", ",")})`,
+        qty: "Aantal", orderCta: (tot) => `Bestel PETG-adapter · €${tot.toFixed(2).replace(".", ",")} (iDEAL | Wero)`,
+        stlCta: "Gratis STL downloaden (eigen gebruik)",
+        customized: "Aangepast",
+        trademark: "Compatibel onderdeel. Geen officieel Festool-, Dyson-, Miele-, Numatic-, Kärcher-, Bosch-, Makita-, Philips- of Shark-product.",
+        safety: "Alleen voor stofafzuiging en stofzuigen. Niet voor perslucht, gas, drinkwater of hete uitlaatgassen.",
+        reprint: "Fout in onze maatvoering: gratis herdruk (€0). Verkeerd opgemeten: herdruk €9,95 + verzending.",
+        step1: "Kies startpunt", step1Sub: "Preset of zelf meten",
+        step2: "Maten & vorm", step2Sub: "0,1 mm nauwkeurig",
+        step3: "Bestellen of STL", step3Sub: "iDEAL | Wero · gratis STL",
+        next: "Volgende stap →", back: "← Vorige",
+        checkoutStub: "Prototype-stub: in productie opent dit het NL-adresformulier en stuurt door naar Mollie (iDEAL | Wero) zonder te wachten op de server-STL-render.",
+      },
+      en: {
+        title: "Custom vacuum hose adapter",
+        sub: "3D-printed in durable PETG and dispatched in 2 working days in the Netherlands. Personal-use STL stays free.",
+        catWorkshop: "Workshop", catHousehold: "Household", catCordless: "Cordless", catCustom: "I will enter measurements",
+        presetHeading: "1. Pick a starting point (always measure yours)",
+        topEnd: "Top end", bottomEnd: "Bottom end (print bed)", options: "Shape, wall & stopper",
+        connector: "Connector", cleantec: "CLEANTEC D27 socket", dyson: "Dyson V6 tip", tube: "Sized tube",
+        diameter: "Diameter", length: "Engagement length", fitFace: "Fit face",
+        slidesOver: "Slides over (inner Ø)", slidesIn: "Slides in (outer Ø)",
+        wall: "Wall thickness", wallWarn: "Below 2.4 mm reduces strength under side load.",
+        angle: "Bend angle", align: "Alignment", centered: "Centered", edge: "Flush edge (+€5)",
+        stopper: "Stopper ridge", stopNone: "None", stopIn: "Inside", stopOut: "Outside", stopBoth: "Both",
+        optPrint: "Apply print allowance", allow: "Allowance",
+        sectionTitle: "Cross-section", guideTitle: "Measuring guide",
+        priceVat: "incl. 21% VAT · PETG · dispatch in 2 working days",
+        shippingLine: (rem) => rem === 0 ? "Free NL shipping (from €45)" : `NL shipping €6.95 (free from €45 · €${rem.toFixed(2)} away)`,
+        qty: "Quantity", orderCta: (tot) => `Order PETG adapter · €${tot.toFixed(2)} (iDEAL | Wero)`,
+        stlCta: "Download free STL (personal use)",
+        customized: "Customized",
+        trademark: "Compatible part. Not an official Festool, Dyson, Miele, Numatic, Kärcher, Bosch, Makita, Philips, or Shark product.",
+        safety: "Suction and dust extraction only. Not compressed air, gas, drinking water, or hot exhaust.",
+        reprint: "Our fit error: €0 reprint. Wrong customer measurement: €9.95 + shipping.",
+        step1: "Pick starting point", step1Sub: "Preset or custom",
+        step2: "Sizes & shape", step2Sub: "0.1 mm steps",
+        step3: "Order or STL", step3Sub: "iDEAL | Wero · free STL",
+        next: "Next step →", back: "← Back",
+        checkoutStub: "Prototype stub: in production this opens the NL shipping form and redirects to Mollie (iDEAL | Wero) without waiting on the server STL render.",
+      },
+    };
+
+    const state = {
+      variant: "A",
+      lang: "nl",
+      cat: "workshop",
+      step: 1, // Variant B
+      canvasTab: "section", // Variant C: section | guide
+      presetId: "festool-d27-to-32",
+      topStyle: "cleantec",
+      topDiameter: 35.0,
+      topMeasurement: "inner",
+      topLength: 30,
+      bottomDiameter: 32.0,
+      bottomMeasurement: "inner",
+      bottomLength: 30,
+      wallThickness: 3.0,
+      optimize: true,
+      printAllowance: 0.2,
+      alignment: "center",
+      angle: 0,
+      stopperSide: "none",
+      stopperLength: 4,
+      stopperHeight: 2,
+      quantity: 1,
+      showCheckoutStub: false,
+    };
+
+    function getPreset(id) { return PRESETS.find((p) => p.id === id) || null; }
+
+    function applyPreset(id) {
+      const p = getPreset(id);
+      if (!p) {
+        state.presetId = null;
+        state.topStyle = "tube";
+        state.topDiameter = 35.0; state.topMeasurement = "inner"; state.topLength = 30;
+        state.bottomDiameter = 32.0; state.bottomMeasurement = "outer"; state.bottomLength = 30;
+        state.wallThickness = 3.0; state.alignment = "center"; state.angle = 0; state.stopperSide = "none";
+        return;
+      }
+      state.presetId = p.id;
+      state.cat = p.group;
+      state.topStyle = p.d.topStyle;
+      if (p.d.topDiameter !== undefined) state.topDiameter = p.d.topDiameter;
+      if (p.d.topMeasurement !== undefined) state.topMeasurement = p.d.topMeasurement;
+      if (p.d.topLength !== undefined) state.topLength = p.d.topLength;
+      state.bottomDiameter = p.d.bottomDiameter;
+      state.bottomMeasurement = p.d.bottomMeasurement;
+      state.bottomLength = p.d.bottomLength;
+      state.wallThickness = p.d.wallThickness;
+      state.alignment = "center"; state.angle = 0; state.stopperSide = "none";
+      state.optimize = true; state.printAllowance = 0.2;
+    }
+
+    function isCustomized() {
+      if (!state.presetId) return true;
+      const p = getPreset(state.presetId);
+      if (!p) return true;
+      if (state.topStyle !== p.d.topStyle) return true;
+      if (state.topStyle === "tube" && (Math.abs(state.topDiameter - p.d.topDiameter) > 1e-6 || state.topMeasurement !== p.d.topMeasurement || state.topLength !== p.d.topLength)) return true;
+      if (Math.abs(state.bottomDiameter - p.d.bottomDiameter) > 1e-6 || state.bottomMeasurement !== p.d.bottomMeasurement || state.bottomLength !== p.d.bottomLength) return true;
+      if (Math.abs(state.wallThickness - p.d.wallThickness) > 1e-6) return true;
+      if (state.alignment !== "center" || state.angle !== 0 || state.stopperSide !== "none" || !state.optimize || Math.abs(state.printAllowance - 0.2) > 1e-6) return true;
+      return false;
+    }
+
+    function computeModel() {
+      const allow = state.optimize ? state.printAllowance : 0;
+      const bSized = state.bottomMeasurement === "outer" ? state.bottomDiameter - allow : state.bottomDiameter + allow;
+      const tubeId = state.bottomMeasurement === "outer" ? bSized - 2 * state.wallThickness : bSized;
+      const tubeOd = state.bottomMeasurement === "outer" ? bSized : bSized + 2 * state.wallThickness;
+
+      let topOd, topId, topH, topBoreD, topMouthD;
+      if (state.topStyle === "cleantec") {
+        topOd = CLEANTEC.od; topId = CLEANTEC.exitD + allow; topH = CLEANTEC.h;
+        topBoreD = CLEANTEC.boreD + allow; topMouthD = CLEANTEC.mouthD + allow;
+      } else if (state.topStyle === "dyson") {
+        topOd = DYSON.od - allow; topId = DYSON.id; topH = DYSON.h;
+        topBoreD = DYSON.id; topMouthD = DYSON.id;
+      } else {
+        const tSized = state.topMeasurement === "outer" ? state.topDiameter - allow : state.topDiameter + allow;
+        topId = state.topMeasurement === "outer" ? tSized - 2 * state.wallThickness : tSized;
+        topOd = state.topMeasurement === "outer" ? tSized : tSized + 2 * state.wallThickness;
+        topH = state.topLength; topBoreD = topId; topMouthD = topId;
+      }
+
+      let error = null;
+      if (tubeId <= 0.5 || topId <= 0.5) {
+        error = state.lang === "nl"
+          ? "Wanddikte laat te weinig luchtdoorlaat over. Verklein de wanddikte of vergroot de diameter."
+          : "Wall thickness leaves no airflow. Reduce wall thickness or increase diameter.";
+      } else if ((state.stopperSide === "inside" || state.stopperSide === "both") && Math.min(tubeId, topId) / 2 - state.stopperHeight <= 0.5) {
+        error = state.lang === "nl"
+          ? "De binnenstopper sluit de luchtdoorlaat af."
+          : "Inside stopper closes the airflow.";
+      }
+
+      const transition = Math.max(8, Math.abs(tubeOd - topOd) * 0.7, Math.abs(tubeId - topId) * 0.7, state.stopperSide !== "none" ? state.stopperLength : 0);
+      const total = state.bottomLength + transition + topH;
+      const isComplex = state.angle !== 0 || state.alignment === "edge" || state.stopperSide !== "none";
+      const firstEur = isComplex ? 21.95 : 16.95;
+      const subtotal = Math.round((firstEur + Math.max(0, state.quantity - 1) * 11.95) * 100) / 100;
+      const shipping = subtotal >= 45 ? 0 : 6.95;
+      const totalEur = Math.round((subtotal + shipping) * 100) / 100;
+      const remFree = subtotal >= 45 ? 0 : Math.round((45 - subtotal) * 100) / 100;
+
+      return {
+        error,
+        warnWall: state.wallThickness < 2.4,
+        tubeId, tubeOd, topOd, topId, topH, topBoreD, topMouthD, transition, total,
+        pricing: { isComplex, firstEur, subtotal, shipping, totalEur, remFree },
+      };
+    }
+
+    // Live cross-section SVG (ported from page.template.html, clean & crisp)
+    function renderSectionSvg(m, compact = false) {
+      if (m.error) {
+        return `<svg viewBox="0 0 320 180" role="img" aria-label="Invalid geometry"><rect x="10" y="10" width="300" height="160" fill="#f8e8e4" stroke="#8d2e24" stroke-dasharray="4 4"/><text x="160" y="95" text-anchor="middle" fill="#8d2e24" font-size="13">${state.lang === "nl" ? "Ongeldige maatvoering" : "Invalid dimensions"}</text></svg>`;
+      }
+      const sockR = m.topOd / 2, tubeR = m.tubeOd / 2, tubeRi = m.tubeId / 2, exitR = m.topId / 2;
+      const boreR = m.topBoreD / 2, mouthR = m.topMouthD / 2;
+      const off = state.alignment === "edge" ? (m.topOd - m.tubeOd) / 2 : 0;
+
+      function topOutPts(zB) {
+        if (state.topStyle === "dyson") {
+          const gR = DYSON.grooveD / 2, zM = zB + m.topH, zG1 = zM - DYSON.rimH, zG0 = zG1 - DYSON.grooveH, zS = zG0 - DYSON.grooveTaperH;
+          return [[-sockR,zB],[-sockR,zS],[-gR,zG0],[-gR,zG1],[-sockR,zG1],[-sockR,zM],[sockR,zM],[sockR,zG1],[gR,zG1],[gR,zG0],[sockR,zS],[sockR,zB]];
+        }
+        return [[-sockR,zB],[-sockR,zB+m.topH],[sockR,zB+m.topH],[sockR,zB]];
+      }
+      function topInPts(zB) {
+        if (state.topStyle === "cleantec") {
+          return [[-exitR,zB],[-boreR,zB+6],[-boreR,zB+40],[-mouthR,zB+m.topH],[mouthR,zB+m.topH],[boreR,zB+40],[boreR,zB+6],[exitR,zB]];
+        }
+        return [[-exitR,zB],[-exitR,zB+m.topH],[exitR,zB+m.topH],[exitR,zB]];
+      }
+
+      let outer, inner;
+      if (state.angle === 0) {
+        const z1 = state.bottomLength, z2 = state.bottomLength + m.transition;
+        const tO = topOutPts(z2), tI = topInPts(z2);
+        const lO = tO.slice(0, tO.length/2), rO = tO.slice(tO.length/2);
+        const lI = tI.slice(0, tI.length/2), rI = tI.slice(tI.length/2);
+        outer = [[off - tubeR, 0], [off - tubeR, z1], [-sockR, z2], ...lO, ...rO, [sockR, z2], [off + tubeR, z1], [off + tubeR, 0]];
+        inner = [[off - tubeRi, 0], [off - tubeRi, z1], ...lI, ...rI, [off + tubeRi, z1], [off + tubeRi, 0]];
+      } else {
+        const side = state.angle < 0 ? -1 : 1, mag = Math.abs(state.angle);
+        const bendR = Math.max(m.topOd, m.tubeOd) * 0.8;
+        const steps = Math.max(12, Math.round(mag));
+        const pos = (t) => [side * bendR * (1 - Math.cos(mag * t * Math.PI / 180)), -bendR * Math.sin(mag * t * Math.PI / 180)];
+        const tan = (t) => [side * Math.sin(mag * t * Math.PI / 180), -Math.cos(mag * t * Math.PI / 180)];
+        const dir = [Math.sin(state.angle * Math.PI / 180), -Math.cos(state.angle * Math.PI / 180)];
+        const end = pos(1);
+        const tEnd = [end[0] + dir[0] * state.bottomLength, end[1] + dir[1] * state.bottomLength];
+        const rim = tubeR * Math.sqrt(Math.max(0, 1 - dir[1]*dir[1]));
+        const lift = -(tEnd[1] - rim);
+        const sh = (p) => [p[0], p[1] + lift];
+        const inw = (t) => { const [tx,tz] = tan(t); return [-tz*side, tx*side]; };
+        const tO = topOutPts(0), tI = topInPts(0);
+        const lTip = tO.slice(0, tO.length/2).map(sh), rTip = tO.slice(tO.length/2).map(sh);
+        const lTipI = tI.slice(0, tI.length/2).map(sh), rTipI = tI.slice(tI.length/2).map(sh);
+        const out=[], ins=[], outA=[], inA=[];
+        for (let i=0;i<=steps;i++) {
+          const t=i/steps, p=pos(t), n=inw(t);
+          const oR = sockR + (tubeR - sockR)*t, iR = exitR + (tubeRi - exitR)*t;
+          out.push(sh([p[0]-n[0]*oR, p[1]-n[1]*oR])); ins.push(sh([p[0]+n[0]*oR, p[1]+n[1]*oR]));
+          outA.push(sh([p[0]-n[0]*iR, p[1]-n[1]*iR])); inA.push(sh([p[0]+n[0]*iR, p[1]+n[1]*iR]));
+        }
+        const nE = inw(1);
+        const eO = sh([tEnd[0]-nE[0]*tubeR, tEnd[1]-nE[1]*tubeR]), eI = sh([tEnd[0]+nE[0]*tubeR, tEnd[1]+nE[1]*tubeR]);
+        const eOA = sh([tEnd[0]-nE[0]*tubeRi, tEnd[1]-nE[1]*tubeRi]), eIA = sh([tEnd[0]+nE[0]*tubeRi, tEnd[1]+nE[1]*tubeRi]);
+        const lW = side < 0 ? ins : out, rW = side < 0 ? out : ins;
+        const lE = side < 0 ? eI : eO, rE = side < 0 ? eO : eI;
+        const lA = side < 0 ? inA : outA, rA = side < 0 ? outA : inA;
+        const lEA = side < 0 ? eIA : eOA, rEA = side < 0 ? eOA : eIA;
+        outer = [...lTip.slice().reverse(), ...lW, lE, rE, ...rW.slice().reverse(), ...rTip.slice().reverse()];
+        inner = [lEA, ...lA.slice().reverse(), ...lTipI, ...rTipI, ...rA, rEA];
+      }
+
+      const pts = outer.concat(inner);
+      const minX = Math.min(...pts.map(p=>p[0])), maxX = Math.max(...pts.map(p=>p[0]));
+      const minZ = Math.min(...pts.map(p=>p[1])), maxZ = Math.max(...pts.map(p=>p[1]));
+      const pad = compact ? { l: 12, r: 12, t: 10, b: 10 } : { l: 56, r: 138, t: 28, b: 22 };
+      const sc = compact ? Math.min(72 / (maxZ - minZ), 72 / (maxX - minX)) : Math.min(300 / (maxZ - minZ), 260 / (maxX - minX));
+      const W = pad.l + pad.r + (maxX - minX) * sc;
+      const H = pad.t + pad.b + (maxZ - minZ) * sc;
+      const xOf = (x) => pad.l + (x - minX) * sc;
+      const yOf = (z) => pad.t + (maxZ - z) * sc;
+      const ch = (arr) => arr.map(([x,z]) => `${xOf(x).toFixed(1)},${yOf(z).toFixed(1)}`).join(" ");
+
+      const stopMark = state.stopperSide !== "none" && state.angle === 0
+        ? `<line x1="${xOf(off - tubeR - 4).toFixed(1)}" y1="${yOf(state.bottomLength + m.transition/2).toFixed(1)}" x2="${xOf(off + tubeR + 4).toFixed(1)}" y2="${yOf(state.bottomLength + m.transition/2).toFixed(1)}" stroke="#8a530f" stroke-width="2" stroke-dasharray="3 2"/>`
+        : "";
+
+      const dims = compact ? "" : `
+        <line x1="22" y1="${yOf(minZ).toFixed(1)}" x2="22" y2="${yOf(maxZ).toFixed(1)}" stroke="#8a8175" stroke-width="1"/>
+        <text x="16" y="${((yOf(minZ)+yOf(maxZ))/2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 16 ${((yOf(minZ)+yOf(maxZ))/2).toFixed(1)})" fill="#5c564c" font-size="11.5" font-family="ui-monospace,Menlo,monospace">${(maxZ-minZ).toFixed(1)} mm</text>
+        <text x="${(xOf(maxX)+12).toFixed(1)}" y="${(yOf(maxZ)+14).toFixed(1)}" fill="#1c1915" font-size="11.5" font-family="ui-monospace,Menlo,monospace">${state.topStyle === "cleantec" ? "CLEANTEC D27" : state.topStyle === "dyson" ? "Dyson V6" : `Ø ${m.topId.toFixed(1)}/${m.topOd.toFixed(1)}`}</text>
+        <text x="${(xOf(maxX)+12).toFixed(1)}" y="${(yOf(minZ)-6).toFixed(1)}" fill="#1c1915" font-size="11.5" font-family="ui-monospace,Menlo,monospace">Ø ${m.tubeId.toFixed(1)}/${m.tubeOd.toFixed(1)} mm</text>
+        <text x="${(xOf(maxX)+12).toFixed(1)}" y="${(yOf(minZ)+9).toFixed(1)}" fill="#5c564c" font-size="10.5">${state.lang === "nl" ? "binnen / buiten" : "inside / outside"}</text>
+      `;
+
+      return `<svg viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" role="img" aria-label="Adapter cross section">
+        <polygon points="${ch(outer)}" fill="#d7e4d6" stroke="#0e5c32" stroke-width="1.5"/>
+        <polygon points="${ch(inner)}" fill="#fffcf7" stroke="#0e5c32" stroke-width="1"/>
+        ${stopMark}${dims}
+      </svg>`;
+    }
+
+    function renderMeasuringGuide() {
+      const nl = state.lang === "nl";
+      return `
+        <div class="guide-grid">
+          <div class="guide-item">
+            <h4>${nl ? "1. Schuift eroverheen (binnen Ø)" : "1. Slides over (inner Ø)"}</h4>
+            <svg viewBox="0 0 180 68" aria-label="Measure outer port">
+              <rect x="35" y="18" width="110" height="32" fill="#e6e1d6" stroke="#1c1915" stroke-width="1.2"/>
+              <line x1="35" y1="8" x2="145" y2="8" stroke="#0e5c32" stroke-width="1.5"/>
+              <line x1="35" y1="4" x2="35" y2="16" stroke="#0e5c32" stroke-width="1.2"/>
+              <line x1="145" y1="4" x2="145" y2="16" stroke="#0e5c32" stroke-width="1.2"/>
+              <text x="90" y="38" text-anchor="middle" font-size="10" fill="#1c1915" font-family="ui-monospace,monospace">${nl ? "Meet BUITENKANT poort" : "Measure OUTER port"}</text>
+            </svg>
+            <p>${nl ? "Meet de buitenkant van uw machinepoort of buis; onze adapter schuift er strak omheen." : "Measure the outside of your tool port or wand; our adapter slides over it."}</p>
+            <div class="photo-slot">${nl ? "Foto-slot: schuifmaat op buitenrand (Nano Banana 3)" : "Photo slot: caliper on outer port (Nano Banana 3)"}</div>
+          </div>
+          <div class="guide-item">
+            <h4>${nl ? "2. Schuift erin (buiten Ø)" : "2. Slides in (outer Ø)"}</h4>
+            <svg viewBox="0 0 180 68" aria-label="Measure inner bore">
+              <rect x="20" y="14" width="140" height="40" fill="#d7e4d6" stroke="#1c1915" stroke-width="1.2"/>
+              <rect x="44" y="14" width="92" height="40" fill="#fff" stroke="#1c1915" stroke-width="1"/>
+              <line x1="44" y1="34" x2="136" y2="34" stroke="#0e5c32" stroke-width="1.5"/>
+              <text x="90" y="29" text-anchor="middle" font-size="10" fill="#0e5c32" font-family="ui-monospace,monospace">${nl ? "Meet BINNENKANT mof" : "Measure INNER bore"}</text>
+            </svg>
+            <p>${nl ? "Meet de binnendiameter van uw slangmof; onze adapter steekt erin." : "Measure the inside diameter of your hose cuff; our adapter slides inside."}</p>
+            <div class="photo-slot">${nl ? "Foto-slot: binnenbekken schuifmaat (Nano Banana 3)" : "Photo slot: inside caliper jaws (Nano Banana 3)"}</div>
+          </div>
+          <div class="guide-item">
+            <h4>${nl ? "3. Conische / taps toelopende poort" : "3. Tapered port"}</h4>
+            <svg viewBox="0 0 180 68" aria-label="Measure tapered port">
+              <polygon points="40,56 54,14 126,14 140,56" fill="#e6e1d6" stroke="#1c1915" stroke-width="1.2"/>
+              <line x1="47" y1="35" x2="133" y2="35" stroke="#8a530f" stroke-width="1.6" stroke-dasharray="3 2"/>
+              <text x="90" y="31" text-anchor="middle" font-size="9.5" fill="#8a530f" font-family="ui-monospace,monospace">${nl ? "Meet op 15 mm diepte" : "Measure 15 mm in"}</text>
+            </svg>
+            <p>${nl ? "Loopt de poort taps toe? Meet halverwege de insteekdiepte (~15 mm vanaf de rand)." : "Port tapers slightly? Measure midway along the engagement (~15 mm from rim)."}</p>
+            <div class="photo-slot">${nl ? "Foto-slot: taps toelopende poort (Nano Banana 3)" : "Photo slot: tapered port depth (Nano Banana 3)"}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function stepperHtml(field, val, unit, min, max, step = 0.1) {
+      return `
+        <div class="va-stepper">
+          <button type="button" data-nudge="${field}" data-delta="${-step}" aria-label="Decrease">−</button>
+          <input type="number" data-field="${field}" value="${val}" min="${min}" max="${max}" step="${step}">
+          <span class="unit">${unit}</span>
+          <button type="button" data-nudge="${field}" data-delta="${step}" aria-label="Increase">+</button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // RENDER VARIANT A — WORKSHOP BENCH
+    // =========================================================================
+    function renderVariantA(c, m) {
+      const preset = getPreset(state.presetId);
+      const list = PRESETS.filter((p) => p.group === state.cat);
+      const custom = isCustomized();
+      return `
+        <div class="va-shell">
+          <div class="va-mobile-pin">
+            ${renderSectionSvg(m, true)}
+            <div class="mp-meta">
+              <strong>${preset ? preset[state.lang] : c.catCustom}</strong>
+              <div style="color:var(--muted)">Ø ${state.bottomDiameter.toFixed(1)} mm · ${state.angle}°</div>
+            </div>
+            <div class="mp-price tabular">€${m.pricing.totalEur.toFixed(2).replace(".", state.lang === "nl" ? "," : ".")}</div>
+          </div>
+
+          <header class="va-topbar">
+            <div>
+              <h1 class="va-brand">${c.title}</h1>
+              <p class="va-sub">${c.sub}</p>
+            </div>
+            <div class="va-lang" role="group" aria-label="Language">
+              <button type="button" data-lang="nl" aria-pressed="${state.lang === "nl"}">NL</button>
+              <button type="button" data-lang="en" aria-pressed="${state.lang === "en"}">EN</button>
+            </div>
+          </header>
+
+          <section class="va-presets">
+            <div class="va-presets-head">
+              <span class="va-kicker">${c.presetHeading}</span>
+              <div class="va-cat-tabs" role="tablist">
+                <button type="button" data-cat="workshop" aria-selected="${state.cat === "workshop"}">${c.catWorkshop}</button>
+                <button type="button" data-cat="household" aria-selected="${state.cat === "household"}">${c.catHousehold}</button>
+                <button type="button" data-cat="cordless" aria-selected="${state.cat === "cordless"}">${c.catCordless}</button>
+                <button type="button" data-preset="custom" aria-selected="${state.presetId === null}">${c.catCustom}</button>
+              </div>
+            </div>
+            <div class="va-preset-grid">
+              ${list.map((p) => `
+                <button type="button" class="va-preset-btn" data-preset="${p.id}" aria-pressed="${state.presetId === p.id}">
+                  <span class="pt">${p[state.lang]}</span>
+                  <span class="pm">${state.lang === "nl" ? p.metaNl : p.metaEn}</span>
+                </button>
+              `).join("")}
+            </div>
+          </section>
+
+          <div class="va-bench">
+            <div>
+              <section class="va-card">
+                <div class="va-section-title">
+                  <h2>${c.topEnd}</h2>
+                  ${custom ? `<span class="pill-custom">${c.customized}</span>` : ""}
+                </div>
+                ${preset ? `<div class="va-note-box">${state.lang === "nl" ? preset.noteNl : preset.noteEn}</div>` : ""}
+                <div class="va-field" style="margin-bottom:12px">
+                  <label>${c.connector}</label>
+                  <div class="va-seg three">
+                    <button type="button" data-set="topStyle" data-val="cleantec" aria-pressed="${state.topStyle === "cleantec"}">${c.cleantec}</button>
+                    <button type="button" data-set="topStyle" data-val="dyson" aria-pressed="${state.topStyle === "dyson"}">${c.dyson}</button>
+                    <button type="button" data-set="topStyle" data-val="tube" aria-pressed="${state.topStyle === "tube"}">${c.tube}</button>
+                  </div>
+                </div>
+                ${state.topStyle === "tube" ? `
+                  <div class="va-field-row">
+                    <div class="va-field"><label>${c.diameter}</label>${stepperHtml("topDiameter", state.topDiameter, "mm", 10, 120, 0.1)}</div>
+                    <div class="va-field"><label>${c.length}</label>${stepperHtml("topLength", state.topLength, "mm", 15, 60, 1)}</div>
+                  </div>
+                  <div class="va-field">
+                    <label>${c.fitFace}</label>
+                    <div class="va-seg">
+                      <button type="button" data-set="topMeasurement" data-val="inner" aria-pressed="${state.topMeasurement === "inner"}">${c.slidesOver}</button>
+                      <button type="button" data-set="topMeasurement" data-val="outer" aria-pressed="${state.topMeasurement === "outer"}">${c.slidesIn}</button>
+                    </div>
+                  </div>
+                ` : ""}
+              </section>
+
+              <section class="va-card">
+                <div class="va-section-title"><h2>${c.bottomEnd}</h2></div>
+                <div class="va-field-row">
+                  <div class="va-field"><label>${c.diameter}</label>${stepperHtml("bottomDiameter", state.bottomDiameter, "mm", 10, 120, 0.1)}</div>
+                  <div class="va-field"><label>${c.length}</label>${stepperHtml("bottomLength", state.bottomLength, "mm", 15, 60, 1)}</div>
+                </div>
+                <div class="va-field">
+                  <label>${c.fitFace}</label>
+                  <div class="va-seg">
+                    <button type="button" data-set="bottomMeasurement" data-val="inner" aria-pressed="${state.bottomMeasurement === "inner"}">${c.slidesOver}</button>
+                    <button type="button" data-set="bottomMeasurement" data-val="outer" aria-pressed="${state.bottomMeasurement === "outer"}">${c.slidesIn}</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="va-card">
+                <div class="va-section-title"><h2>${c.options}</h2></div>
+                <div class="va-field-row">
+                  <div class="va-field"><label>${c.wall}</label>${stepperHtml("wallThickness", state.wallThickness, "mm", 2.0, 4.0, 0.1)}</div>
+                  <div class="va-field"><label>${c.angle}</label>${stepperHtml("angle", state.angle, "°", -90, 90, 5)}</div>
+                </div>
+                ${m.warnWall ? `<div class="va-note-box warn">${c.wallWarn}</div>` : ""}
+                <div class="va-field" style="margin-bottom:12px">
+                  <label>${c.align}</label>
+                  <div class="va-seg">
+                    <button type="button" data-set="alignment" data-val="center" aria-pressed="${state.alignment === "center"}">${c.centered}</button>
+                    <button type="button" data-set="alignment" data-val="edge" aria-pressed="${state.alignment === "edge"}">${c.edge}</button>
+                  </div>
+                </div>
+                <div class="va-field" style="margin-bottom:12px">
+                  <label>${c.stopper}</label>
+                  <div class="va-seg four">
+                    <button type="button" data-set="stopperSide" data-val="none" aria-pressed="${state.stopperSide === "none"}">${c.stopNone}</button>
+                    <button type="button" data-set="stopperSide" data-val="inside" aria-pressed="${state.stopperSide === "inside"}">${c.stopIn}</button>
+                    <button type="button" data-set="stopperSide" data-val="outside" aria-pressed="${state.stopperSide === "outside"}">${c.stopOut}</button>
+                    <button type="button" data-set="stopperSide" data-val="both" aria-pressed="${state.stopperSide === "both"}">${c.stopBoth}</button>
+                  </div>
+                </div>
+                <details class="adv">
+                  <summary>${c.guideTitle} — ${state.lang === "nl" ? "hoe meet ik mijn stofzuiger op?" : "how do I measure my hose?"}</summary>
+                  ${renderMeasuringGuide()}
+                </details>
+              </section>
+            </div>
+
+            <aside class="va-card va-sticky">
+              <div class="va-section-title">
+                <h2>${c.sectionTitle}</h2>
+                <span class="tabular" style="font:500 12.5px/1 ui-monospace,monospace;color:var(--muted)">${c.optPrint}: ${state.printAllowance.toFixed(2)} mm</span>
+              </div>
+              ${renderSectionSvg(m)}
+              ${m.error ? `<div class="va-note-box err">${m.error}</div>` : ""}
+              <div class="va-price-plate">
+                <div class="va-price-hero">
+                  <div>
+                    <div class="va-price-num tabular">€${m.pricing.subtotal.toFixed(2).replace(".", state.lang === "nl" ? "," : ".")}</div>
+                    <div class="va-price-sub">${c.priceVat}</div>
+                  </div>
+                  <div style="width:116px">${stepperHtml("quantity", state.quantity, "×", 1, 20, 1)}</div>
+                </div>
+                <div class="va-price-sub" style="margin-top:6px">${c.shippingLine(m.pricing.remFree)}</div>
+                <button type="button" class="va-cta" data-action="order" ${m.error ? "disabled" : ""}>${c.orderCta(m.pricing.totalEur)}</button>
+                <button type="button" class="va-secondary" data-action="stl" ${m.error ? "disabled" : ""}>${c.stlCta}</button>
+                ${state.showCheckoutStub ? `<div class="checkout-modal">${c.checkoutStub}</div>` : ""}
+              </div>
+            </aside>
+          </div>
+
+          <footer class="va-legal">
+            <div><strong>${c.trademark}</strong></div>
+            <div>${c.safety} · ${c.reprint}</div>
+          </footer>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // RENDER VARIANT B — GUIDED STEPPER (3-Step Technical Manual)
+    // =========================================================================
+    function renderVariantB(c, m) {
+      const preset = getPreset(state.presetId);
+      const groups = [
+        ["workshop", c.catWorkshop],
+        ["household", c.catHousehold],
+        ["cordless", c.catCordless],
+      ];
+      let stepHtml = "";
+      if (state.step === 1) {
+        stepHtml = `
+          ${groups.map(([gid, gname]) => `
+            <div class="vb-dir-group">
+              <h3>${gname}</h3>
+              <div class="vb-dir-list">
+                ${PRESETS.filter(p => p.group === gid).map(p => `
+                  <button type="button" class="vb-dir-row" data-preset="${p.id}" aria-pressed="${state.presetId === p.id}">
+                    <span>
+                      <span class="r-name">${p[state.lang]}</span>
+                      <span class="r-hint">${state.lang === "nl" ? p.metaNl : p.metaEn}</span>
+                    </span>
+                    <span class="r-spec">${p.d.topStyle === "cleantec" ? "D27" : p.d.topStyle === "dyson" ? "V6" : `${p.d.topDiameter}→${p.d.bottomDiameter}`}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          `).join("")}
+          <button type="button" class="vb-btn-ghost" style="width:100%;min-height:46px" data-preset="custom">${c.catCustom}</button>
+          <div class="vb-nav-footer">
+            <span></span>
+            <button type="button" class="vb-btn-primary" data-step="2">${c.next}</button>
+          </div>
+        `;
+      } else if (state.step === 2) {
+        stepHtml = `
+          ${preset ? `<div class="va-note-box" style="background:var(--ochre-bg);border-left-color:var(--ochre)">${state.lang === "nl" ? preset.noteNl : preset.noteEn}</div>` : ""}
+          <div class="va-field" style="margin-bottom:12px">
+            <label>${c.topEnd} — ${c.connector}</label>
+            <div class="va-seg three">
+              <button type="button" data-set="topStyle" data-val="cleantec" aria-pressed="${state.topStyle === "cleantec"}">${c.cleantec}</button>
+              <button type="button" data-set="topStyle" data-val="dyson" aria-pressed="${state.topStyle === "dyson"}">${c.dyson}</button>
+              <button type="button" data-set="topStyle" data-val="tube" aria-pressed="${state.topStyle === "tube"}">${c.tube}</button>
+            </div>
+          </div>
+          ${state.topStyle === "tube" ? `
+            <div class="va-field-row">
+              <div class="va-field"><label>${c.topEnd} ${c.diameter}</label>${stepperHtml("topDiameter", state.topDiameter, "mm", 10, 120, 0.1)}</div>
+              <div class="va-field"><label>${c.fitFace}</label>
+                <div class="va-seg">
+                  <button type="button" data-set="topMeasurement" data-val="inner" aria-pressed="${state.topMeasurement === "inner"}">${c.slidesOver}</button>
+                  <button type="button" data-set="topMeasurement" data-val="outer" aria-pressed="${state.topMeasurement === "outer"}">${c.slidesIn}</button>
+                </div>
+              </div>
+            </div>
+          ` : ""}
+          <div class="va-field-row">
+            <div class="va-field"><label>${c.bottomEnd} ${c.diameter}</label>${stepperHtml("bottomDiameter", state.bottomDiameter, "mm", 10, 120, 0.1)}</div>
+            <div class="va-field"><label>${c.fitFace}</label>
+              <div class="va-seg">
+                <button type="button" data-set="bottomMeasurement" data-val="inner" aria-pressed="${state.bottomMeasurement === "inner"}">${c.slidesOver}</button>
+                <button type="button" data-set="bottomMeasurement" data-val="outer" aria-pressed="${state.bottomMeasurement === "outer"}">${c.slidesIn}</button>
+              </div>
+            </div>
+          </div>
+
+          <details class="adv" open>
+            <summary>${c.guideTitle}</summary>
+            ${renderMeasuringGuide()}
+          </details>
+
+          <details class="adv">
+            <summary>${c.options} (${state.angle}°, ${state.wallThickness} mm, ${state.stopperSide})</summary>
+            <div class="va-field-row" style="margin-top:10px">
+              <div class="va-field"><label>${c.wall}</label>${stepperHtml("wallThickness", state.wallThickness, "mm", 2.0, 4.0, 0.1)}</div>
+              <div class="va-field"><label>${c.angle}</label>${stepperHtml("angle", state.angle, "°", -90, 90, 5)}</div>
+            </div>
+            <div class="va-field-row">
+              <div class="va-field"><label>${c.length} (${c.bottomEnd})</label>${stepperHtml("bottomLength", state.bottomLength, "mm", 15, 60, 1)}</div>
+              <div class="va-field"><label>${c.allow}</label>${stepperHtml("printAllowance", state.printAllowance, "mm", 0, 0.6, 0.05)}</div>
+            </div>
+            <div class="va-field" style="margin-bottom:10px"><label>${c.align}</label>
+              <div class="va-seg">
+                <button type="button" data-set="alignment" data-val="center" aria-pressed="${state.alignment === "center"}">${c.centered}</button>
+                <button type="button" data-set="alignment" data-val="edge" aria-pressed="${state.alignment === "edge"}">${c.edge}</button>
+              </div>
+            </div>
+            <div class="va-field"><label>${c.stopper}</label>
+              <div class="va-seg four">
+                <button type="button" data-set="stopperSide" data-val="none" aria-pressed="${state.stopperSide === "none"}">${c.stopNone}</button>
+                <button type="button" data-set="stopperSide" data-val="inside" aria-pressed="${state.stopperSide === "inside"}">${c.stopIn}</button>
+                <button type="button" data-set="stopperSide" data-val="outside" aria-pressed="${state.stopperSide === "outside"}">${c.stopOut}</button>
+                <button type="button" data-set="stopperSide" data-val="both" aria-pressed="${state.stopperSide === "both"}">${c.stopBoth}</button>
+              </div>
+            </div>
+          </details>
+
+          <div class="vb-nav-footer">
+            <button type="button" class="vb-btn-ghost" data-step="1">${c.back}</button>
+            <button type="button" class="vb-btn-primary" data-step="3" ${m.error ? "disabled" : ""}>${c.next}</button>
+          </div>
+        `;
+      } else {
+        stepHtml = `
+          <h2 style="margin:0 0 12px;font-size:18px">${c.step3}</h2>
+          <div class="va-field-row">
+            <div class="va-field"><label>${c.qty}</label>${stepperHtml("quantity", state.quantity, "×", 1, 20, 1)}</div>
+            <div class="va-field"><label>${state.lang === "nl" ? "Materiaal & levertijd" : "Material & dispatch"}</label>
+              <div style="padding:10px;background:var(--well);border-radius:6px;font-size:13.5px">PETG · 2 ${state.lang === "nl" ? "werkdagen (NL)" : "working days (NL)"}</div>
+            </div>
+          </div>
+          <p style="font-size:13.5px;color:var(--muted)">${c.shippingLine(m.pricing.remFree)}<br>${c.reprint}</p>
+          <button type="button" class="va-cta" data-action="order" ${m.error ? "disabled" : ""}>${c.orderCta(m.pricing.totalEur)}</button>
+          <button type="button" class="va-secondary" data-action="stl" ${m.error ? "disabled" : ""}>${c.stlCta}</button>
+          ${state.showCheckoutStub ? `<div class="checkout-modal">${c.checkoutStub}</div>` : ""}
+          <div class="vb-nav-footer">
+            <button type="button" class="vb-btn-ghost" data-step="2">${c.back}</button>
+            <span></span>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="vb-shell">
+          <header class="vb-header">
+            <div class="vb-title-block">
+              <h1>${c.title}</h1>
+              <span>apps.meloencreations.com/vacuum</span>
+            </div>
+            <div class="va-lang" role="group" aria-label="Language">
+              <button type="button" data-lang="nl" aria-pressed="${state.lang === "nl"}">NL</button>
+              <button type="button" data-lang="en" aria-pressed="${state.lang === "en"}">EN</button>
+            </div>
+          </header>
+
+          <nav class="vb-steps" aria-label="Steps">
+            <button type="button" class="vb-step-btn" data-step="1" aria-current="${state.step === 1 ? "step" : "false"}">
+              <span class="num">01</span><span><span class="st-title">${c.step1}</span><span class="st-sub">${c.step1Sub}</span></span>
+            </button>
+            <button type="button" class="vb-step-btn" data-step="2" aria-current="${state.step === 2 ? "step" : "false"}">
+              <span class="num">02</span><span><span class="st-title">${c.step2}</span><span class="st-sub">${c.step2Sub}</span></span>
+            </button>
+            <button type="button" class="vb-step-btn" data-step="3" aria-current="${state.step === 3 ? "step" : "false"}">
+              <span class="num">03</span><span><span class="st-title">${c.step3}</span><span class="st-sub">${c.step3Sub}</span></span>
+            </button>
+          </nav>
+
+          <div class="vb-main">
+            <section class="vb-pane">${stepHtml}</section>
+            <aside class="vb-rail">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <strong style="font-size:13px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted)">${c.sectionTitle}</strong>
+                ${isCustomized() ? `<span class="pill-custom">${c.customized}</span>` : ""}
+              </div>
+              <div class="vb-svg-wrap">${renderSectionSvg(m)}</div>
+              ${m.error ? `<div class="va-note-box err">${m.error}</div>` : ""}
+              ${m.warnWall ? `<div class="va-note-box warn">${c.wallWarn}</div>` : ""}
+              <div class="vb-rail-price">
+                <span style="font-size:13px;color:var(--muted)">${state.quantity}× PETG</span>
+                <strong class="tabular">€${m.pricing.subtotal.toFixed(2).replace(".", state.lang === "nl" ? "," : ".")}</strong>
+              </div>
+              <div style="font-size:12px;color:var(--muted)">${c.shippingLine(m.pricing.remFree)}</div>
+            </aside>
+          </div>
+
+          <footer class="va-legal">
+            <div><strong>${c.trademark}</strong></div>
+            <div>${c.safety}</div>
+          </footer>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // RENDER VARIANT C — SPLIT SPEC SHEET (Fixed Drafting Canvas + Spec Ledger)
+    // =========================================================================
+    function renderVariantC(c, m) {
+      const preset = getPreset(state.presetId);
+      return `
+        <div class="vc-grid">
+          <section class="vc-canvas">
+            <div class="vc-canvas-top">
+              <h1>${c.title}</h1>
+              <div style="display:flex;gap:8px;align-items:center">
+                <div class="vc-view-tabs">
+                  <button type="button" data-ctab="section" aria-pressed="${state.canvasTab === "section"}">${c.sectionTitle}</button>
+                  <button type="button" data-ctab="guide" aria-pressed="${state.canvasTab === "guide"}">${c.guideTitle}</button>
+                </div>
+                <div class="va-lang">
+                  <button type="button" data-lang="nl" aria-pressed="${state.lang === "nl"}">NL</button>
+                  <button type="button" data-lang="en" aria-pressed="${state.lang === "en"}">EN</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="vc-stage">
+              ${state.canvasTab === "section" ? renderSectionSvg(m) : renderMeasuringGuide()}
+            </div>
+
+            <div class="vc-dock">
+              <div>
+                <div class="vc-dock-price tabular">€${m.pricing.totalEur.toFixed(2).replace(".", state.lang === "nl" ? "," : ".")}</div>
+                <div class="vc-dock-meta">${c.shippingLine(m.pricing.remFree)}</div>
+              </div>
+              <div class="vc-dock-actions">
+                <button type="button" class="vb-btn-ghost" data-action="stl" ${m.error ? "disabled" : ""}>STL (${state.lang === "nl" ? "gratis" : "free"})</button>
+                <button type="button" class="vb-btn-primary" data-action="order" ${m.error ? "disabled" : ""}>${state.lang === "nl" ? "Bestel (iDEAL | Wero)" : "Order (iDEAL | Wero)"}</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="vc-ledger">
+            <h2>01 / ${c.step1} ${isCustomized() ? `· ${c.customized}` : ""}</h2>
+            <div class="va-cat-tabs" style="margin-bottom:8px">
+              <button type="button" data-cat="workshop" aria-selected="${state.cat === "workshop"}">${c.catWorkshop}</button>
+              <button type="button" data-cat="household" aria-selected="${state.cat === "household"}">${c.catHousehold}</button>
+              <button type="button" data-cat="cordless" aria-selected="${state.cat === "cordless"}">${c.catCordless}</button>
+              <button type="button" data-preset="custom" aria-selected="${state.presetId === null}">${c.catCustom}</button>
+            </div>
+            <div class="vc-preset-pills">
+              ${PRESETS.filter(p => p.group === state.cat).map(p => `
+                <button type="button" data-preset="${p.id}" aria-pressed="${state.presetId === p.id}">${p[state.lang]}</button>
+              `).join("")}
+            </div>
+            ${preset ? `<div class="va-note-box">${state.lang === "nl" ? preset.noteNl : preset.noteEn}</div>` : ""}
+
+            <h2>02 / ${c.topEnd}</h2>
+            <div class="vc-ledger-row">
+              <span class="lk">${c.connector}</span>
+              <div class="va-seg three">
+                <button type="button" data-set="topStyle" data-val="cleantec" aria-pressed="${state.topStyle === "cleantec"}">${c.cleantec}</button>
+                <button type="button" data-set="topStyle" data-val="dyson" aria-pressed="${state.topStyle === "dyson"}">${c.dyson}</button>
+                <button type="button" data-set="topStyle" data-val="tube" aria-pressed="${state.topStyle === "tube"}">${c.tube}</button>
+              </div>
+            </div>
+            ${state.topStyle === "tube" ? `
+              <div class="vc-ledger-row"><span class="lk">${c.diameter}</span>${stepperHtml("topDiameter", state.topDiameter, "mm", 10, 120, 0.1)}</div>
+              <div class="vc-ledger-row"><span class="lk">${c.fitFace}</span>
+                <div class="va-seg">
+                  <button type="button" data-set="topMeasurement" data-val="inner" aria-pressed="${state.topMeasurement === "inner"}">${c.slidesOver}</button>
+                  <button type="button" data-set="topMeasurement" data-val="outer" aria-pressed="${state.topMeasurement === "outer"}">${c.slidesIn}</button>
+                </div>
+              </div>
+              <div class="vc-ledger-row"><span class="lk">${c.length}</span>${stepperHtml("topLength", state.topLength, "mm", 15, 60, 1)}</div>
+            ` : ""}
+
+            <h2>03 / ${c.bottomEnd}</h2>
+            <div class="vc-ledger-row"><span class="lk">${c.diameter}</span>${stepperHtml("bottomDiameter", state.bottomDiameter, "mm", 10, 120, 0.1)}</div>
+            <div class="vc-ledger-row"><span class="lk">${c.fitFace}</span>
+              <div class="va-seg">
+                <button type="button" data-set="bottomMeasurement" data-val="inner" aria-pressed="${state.bottomMeasurement === "inner"}">${c.slidesOver}</button>
+                <button type="button" data-set="bottomMeasurement" data-val="outer" aria-pressed="${state.bottomMeasurement === "outer"}">${c.slidesIn}</button>
+              </div>
+            </div>
+            <div class="vc-ledger-row"><span class="lk">${c.length}</span>${stepperHtml("bottomLength", state.bottomLength, "mm", 15, 60, 1)}</div>
+
+            <h2>04 / ${c.options}</h2>
+            <div class="vc-ledger-row"><span class="lk">${c.wall}</span>${stepperHtml("wallThickness", state.wallThickness, "mm", 2.0, 4.0, 0.1)}</div>
+            ${m.warnWall ? `<div class="va-note-box warn" style="margin-top:8px">${c.wallWarn}</div>` : ""}
+            <div class="vc-ledger-row"><span class="lk">${c.angle}</span>${stepperHtml("angle", state.angle, "°", -90, 90, 5)}</div>
+            <div class="vc-ledger-row"><span class="lk">${c.align}</span>
+              <div class="va-seg">
+                <button type="button" data-set="alignment" data-val="center" aria-pressed="${state.alignment === "center"}">${c.centered}</button>
+                <button type="button" data-set="alignment" data-val="edge" aria-pressed="${state.alignment === "edge"}">${c.edge}</button>
+              </div>
+            </div>
+            <div class="vc-ledger-row"><span class="lk">${c.stopper}</span>
+              <div class="va-seg four">
+                <button type="button" data-set="stopperSide" data-val="none" aria-pressed="${state.stopperSide === "none"}">${c.stopNone}</button>
+                <button type="button" data-set="stopperSide" data-val="inside" aria-pressed="${state.stopperSide === "inside"}">${c.stopIn}</button>
+                <button type="button" data-set="stopperSide" data-val="outside" aria-pressed="${state.stopperSide === "outside"}">${c.stopOut}</button>
+                <button type="button" data-set="stopperSide" data-val="both" aria-pressed="${state.stopperSide === "both"}">${c.stopBoth}</button>
+              </div>
+            </div>
+            <div class="vc-ledger-row"><span class="lk">${c.qty}</span>${stepperHtml("quantity", state.quantity, "×", 1, 20, 1)}</div>
+            ${m.error ? `<div class="va-note-box err" style="margin-top:10px">${m.error}</div>` : ""}
+            ${state.showCheckoutStub ? `<div class="checkout-modal">${c.checkoutStub}</div>` : ""}
+
+            <footer class="va-legal">
+              <div><strong>${c.trademark}</strong></div>
+              <div>${c.safety} · ${c.reprint}</div>
+            </footer>
+          </section>
+        </div>
+      `;
+    }
+
+    function setVariant(key) {
+      const found = VARIANTS.find(v => v.key === key) || VARIANTS[0];
+      state.variant = found.key;
+      document.body.setAttribute("data-variant", found.key);
+      document.getElementById("variant-label").textContent = `${found.key} — ${found.name}`;
+      try {
+        const url = new URL(location.href);
+        url.searchParams.set("variant", found.key);
+        history.replaceState(null, "", url.toString());
+      } catch (_) {}
+      render();
+    }
+
+    function cycleVariant(dir) {
+      const idx = VARIANTS.findIndex(v => v.key === state.variant);
+      const next = VARIANTS[(idx + dir + VARIANTS.length) % VARIANTS.length];
+      setVariant(next.key);
+    }
+
+    function render() {
+      document.documentElement.lang = state.lang;
+      const c = COPY[state.lang];
+      const m = computeModel();
+      const root = document.getElementById("app");
+      if (state.variant === "A") root.innerHTML = renderVariantA(c, m);
+      else if (state.variant === "B") root.innerHTML = renderVariantB(c, m);
+      else root.innerHTML = renderVariantC(c, m);
+    }
+
+    document.getElementById("prev-variant").addEventListener("click", () => cycleVariant(-1));
+    document.getElementById("next-variant").addEventListener("click", () => cycleVariant(1));
+
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable) return;
+      if (e.key === "ArrowLeft") cycleVariant(-1);
+      if (e.key === "ArrowRight") cycleVariant(1);
+    });
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn || btn.closest(".proto-switcher")) return;
+      if (btn.dataset.lang) { state.lang = btn.dataset.lang; render(); return; }
+      if (btn.dataset.cat) { state.cat = btn.dataset.cat; render(); return; }
+      if (btn.dataset.step) { state.step = Number(btn.dataset.step); render(); return; }
+      if (btn.dataset.ctab) { state.canvasTab = btn.dataset.ctab; render(); return; }
+      if (btn.dataset.preset) {
+        applyPreset(btn.dataset.preset === "custom" ? null : btn.dataset.preset);
+        state.showCheckoutStub = false;
+        render(); return;
+      }
+      if (btn.dataset.set) {
+        state[btn.dataset.set] = btn.dataset.val;
+        render(); return;
+      }
+      if (btn.dataset.nudge) {
+        const f = btn.dataset.nudge;
+        const delta = Number(btn.dataset.delta);
+        const raw = Math.round(((Number(state[f]) || 0) + delta) * 100) / 100;
+        const bounds = {
+          topDiameter: [10, 120], bottomDiameter: [10, 120],
+          topLength: [15, 60], bottomLength: [15, 60],
+          wallThickness: [2.0, 4.0], angle: [-90, 90],
+          printAllowance: [0, 0.6], quantity: [1, 20],
+        }[f] || [-999, 999];
+        state[f] = Math.max(bounds[0], Math.min(bounds[1], raw));
+        render(); return;
+      }
+      if (btn.dataset.action === "order") { state.showCheckoutStub = !state.showCheckoutStub; render(); return; }
+      if (btn.dataset.action === "stl") {
+        alert(state.lang === "nl"
+          ? "Prototype-stub: gratis STL-download werkt onafhankelijk van bestellen."
+          : "Prototype stub: free STL download works independently of ordering.");
+      }
+    });
+
+    document.addEventListener("change", (e) => {
+      const inp = e.target.closest("input[data-field]");
+      if (!inp) return;
+      const val = Number(inp.value);
+      if (Number.isFinite(val)) {
+        state[inp.dataset.field] = val;
+        render();
+      }
+    });
+
+    // Boot from ?variant=A|B|C
+    const initial = new URLSearchParams(location.search).get("variant");
+    setVariant(initial && VARIANTS.some(v => v.key === initial.toUpperCase()) ? initial.toUpperCase() : "A");
+  </script>
+</body>
+</html>
