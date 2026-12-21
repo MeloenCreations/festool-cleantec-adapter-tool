@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 76" fill="none" role="img" aria-label="MeloenCreations logo mark">
+  <!-- Semicircular watermelon rind matching scad/cleantec_adapter.scad melon_logo_2d() -->
+  <path fill="#1BD78E" fill-rule="evenodd" d="M 1 2 A 74 69 0 0 0 149 2 L 136 2 A 61 57 0 0 1 14 2 Z"/>
+  <!-- 5 radial teardrop seeds -->
+  <g fill="#1BD78E" transform="translate(75,2)">
+    <ellipse cx="0" cy="34.3" rx="6.5" ry="10.4"/>
+    <ellipse cx="-22.6" cy="27.4" rx="6.7" ry="10.5" transform="rotate(39.5 -22.6 27.4)"/>
+    <ellipse cx="22.6" cy="27.4" rx="6.7" ry="10.5" transform="rotate(-39.5 22.6 27.4)"/>
+    <ellipse cx="-38.6" cy="10.3" rx="6.9" ry="10.7" transform="rotate(75 -38.6 10.3)"/>
+    <ellipse cx="38.6" cy="10.3" rx="6.9" ry="10.7" transform="rotate(-75 38.6 10.3)"/>
+  </g>
+</svg>

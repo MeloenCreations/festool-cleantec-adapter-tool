@@ -187,6 +187,42 @@ class PricingValidationUrlTests(unittest.TestCase):
         self.assertIn('top_style = "cleantec";', scad)
         self.assertIn("diameter = 32;", scad)
         self.assertIn("lead_in_chamfer = 0.8;", scad)
+        wm = generate.read_scad_watermark(scad)
+        self.assertTrue(wm["verified"])
+        self.assertTrue(wm["header_verified"])
+        self.assertTrue(wm["has_logo_geometry"])
+        self.assertTrue(wm["logo_enabled"])
+        self.assertTrue(str(wm["watermark_id"]).startswith("MC-VAC-1-"))
+
+    def test_stl_watermark_header_and_attribute_survival(self):
+        triangles = 240
+        raw = b"OpenSCAD Model".ljust(80, b"\x00") + struct.pack("<I", triangles) + (b"\x00" * 50 * triangles)
+        stamped = generate.apply_stl_watermark(raw, source="FREE", fingerprint="deadbeef")
+        self.assertEqual(len(stamped), len(raw))
+        self.assertFalse(stamped.startswith(b"solid "))
+
+        info = generate.read_stl_watermark(stamped)
+        self.assertTrue(info["verified"])
+        self.assertTrue(info["header_verified"])
+        self.assertTrue(info["attribute_verified"])
+        self.assertEqual(info["source"], "FREE")
+        self.assertEqual(info["fingerprint"], "deadbeef")
+        # 240 triangles fits 3 redundant copies of the ~37-byte signature
+        self.assertEqual(len(info["attribute_matches"]), 3)
+
+        # Ensure bit 15 (VisCAM color flag) is never set on any triangle attribute
+        for idx in range(triangles):
+            attr = struct.unpack_from("<H", stamped, 84 + idx * 50 + 48)[0]
+            self.assertEqual(attr & 0x8000, 0)
+
+        # Even if someone wipes the 80-byte STL header, the hidden attribute watermark survives
+        wiped = b"Blender Export".ljust(80, b"\x00") + stamped[80:]
+        info_wiped = generate.read_stl_watermark(wiped)
+        self.assertFalse(info_wiped["header_verified"])
+        self.assertTrue(info_wiped["attribute_verified"])
+        self.assertTrue(info_wiped["verified"])
+        self.assertEqual(info_wiped["source"], "FREE")
+        self.assertEqual(info_wiped["fingerprint"], "deadbeef")
 
 
 if __name__ == "__main__":

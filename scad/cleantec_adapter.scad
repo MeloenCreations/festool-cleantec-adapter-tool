@@ -103,6 +103,8 @@ resolution = 0; // [0:16:720]
 lead_in_chamfer = 0.8; // [0:0.1:2]
 
 /* [Hidden] */
+// Subtle recessed MeloenCreations watermelon mark on a non-mating outer face.
+watermark_logo = true;
 // Female CLEANTEC socket, in millimetres. Nominal values match the plug;
 // optimize_print opens the inner faces by print_allowance so FDM prints
 // still take a stock hose tip. The outer shell diameter is not a mating
@@ -459,6 +461,139 @@ module top_extras() {
         cleantec_lips();
 }
 
+// MeloenCreations watermelon slice brand mark (2D centered around origin,
+// total width `w`, total height `0.466 * w`). All dimensions are self-contained
+// so exported .scad files need no external SVG asset.
+module melon_seed_2d(R, dist, ang, maj, mn) {
+    rotate([0, 0, ang])
+        translate([0, -dist * R])
+            hull() {
+                translate([0, 0.48 * maj * R])
+                    circle(r = 0.52 * mn * R, $fn = 16);
+                translate([0, -0.35 * maj * R])
+                    circle(r = mn * R, $fn = 20);
+            }
+}
+
+module melon_logo_2d(w) {
+    R = w / 2;
+    translate([0, 0.466 * R]) {
+        difference() {
+            intersection() {
+                scale([1, 0.932]) circle(r = R, $fn = 48);
+                translate([-R - 1, -R - 1]) square([2 * R + 2, R + 1]);
+            }
+            scale([0.824, 0.770]) circle(r = R, $fn = 48);
+        }
+        melon_seed_2d(R, 0.464,   0.0, 0.141, 0.088);
+        melon_seed_2d(R, 0.480, -39.5, 0.142, 0.090);
+        melon_seed_2d(R, 0.480,  39.5, 0.142, 0.090);
+        melon_seed_2d(R, 0.540, -75.0, 0.145, 0.093);
+        melon_seed_2d(R, 0.540,  75.0, 0.145, 0.093);
+    }
+}
+
+// Uniform-depth cylindrical deboss on the -Y neutral outer face (orthogonal to
+// both X edge shifts and X-Z bends).
+module cyl_brand_deboss(r_outer, z_center, w, depth, flip_z = false) {
+    band_h = w * 0.7 + 2;
+    translate([0, 0, z_center])
+        intersection() {
+            rotate([90, flip_z ? 180 : 0, 0])
+                linear_extrude(height = r_outer + 2, convexity = 6)
+                    melon_logo_2d(w);
+            difference() {
+                cylinder(h = band_h, r = r_outer + 2, center = true);
+                cylinder(h = band_h + 1, r = max(eps, r_outer - depth), center = true);
+            }
+        }
+}
+
+// Uniform-depth conical deboss fallback on a straight transition cone when both
+// tube ends use outer-diameter mating faces.
+module cone_brand_deboss(r1, r2, h, z0, w, depth) {
+    r_max = max(r1, r2);
+    z_mid = z0 + h / 2;
+    intersection() {
+        translate([0, 0, z_mid])
+            rotate([90, 0, 0])
+                linear_extrude(height = r_max + 2, convexity = 6)
+                    melon_logo_2d(w);
+        translate([0, 0, z0])
+            difference() {
+                cylinder(h = h, r1 = r1 + 2, r2 = r2 + 2);
+                translate([0, 0, -0.5])
+                    cylinder(
+                        h = h + 1,
+                        r1 = max(eps, r1 - depth),
+                        r2 = max(eps, r2 - depth)
+                    );
+            }
+    }
+}
+
+// Select one guaranteed non-mating outer face for the brand deboss.
+brand_on_top_cleantec = watermark_logo && top_style == "cleantec";
+brand_on_top_tube =
+    watermark_logo && !brand_on_top_cleantec &&
+    top_style == "tube" && top_measurement == "inner" &&
+    wall_thickness >= 1.5 && top_wall_length >= 12 && top_tube_od >= 20;
+brand_on_bottom_tube =
+    watermark_logo && !brand_on_top_cleantec && !brand_on_top_tube &&
+    measurement == "inner" &&
+    wall_thickness >= 1.5 && wall_length >= 14 && tube_od >= 20;
+brand_on_transition =
+    watermark_logo && !brand_on_top_cleantec && !brand_on_top_tube && !brand_on_bottom_tube &&
+    angle == 0 && alignment != "edge" && !stopper_outside &&
+    wall_thickness >= 1.5 && transition_h >= 8 && min(tube_od, socket_od) >= 22;
+
+module brand_deboss_straight(z_tube1, z_sock0, bottom_x = 0) {
+    if (brand_on_top_cleantec) {
+        // Outer CLEANTEC shell (4.15 mm solid wall) below the locking shelves.
+        cyl_brand_deboss(cleantec_od / 2, z_sock0 + 11.5, 12.0, 0.45);
+    } else if (brand_on_top_tube) {
+        r_out = top_tube_od / 2;
+        w = min(12.0, r_out * 0.72, (top_wall_length - 4) * 1.6);
+        d = min(0.45, wall_thickness * 0.25);
+        if (w >= 7.5)
+            cyl_brand_deboss(r_out, z_sock0 + top_wall_length / 2, w, d);
+    } else if (brand_on_bottom_tube) {
+        r_out = tube_od / 2;
+        w = min(12.0, r_out * 0.72, (wall_length - 4) * 1.6);
+        d = min(0.45, wall_thickness * 0.25);
+        z_pos = wall_length >= 26 ? 9.0 : wall_length / 2;
+        if (w >= 7.5)
+            translate([bottom_x, 0, 0])
+                cyl_brand_deboss(r_out, z_pos, w, d);
+    } else if (brand_on_transition) {
+        w = min(10.0, min(tube_od, socket_od) * 0.34, transition_h * 1.45);
+        d = min(0.42, wall_thickness * 0.24);
+        if (w >= 7.5)
+            cone_brand_deboss(tube_od / 2, socket_od / 2, transition_h, z_tube1, w, d);
+    }
+}
+
+module brand_deboss_bent(tube_origin, tube_dir) {
+    if (brand_on_top_cleantec) {
+        cyl_brand_deboss(cleantec_od / 2, 11.5, 12.0, 0.45);
+    } else if (brand_on_top_tube) {
+        r_out = top_tube_od / 2;
+        w = min(12.0, r_out * 0.72, (top_wall_length - 4) * 1.6);
+        d = min(0.45, wall_thickness * 0.25);
+        if (w >= 7.5)
+            cyl_brand_deboss(r_out, top_wall_length / 2, w, d);
+    } else if (brand_on_bottom_tube) {
+        r_out = tube_od / 2;
+        w = min(12.0, r_out * 0.72, (wall_length - 4) * 1.6);
+        d = min(0.45, wall_thickness * 0.25);
+        z_pos = wall_length >= 26 ? wall_length - 9.0 : wall_length / 2;
+        if (w >= 7.5)
+            translate(tube_origin)
+                orient_z_to(tube_dir)
+                    cyl_brand_deboss(r_out, z_pos, w, d, flip_z = true);
+    }
+}
+
 // 2D stopper profile. Y is along the adapter axis (print Z when straight).
 // The wall edge follows the cone from r_lo to r_hi so the ridge merges with
 // no gap. Tip height H is measured from the mid-span wall. The top and bottom
@@ -683,6 +818,7 @@ module centered_adapter() {
                 cylinder(h = transition_h + 2 * eps,
                          r1 = tube_id / 2, r2 = socket_exit_d / 2);
             translate([0, 0, z_sock0]) top_void();
+            brand_deboss_straight(z_tube1, z_sock0, 0);
         }
     }
 
@@ -719,6 +855,7 @@ module edge_adapter() {
                     cylinder(h = 0.4, r = socket_exit_d / 2, center = true);
             }
             translate([0, 0, z_sock0]) top_void();
+            brand_deboss_straight(z_tube1, z_sock0, edge_offset);
         }
     }
 
@@ -796,6 +933,7 @@ module bent_adapter() {
                     orient_z_to(tube_dir)
                         sized_tube_void(wall_length + 0.4, tube_id / 2, measurement, true);
                 top_void();
+                brand_deboss_bent(tube_origin, tube_dir);
             }
         }
 

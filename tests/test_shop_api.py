@@ -180,7 +180,8 @@ class ShopEndToEndTests(unittest.TestCase):
 
         stl_resp = self.client.get(f"/vacuum/admin/orders/{order_id}/files/{order_id}.stl", headers=headers)
         self.assertEqual(stl_resp.status_code, 200)
-        self.assertEqual(stl_resp.content, _fake_binary_stl(6))
+        self.assertEqual(stl_resp.content[80:], _fake_binary_stl(6)[80:])
+        self.assertIn(f"ORD:{order_id}".encode("ascii"), stl_resp.content[:80])
 
         scad_resp = self.client.get(f"/vacuum/admin/orders/{order_id}/files/{order_id}.scad", headers=headers)
         self.assertEqual(scad_resp.status_code, 200)
@@ -342,6 +343,46 @@ class ShopEndToEndTests(unittest.TestCase):
         admin = proxy_client.get("/admin", headers=_basic_auth("workshop", "secret-bench-pw"))
         self.assertEqual(admin.status_code, 200)
         self.assertIn('href="/vacuum/admin?status=paid"', admin.text)
+
+    def test_public_stl_and_paid_order_stl_receive_distinct_watermarks(self):
+        import generate
+
+        cfg = domain.config_from_preset("festool-d27-to-32", lang="nl").to_dict()
+        # Public free STL gets FREE watermark
+        resp = self.client.post("/vacuum/api/stl", json={"configuration": cfg})
+        self.assertEqual(resp.status_code, 200)
+        free_wm = generate.read_stl_watermark(resp.content)
+        self.assertTrue(free_wm["verified"])
+        self.assertIn("FREE", free_wm["header"])
+
+        # Paid workshop STL gets ORD:<order_id> watermark
+        created = self.client.post(
+            "/vacuum/api/orders",
+            json={
+                "configuration": cfg,
+                "quantity": 1,
+                "customer_name": "Jan Bakker",
+                "customer_email": "jan@example.nl",
+                "street": "Kerkstraat",
+                "house_number": "12",
+                "postal_code": "1234 AB",
+                "city": "Utrecht",
+            },
+        ).json()
+        oid = created["order_id"]
+        pid = created["mollie_payment_id"]
+        self.mollie_payments[pid]["status"] = "paid"
+        self.client.post("/vacuum/api/webhooks/mollie", data={"id": pid})
+        asyncio.run(self.app.state.worker.process_one_job())
+
+        stl_resp = self.client.get(
+            f"/vacuum/admin/orders/{oid}/files/{oid}.stl",
+            headers=_basic_auth("workshop", "secret-bench-pw"),
+        )
+        self.assertEqual(stl_resp.status_code, 200)
+        ord_wm = generate.read_stl_watermark(stl_resp.content)
+        self.assertTrue(ord_wm["verified"])
+        self.assertIn(f"ORD:{oid}", ord_wm["header"])
 
 
 if __name__ == "__main__":

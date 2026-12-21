@@ -106,6 +106,13 @@ class RenderWorker:
             await asyncio.to_thread(self.stl_renderer, scad_text, stl_path)
             if not stl_path.exists() or stl_path.stat().st_size < 84:
                 raise RuntimeError("Renderer produced an empty or missing STL file.")
+            fp = domain.scad_cache_key(cfg)[:8]
+            watermarked = generate.apply_stl_watermark(
+                stl_path.read_bytes(),
+                source=f"ORD:{order_id}",
+                fingerprint=fp,
+            )
+            stl_path.write_bytes(watermarked)
             self.store.mark_render_ready(order_id)
         except Exception as exc:  # noqa: BLE001
             self.store.mark_render_failed(
@@ -173,6 +180,11 @@ class PublicStlService:
             tmp_path = cache_dir / f"{cache_key}.tmp.stl"
             await asyncio.to_thread(self.stl_renderer, scad_text, tmp_path)
             self.render_calls += 1
-            data = tmp_path.read_bytes()
+            data = generate.apply_stl_watermark(
+                tmp_path.read_bytes(),
+                source="FREE",
+                fingerprint=cache_key[:8],
+            )
+            tmp_path.write_bytes(data)
             tmp_path.replace(cache_path)
             return data
