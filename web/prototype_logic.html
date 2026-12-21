@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PROTOTYPE (Throwaway) — Vacuum Adapter Shop Logic Model (#13)</title>
+  <style>
+    :root {
+      --bg: #f3efe6;
+      --surface: #fffcf7;
+      --surface-alt: #faf7f1;
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --line: #d7d0c4;
+      --accent: #0e5c32;
+      --accent-dark: #0a4023;
+      --accent-soft: #e7f2ea;
+      --warn: #8a530f;
+      --warn-bg: #fbf1df;
+      --err: #8d2e24;
+      --err-bg: #f8e8e4;
+      --changed: #fff3c4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+    .proto-banner {
+      display: inline-block;
+      font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--warn);
+      background: var(--warn-bg);
+      border: 1px solid #e6cb99;
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      max-width: 78ch;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+      margin-top: 20px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .panel + .panel { margin-top: 16px; }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .state-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+    }
+    .kv {
+      padding: 7px 9px;
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      transition: background 0.25s ease;
+    }
+    .kv.changed {
+      background: var(--changed);
+      border-color: #d6b656;
+    }
+    .kv .k {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .kv .v {
+      display: block;
+      margin-top: 2px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+    .kv.full { grid-column: 1 / -1; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-right: 6px;
+    }
+    .badge.ok { background: var(--accent-soft); color: var(--accent-dark); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.err { background: var(--err-bg); color: var(--err); }
+    .msg-list {
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .msg-list li {
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-size: 13.5px;
+      margin-bottom: 6px;
+    }
+    .msg-list li.err { background: var(--err-bg); color: var(--err); }
+    .msg-list li.warn { background: var(--warn-bg); color: var(--warn); }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .group-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 10px 0 5px;
+    }
+    button {
+      font: inherit;
+      font-size: 13.5px;
+      padding: 7px 11px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); background: var(--accent-soft); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover { background: var(--accent-dark); }
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .scenario-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+    .scenario-box p {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .step-btn {
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-btn.done {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .step-btn.next {
+      border-color: var(--accent);
+      box-shadow: inset 3px 0 0 var(--accent);
+      font-weight: 600;
+    }
+    .log {
+      margin-top: 10px;
+      font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      max-height: 150px;
+      overflow: auto;
+      padding: 8px 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+    }
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      font-variant-numeric: tabular-nums;
+      border-bottom: 1px dashed var(--line);
+    }
+    .price-row.total {
+      border-bottom: 0;
+      font-weight: 700;
+      font-size: 16px;
+      padding-top: 8px;
+      color: var(--accent-dark);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="proto-banner">Throwaway Logic Prototype — Ticket #13</span>
+      <h1>Vacuum Adapter Shop: Pricing, Validation &amp; URL State Model</h1>
+      <p>
+        <strong>Question being prototyped:</strong> Does our pure <em>Configuration → Validation → Live Pricing → URL Round-Trip</em> module handle every Phase 1 rule cleanly without edge-case surprises — including preset-to-<em>Customized</em> tracking, required-measurement presets (Makita / Bosch-Kärcher), soft wall-strength warnings vs hard airflow blocks, quantity discounts (€11.95 per extra identical adapter), free NL shipping at €45, and support URL reopening? Click any guided walkthrough or poke the free-play actions below.
+      </p>
+    </header>
+
+    <div class="grid">
+      <div>
+        <section class="panel">
+          <h2>Current State (Live Domain Readout)</h2>
+          <div id="status-badges" style="margin-bottom: 10px;"></div>
+          <div class="state-grid" id="state-grid"></div>
+          <ul class="msg-list" id="messages"></ul>
+        </section>
+
+        <section class="panel">
+          <h2>Live Price Breakdown (incl. 21% BTW)</h2>
+          <div id="price-box"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Action History</h2>
+          <div class="log" id="action-log"></div>
+        </section>
+      </div>
+
+      <div>
+        <section class="panel">
+          <h2>Guided Edge-Case Walkthroughs</h2>
+          <div class="tabs" id="scenario-tabs"></div>
+          <div class="scenario-box" id="scenario-box"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Free-Play Actions</h2>
+          <div class="group-label">Language</div>
+          <div class="btn-group">
+            <button data-act="lang" data-val="nl">Nederlands (default)</button>
+            <button data-act="lang" data-val="en">English</button>
+          </div>
+
+          <div class="group-label">Pick a Phase 1 Preset (or Custom)</div>
+          <div class="btn-group" id="preset-buttons"></div>
+
+          <div class="group-label">Adjust Dimensions &amp; Options</div>
+          <div class="btn-group">
+            <button data-act="nudge-bottom" data-val="0.1">Bottom +0.1 mm</button>
+            <button data-act="nudge-bottom" data-val="-0.1">Bottom −0.1 mm</button>
+            <button data-act="set" data-field="bottomDiameter" data-val="32.4">Set bottom 32.4 mm</button>
+            <button data-act="set" data-field="topDiameter" data-val="26.5">Set top 26.5 mm</button>
+            <button data-act="toggle-face" data-field="bottomMeasurement">Flip bottom Fit Face</button>
+            <button data-act="set" data-field="angle" data-val="0">Angle 0°</button>
+            <button data-act="set" data-field="angle" data-val="30">Angle 30°</button>
+            <button data-act="set" data-field="alignment" data-val="center">Centered</button>
+            <button data-act="set" data-field="alignment" data-val="edge">Flush edge</button>
+            <button data-act="set" data-field="stopperSide" data-val="none">Stopper off</button>
+            <button data-act="set" data-field="stopperSide" data-val="outside">Stopper outside</button>
+            <button data-act="set" data-field="wallThickness" data-val="2.2">Wall 2.2 mm (warn)</button>
+            <button data-act="set" data-field="wallThickness" data-val="3.0">Wall 3.0 mm</button>
+            <button data-act="set" data-field="wallThickness" data-val="16.0">Wall 16 mm (block)</button>
+          </div>
+
+          <div class="group-label">Quantity &amp; URL Support Round-Trip</div>
+          <div class="btn-group">
+            <button data-act="qty" data-val="1">Qty 1</button>
+            <button data-act="qty" data-val="2">Qty 2</button>
+            <button data-act="qty" data-val="3">Qty 3</button>
+            <button data-act="qty" data-val="4">Qty 4</button>
+            <button data-act="reopen-url" class="primary">Re-parse Current URL</button>
+            <button data-act="load-brief-url">Load ?preset=henry-32&amp;bottom=32.4&amp;side=inner</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- PORTABLE PURE LOGIC MODULE (Zero DOM dependencies; liftable as-is)  -->
+  <!-- =================================================================== -->
+  <script id="portable-logic-module">
+    const VacuumShopLogic = (() => {
+      const CLEANTEC = { od: 44.5, exitD: 32.0, h: 45.4 };
+      const DYSON_V6 = { od: 34.1, id: 28.5, h: 32.0 };
+
+      const PRICING = {
+        straightEur: 16.95,
+        complexEur: 21.95, // bend (angle != 0), flush edge, stopper, or Phase 2+ latch connector
+        extraIdenticalEur: 11.95,
+        shippingNlEur: 6.95,
+        freeShippingThresholdEur: 45.0,
+        vatRate: 21,
+      };
+
+      const LIMITS = {
+        diameterMin: 10,
+        diameterMax: 120,
+        lengthMin: 15,
+        lengthMax: 60,
+        wallMin: 2.0,
+        wallMax: 4.0,
+        wallWarnBelow: 2.4,
+        allowMin: 0.0,
+        allowMax: 0.6,
+        angleMin: -90,
+        angleMax: 90,
+      };
+
+      const PRESETS = [
+        {
+          id: "festool-d27-to-32",
+          group: "workshop",
+          label: { nl: "Festool D27 slang naar 32 mm buis", en: "Festool D27 hose to 32 mm tube" },
+          note: {
+            nl: "Past op Festool CLEANTEC D27 bajonetslang (getest op H2D met 0,2 mm speling). Meet uw 32 mm aansluiting na.",
+            en: "Fits Festool CLEANTEC D27 bayonet hose plug (H2D tested at 0.2 mm allowance). Measure your 32 mm port.",
+          },
+          defaults: { topStyle: "cleantec", bottomDiameter: 32.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 3.0 },
+        },
+        {
+          id: "festool-d27-to-35",
+          group: "workshop",
+          label: { nl: "Festool D27 slang naar 35 mm buis", en: "Festool D27 hose to 35 mm tube" },
+          note: {
+            nl: "Festool CLEANTEC D27 slang naar 35 mm buis. Meet uw buis na.",
+            en: "Festool CLEANTEC D27 hose to 35 mm tube. Measure yours.",
+          },
+          defaults: { topStyle: "cleantec", bottomDiameter: 35.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 3.0 },
+        },
+        {
+          id: "festool-d27-to-36",
+          group: "workshop",
+          label: { nl: "Festool D27 slang naar 36 mm buis", en: "Festool D27 hose to 36 mm tube" },
+          note: {
+            nl: "Festool CLEANTEC D27 slang naar 36 mm buis. Meet uw buis na.",
+            en: "Festool CLEANTEC D27 hose to 36 mm tube. Measure yours.",
+          },
+          defaults: { topStyle: "cleantec", bottomDiameter: 36.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 3.0 },
+        },
+        {
+          id: "eu-35-port-to-32-hose",
+          group: "workshop",
+          label: { nl: "35 mm EU-machinepoort naar 32 mm slang", en: "35 mm EU tool port to 32 mm hose" },
+          note: {
+            nl: "Bovenkant schuift over 35 mm machinepoort (binnendiameter). Meet beide zijden na.",
+            en: "Top slides over a 35 mm outer tool port (inner diameter). Measure both ends.",
+          },
+          defaults: {
+            topStyle: "tube", topDiameter: 35.0, topMeasurement: "inner", topLength: 30,
+            bottomDiameter: 32.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 3.0,
+          },
+        },
+        {
+          id: "makita-sander-cuff",
+          group: "workshop",
+          label: { nl: "Makita schuurmachine (~24–28 mm) naar 32/38 mm slang", en: "Makita sander cuff (~24–28 mm) to 32/38 mm hose" },
+          note: {
+            nl: "Makita-poorten verschillen sterk per model (ca. 24–28 mm). Vul eerst uw gemeten diameter in.",
+            en: "Makita ports vary by model (about 24–28 mm). Enter your measured diameter first.",
+          },
+          requiresMeasurement: ["topDiameter"],
+          defaults: {
+            topStyle: "tube", topDiameter: null, topMeasurement: "inner", topLength: 30,
+            bottomDiameter: 32.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 3.0,
+          },
+        },
+        {
+          id: "bosch-karcher-dn35-plain",
+          group: "workshop",
+          label: { nl: "Bosch GAS / Kärcher DN 35 (gladde mof) naar machinepoort", en: "Bosch GAS / Kärcher DN 35 plain cuff to tool port" },
+          note: {
+            nl: "Alleen voor gladde 35 mm moffen (geen kliksluiting). Vul uw gemeten machinepoort in.",
+            en: "Plain 35 mm cuffs only (no clip lock). Enter your measured tool port.",
+          },
+          requiresMeasurement: ["bottomDiameter"],
+          defaults: {
+            topStyle: "tube", topDiameter: 35.0, topMeasurement: "outer", topLength: 30,
+            bottomDiameter: null, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 3.0,
+          },
+        },
+        {
+          id: "tube-32-to-35",
+          group: "household",
+          label: { nl: "32 mm naar 35 mm verloop", en: "32 mm to 35 mm reducer" },
+          note: {
+            nl: "Meest voorkomende verloop: Miele/Bosch/Siemens vaak 35 mm; Henry/Nilfisk/AEG/Electrolux vaak 32 mm. Meet zelf na.",
+            en: "Most common mismatch: Miele/Bosch/Siemens often 35 mm; Henry/Nilfisk/AEG/Electrolux often 32 mm. Measure yours.",
+          },
+          defaults: {
+            topStyle: "tube", topDiameter: 35.0, topMeasurement: "inner", topLength: 30,
+            bottomDiameter: 32.0, bottomMeasurement: "outer", bottomLength: 30, wallThickness: 2.5,
+          },
+        },
+        {
+          id: "henry-numatic-32",
+          group: "household",
+          label: { nl: "Henry / Numatic 32 mm", en: "Henry / Numatic 32 mm" },
+          note: {
+            nl: "Henry, Hetty, James e.d. Nieuwere FloMax-slangen zijn 38 mm — controleer uw slang.",
+            en: "Henry, Hetty, James and similar. Newer FloMax hoses are 38 mm — check which hose you have.",
+          },
+          defaults: {
+            topStyle: "tube", topDiameter: 32.0, topMeasurement: "inner", topLength: 30,
+            bottomDiameter: 32.0, bottomMeasurement: "outer", bottomLength: 30, wallThickness: 2.5,
+          },
+        },
+        {
+          id: "miele-35-plain",
+          group: "household",
+          label: { nl: "Miele 35 mm accessoire (gladde buis)", en: "Miele 35 mm accessory (plain tube)" },
+          note: {
+            nl: "Voor C1/C2/C3 accessoires (vaak 35 mm). Let op: gladde buis, kopieert geen Miele-kliksluiting.",
+            en: "For C1/C2/C3 accessories (commonly 35 mm). Note: plain tube only, does not copy the Miele click lock.",
+          },
+          defaults: {
+            topStyle: "tube", topDiameter: 35.0, topMeasurement: "inner", topLength: 30,
+            bottomDiameter: 32.0, bottomMeasurement: "outer", bottomLength: 30, wallThickness: 2.5,
+          },
+        },
+        {
+          id: "philips-32-or-35",
+          group: "household",
+          label: { nl: "Philips 32 mm of 35 mm", en: "Philips 32 mm or 35 mm" },
+          note: {
+            nl: "PowerPro en Performer zijn vaak 35 mm; oudere compacte modellen soms 32 mm. Kies en meet na.",
+            en: "PowerPro and Performer are often 35 mm; older compact models can be 32 mm. Pick and measure.",
+          },
+          defaults: {
+            topStyle: "tube", topDiameter: 35.0, topMeasurement: "inner", topLength: 30,
+            bottomDiameter: 32.0, bottomMeasurement: "outer", bottomLength: 30, wallThickness: 2.5,
+          },
+        },
+        {
+          id: "karcher-wd-mv-dn35",
+          group: "household",
+          label: { nl: "Kärcher WD / MV (DN 35)", en: "Kärcher WD / MV (DN 35)" },
+          note: {
+            nl: "Bedrade WD/MV accessoires (DN 35, gladde passing; geen Clip 2.0 vergrendeling).",
+            en: "Corded WD/MV accessories (DN 35 plain fit; not Clip 2.0 lock).",
+          },
+          defaults: {
+            topStyle: "tube", topDiameter: 35.0, topMeasurement: "inner", topLength: 30,
+            bottomDiameter: 32.0, bottomMeasurement: "outer", bottomLength: 30, wallThickness: 2.5,
+          },
+        },
+        {
+          id: "dyson-v6-to-32",
+          group: "cordless",
+          label: { nl: "Dyson V6 / DC35 / DC45 / DC58 / DC59 naar 32 mm", en: "Dyson V6 / DC35 / DC45 / DC58 / DC59 to 32 mm" },
+          note: {
+            nl: "Alleen V6 en genoemde DC-modellen. Past NIET op Dyson V7, V8, V10, V11, V15 of Gen5.",
+            en: "V6 and listed DC models only. Does NOT fit Dyson V7, V8, V10, V11, V15, or Gen5.",
+          },
+          defaults: { topStyle: "dyson", bottomDiameter: 32.0, bottomMeasurement: "inner", bottomLength: 30, wallThickness: 2.5 },
+        },
+      ];
+
+      function findPreset(id) {
+        return PRESETS.find((p) => p.id === id) || null;
+      }
+
+      function baseGeometry() {
+        return {
+          topStyle: "tube",
+          topDiameter: 35.0,
+          topMeasurement: "inner",
+          topLength: 30,
+          bottomDiameter: 32.0,
+          bottomMeasurement: "outer",
+          bottomLength: 30,
+          wallThickness: 2.5,
+          optimize: true,
+          printAllowance: 0.2,
+          alignment: "center",
+          angle: 0,
+          stopperSide: "none",
+          stopperLength: 4,
+          stopperHeight: 2,
+        };
+      }
+
+      function presetGeometry(preset) {
+        return { ...baseGeometry(), ...preset.defaults };
+      }
+
+      function createInitialState(lang = "nl") {
+        const preset = findPreset("tube-32-to-35");
+        return {
+          lang: lang === "en" ? "en" : "nl",
+          presetId: preset.id,
+          quantity: 1,
+          ...presetGeometry(preset),
+        };
+      }
+
+      function round1(n) {
+        return Math.round(n * 10) / 10;
+      }
+
+      function round2(n) {
+        return Math.round((n + Number.EPSILON) * 100) / 100;
+      }
+
+      function applyAction(state, action) {
+        switch (action.type) {
+          case "SET_LANG":
+            return { ...state, lang: action.lang === "en" ? "en" : "nl" };
+          case "SELECT_PRESET": {
+            const p = findPreset(action.presetId);
+            if (!p) return state;
+            return { ...state, presetId: p.id, ...presetGeometry(p) };
+          }
+          case "START_CUSTOM":
+            return { ...state, presetId: null, ...baseGeometry(), wallThickness: 3.0 };
+          case "SET_FIELD":
+            return { ...state, [action.field]: action.value };
+          case "NUDGE_FIELD": {
+            const cur = Number.isFinite(state[action.field]) ? state[action.field] : 32.0;
+            return { ...state, [action.field]: round1(cur + action.delta) };
+          }
+          case "SET_QUANTITY": {
+            const q = Math.max(1, Math.min(20, Math.floor(Number(action.quantity) || 1)));
+            return { ...state, quantity: q };
+          }
+          case "LOAD_URL":
+            return fromQueryString(action.query, state.lang);
+          default:
+            return state;
+        }
+      }
+
+      function isCustomized(state) {
+        if (!state.presetId) return true;
+        const preset = findPreset(state.presetId);
+        if (!preset) return true;
+        const expected = presetGeometry(preset);
+        const keys = [
+          "topStyle", "bottomDiameter", "bottomMeasurement", "bottomLength",
+          "wallThickness", "optimize", "printAllowance", "alignment", "angle",
+          "stopperSide", "stopperLength", "stopperHeight",
+        ];
+        if (state.topStyle === "tube" || expected.topStyle === "tube") {
+          keys.push("topDiameter", "topMeasurement", "topLength");
+        }
+        return keys.some((k) => {
+          const a = state[k];
+          const b = expected[k];
+          if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) > 1e-6;
+          return a !== b;
+        });
+      }
+
+      function evaluateConfiguration(state) {
+        const lang = state.lang;
+        const t = (nl, en) => (lang === "en" ? en : nl);
+        const errors = [];
+        const warnings = [];
+        const preset = state.presetId ? findPreset(state.presetId) : null;
+
+        // Required numeric fields
+        if (state.topStyle === "tube" && !Number.isFinite(state.topDiameter)) {
+          errors.push(t("Vul de gemeten bovendiameter in (in mm).", "Enter the measured top diameter (in mm)."));
+        }
+        if (!Number.isFinite(state.bottomDiameter)) {
+          errors.push(t("Vul de gemeten onderdiameter in (in mm).", "Enter the measured bottom diameter (in mm)."));
+        }
+
+        // Range checks
+        if (Number.isFinite(state.bottomDiameter) && (state.bottomDiameter < LIMITS.diameterMin || state.bottomDiameter > LIMITS.diameterMax)) {
+          errors.push(t("Onderdiameter moet tussen 10 en 120 mm liggen.", "Bottom diameter must be between 10 and 120 mm."));
+        }
+        if (state.topStyle === "tube" && Number.isFinite(state.topDiameter) && (state.topDiameter < LIMITS.diameterMin || state.topDiameter > LIMITS.diameterMax)) {
+          errors.push(t("Bovendiameter moet tussen 10 en 120 mm liggen.", "Top diameter must be between 10 and 120 mm."));
+        }
+        if (state.bottomLength < LIMITS.lengthMin || state.bottomLength > LIMITS.lengthMax) {
+          errors.push(t("Buislengte onder moet tussen 15 en 60 mm liggen.", "Bottom tube length must be between 15 and 60 mm."));
+        }
+        if (state.topStyle === "tube" && (state.topLength < LIMITS.lengthMin || state.topLength > LIMITS.lengthMax)) {
+          errors.push(t("Buislengte boven moet tussen 15 en 60 mm liggen.", "Top tube length must be between 15 and 60 mm."));
+        }
+        if (state.wallThickness < LIMITS.wallMin || state.wallThickness > LIMITS.wallMax) {
+          errors.push(t("Wanddikte moet tussen 2,0 en 4,0 mm liggen.", "Wall thickness must be between 2.0 and 4.0 mm."));
+        }
+        if (state.optimize && (state.printAllowance < LIMITS.allowMin || state.printAllowance > LIMITS.allowMax)) {
+          errors.push(t("Printspeling moet tussen 0,0 en 0,6 mm liggen.", "Print allowance must be between 0.0 and 0.6 mm."));
+        }
+        if (state.angle < LIMITS.angleMin || state.angle > LIMITS.angleMax) {
+          errors.push(t("Hoek moet tussen −90° en 90° liggen.", "Angle must be between −90° and 90°."));
+        }
+
+        // Soft warning
+        if (Number.isFinite(state.wallThickness) && state.wallThickness >= LIMITS.wallMin && state.wallThickness < LIMITS.wallWarnBelow) {
+          warnings.push(t(
+            "Sterktewaarschuwing: wanddikte onder 2,4 mm is gevoeliger voor zijdelingse belasting.",
+            "Strength warning: wall thickness below 2.4 mm has reduced strength under side load."
+          ));
+        }
+
+        // Geometry / airflow check
+        const allowance = state.optimize ? state.printAllowance : 0;
+        let tubeId = null, tubeOd = null, topId = null, topOd = null;
+
+        if (Number.isFinite(state.bottomDiameter) && Number.isFinite(state.wallThickness)) {
+          const sized = state.bottomMeasurement === "outer" ? state.bottomDiameter - allowance : state.bottomDiameter + allowance;
+          tubeId = state.bottomMeasurement === "outer" ? sized - 2 * state.wallThickness : sized;
+          tubeOd = state.bottomMeasurement === "outer" ? sized : sized + 2 * state.wallThickness;
+          if (tubeId <= 0.5) {
+            errors.push(t("Wanddikte laat geen luchtdoorlaat over aan de onderkant.", "Wall thickness leaves no airflow on the bottom tube."));
+          }
+        }
+
+        if (state.topStyle === "cleantec") {
+          topOd = CLEANTEC.od;
+          topId = CLEANTEC.exitD + allowance;
+        } else if (state.topStyle === "dyson") {
+          topOd = DYSON_V6.od - allowance;
+          topId = DYSON_V6.id;
+        } else if (Number.isFinite(state.topDiameter) && Number.isFinite(state.wallThickness)) {
+          const topSized = state.topMeasurement === "outer" ? state.topDiameter - allowance : state.topDiameter + allowance;
+          topId = state.topMeasurement === "outer" ? topSized - 2 * state.wallThickness : topSized;
+          topOd = state.topMeasurement === "outer" ? topSized : topSized + 2 * state.wallThickness;
+          if (topId <= 0.5) {
+            errors.push(t("Wanddikte laat geen luchtdoorlaat over aan de bovenkant.", "Wall thickness leaves no airflow on the top tube."));
+          }
+        }
+
+        if ((state.stopperSide === "inside" || state.stopperSide === "both") && tubeId !== null && topId !== null) {
+          if (Math.min(tubeId, topId) / 2 - state.stopperHeight <= 0.5) {
+            errors.push(t("Binnenstopper sluit de luchtdoorlaat af.", "Inside stopper closes the airflow."));
+          }
+        }
+
+        const valid = errors.length === 0;
+        const isComplex = state.angle !== 0 || state.alignment === "edge" || state.stopperSide !== "none";
+        const firstUnitEur = isComplex ? PRICING.complexEur : PRICING.straightEur;
+        const extraUnits = Math.max(0, state.quantity - 1);
+        const extraTotalEur = round2(extraUnits * PRICING.extraIdenticalEur);
+        const subtotalEur = round2(firstUnitEur + extraTotalEur);
+        const freeShipping = subtotalEur >= PRICING.freeShippingThresholdEur;
+        const shippingEur = freeShipping ? 0 : PRICING.shippingNlEur;
+        const totalEur = round2(subtotalEur + shippingEur);
+        const vatEur = round2(totalEur * (PRICING.vatRate / (100 + PRICING.vatRate)));
+        const remainingForFreeShippingEur = freeShipping ? 0 : round2(PRICING.freeShippingThresholdEur - subtotalEur);
+
+        const customized = isCustomized(state);
+
+        return {
+          valid,
+          canOrder: valid,
+          canDownloadFreeStl: valid,
+          errors,
+          warnings,
+          preset,
+          customized,
+          geometry: { tubeId, tubeOd, topId, topOd, chamferMm: Math.min(0.8, round2((state.wallThickness || 2.5) / 3)) },
+          pricing: {
+            tier: isComplex ? "complex" : "straight",
+            firstUnitEur,
+            extraUnits,
+            extraUnitEur: PRICING.extraIdenticalEur,
+            extraTotalEur,
+            subtotalEur,
+            shippingEur,
+            freeShipping,
+            remainingForFreeShippingEur,
+            totalEur,
+            vatEur,
+          },
+          urlQuery: toQueryString(state),
+        };
+      }
+
+      function toQueryString(state) {
+        const p = new URLSearchParams();
+        p.set("lang", state.lang);
+        if (state.presetId) p.set("preset", state.presetId);
+        p.set("top", state.topStyle);
+        if (state.topStyle === "tube") {
+          if (Number.isFinite(state.topDiameter)) p.set("td", String(state.topDiameter));
+          p.set("ts", state.topMeasurement);
+          p.set("tl", String(state.topLength));
+        }
+        if (Number.isFinite(state.bottomDiameter)) p.set("bd", String(state.bottomDiameter));
+        p.set("bs", state.bottomMeasurement);
+        p.set("bl", String(state.bottomLength));
+        p.set("wall", String(state.wallThickness));
+        p.set("opt", state.optimize ? "1" : "0");
+        p.set("allow", String(state.printAllowance));
+        p.set("align", state.alignment);
+        p.set("angle", String(state.angle));
+        p.set("stop", state.stopperSide);
+        if (state.stopperSide !== "none") {
+          p.set("sl", String(state.stopperLength));
+          p.set("sh", String(state.stopperHeight));
+        }
+        if (state.quantity > 1) p.set("qty", String(state.quantity));
+        return "?" + p.toString();
+      }
+
+      function fromQueryString(query, fallbackLang = "nl") {
+        const p = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
+        const lang = p.get("lang") === "en" ? "en" : (p.get("lang") === "nl" ? "nl" : fallbackLang);
+        const PRESET_ALIASES = { "henry-32": "henry-numatic-32" };
+        const rawPresetId = p.get("preset");
+        const presetId = rawPresetId ? (PRESET_ALIASES[rawPresetId] || rawPresetId) : null;
+        const preset = presetId ? findPreset(presetId) : null;
+        const base = preset
+          ? { lang, presetId: preset.id, quantity: 1, ...presetGeometry(preset) }
+          : { lang, presetId: null, quantity: 1, ...baseGeometry() };
+
+        const num = (k) => (p.has(k) && p.get(k) !== "" ? Number(p.get(k)) : undefined);
+        const top = p.get("top");
+        if (top === "cleantec" || top === "dyson" || top === "tube") base.topStyle = top;
+        if (num("td") !== undefined) base.topDiameter = num("td");
+        if (p.get("ts") === "inner" || p.get("ts") === "outer") base.topMeasurement = p.get("ts");
+        if (num("tl") !== undefined) base.topLength = num("tl");
+        // Support brief's shorthand aliases `bottom` and `side` in addition to `bd` and `bs`
+        const bd = num("bd") !== undefined ? num("bd") : num("bottom");
+        if (bd !== undefined) base.bottomDiameter = bd;
+        const bs = p.get("bs") || p.get("side");
+        if (bs === "inner" || bs === "outer") base.bottomMeasurement = bs;
+        if (num("bl") !== undefined) base.bottomLength = num("bl");
+        if (num("wall") !== undefined) base.wallThickness = num("wall");
+        if (p.has("opt")) base.optimize = p.get("opt") !== "0";
+        if (num("allow") !== undefined) base.printAllowance = num("allow");
+        if (p.get("align") === "center" || p.get("align") === "edge") base.alignment = p.get("align");
+        if (num("angle") !== undefined) base.angle = num("angle");
+        const stop = p.get("stop");
+        if (["none", "inside", "outside", "both"].includes(stop)) base.stopperSide = stop;
+        if (num("sl") !== undefined) base.stopperLength = num("sl");
+        if (num("sh") !== undefined) base.stopperHeight = num("sh");
+        if (num("qty") !== undefined) base.quantity = Math.max(1, Math.min(20, Math.floor(num("qty"))));
+        return base;
+      }
+
+      return { PRESETS, PRICING, LIMITS, createInitialState, applyAction, evaluateConfiguration, toQueryString, fromQueryString };
+    })();
+  </script>
+
+  <!-- =================================================================== -->
+  <!-- THROWAWAY DEMO SHELL (calls into VacuumShopLogic only)              -->
+  <!-- =================================================================== -->
+  <script>
+    let state = VacuumShopLogic.createInitialState("nl");
+    let prevSnapshot = {};
+    const logEntries = [];
+
+    const SCENARIOS = [
+      {
+        id: "preset-edit",
+        title: "1. Preset → 0.1 mm edit",
+        desc: "Acceptance check: pick '32 to 35 mm', edit bottom diameter to 32.4 mm. Watch Customized flip to Yes while Preset ID stays preserved and price stays €16.95.",
+        steps: [
+          { label: "Pick preset: 32 mm → 35 mm", action: { type: "SELECT_PRESET", presetId: "tube-32-to-35" } },
+          { label: "Edit bottom diameter to 32.4 mm", action: { type: "SET_FIELD", field: "bottomDiameter", value: 32.4 } },
+          { label: "Switch language to English", action: { type: "SET_LANG", lang: "en" } },
+        ],
+      },
+      {
+        id: "bend-shipping",
+        title: "2. 30° bend + Qty 3 (Free NL shipping)",
+        desc: "Acceptance check: straight €16.95 → 30° bend switches unit price to €21.95. Increasing qty to 3 adds 2 × €11.95 = €45.85 subtotal, unlocking €0 NL shipping. Check: should extra identical bent adapters cost €11.95?",
+        steps: [
+          { label: "Pick Festool D27 → 35 mm (straight, €16.95)", action: { type: "SELECT_PRESET", presetId: "festool-d27-to-35" } },
+          { label: "Set bend angle to 30° (€21.95)", action: { type: "SET_FIELD", field: "angle", value: 30 } },
+          { label: "Set quantity to 2 (€33.90 + €6.95 shipping)", action: { type: "SET_QUANTITY", quantity: 2 } },
+          { label: "Set quantity to 3 (€45.85 → FREE shipping)", action: { type: "SET_QUANTITY", quantity: 3 } },
+        ],
+      },
+      {
+        id: "makita-required",
+        title: "3. Required measurement guard",
+        desc: "Makita sander cuffs vary wildly (~24–28 mm). Selecting it starts with a blank top diameter, hard-blocking checkout until the customer enters a real caliper reading.",
+        steps: [
+          { label: "Pick Makita sander cuff preset (blocked)", action: { type: "SELECT_PRESET", presetId: "makita-sander-cuff" } },
+          { label: "Enter measured cuff diameter: 25.4 mm (valid!)", action: { type: "SET_FIELD", field: "topDiameter", value: 25.4 } },
+        ],
+      },
+      {
+        id: "warn-vs-block",
+        title: "4. Soft warning vs hard airflow block",
+        desc: "Wall 2.2 mm shows a strength warning (< 2.4 mm) without blocking the order. Wall 16 mm collapses the bore and hard-blocks both Order and STL.",
+        steps: [
+          { label: "Pick Henry 32 mm preset (wall 2.5 mm)", action: { type: "SELECT_PRESET", presetId: "henry-numatic-32" } },
+          { label: "Lower wall thickness to 2.2 mm (soft warning)", action: { type: "SET_FIELD", field: "wallThickness", value: 2.2 } },
+          { label: "Set wall thickness to 16.0 mm (hard block)", action: { type: "SET_FIELD", field: "wallThickness", value: 16.0 } },
+        ],
+      },
+      {
+        id: "dyson-v6",
+        title: "5. Dyson V6 incompatibility label",
+        desc: "Verify Dyson V6 preset stays €16.95 straight, keeps 2.5 mm cordless wall default, and explicitly notes V7/V8/V10/V11/V15/Gen5 incompatibility.",
+        steps: [
+          { label: "Pick Dyson V6 preset (NL)", action: { type: "SELECT_PRESET", presetId: "dyson-v6-to-32" } },
+          { label: "Add outside stopper (€21.95)", action: { type: "SET_FIELD", field: "stopperSide", value: "outside" } },
+        ],
+      },
+      {
+        id: "url-roundtrip",
+        title: "6. Support URL reopen",
+        desc: "Brief example URL: ?preset=henry-32&bottom=32.4&side=inner. Verifies alias parsing restores Henry 32 preset, 32.4 mm inner bottom, and Customized = true.",
+        steps: [
+          { label: "Load brief URL (?preset=henry-32&bottom=32.4&side=inner)", action: { type: "LOAD_URL", query: "?preset=henry-32&bottom=32.4&side=inner" } },
+          { label: "Load full canonical URL with 45° bend & EN", action: { type: "LOAD_URL", query: "?lang=en&preset=festool-d27-to-32&top=cleantec&bd=32.6&bs=outer&bl=35&wall=3&opt=1&allow=0.2&align=edge&angle=45&stop=outside&sl=4&sh=2&qty=2" } },
+        ],
+      },
+    ];
+
+    let activeScenario = SCENARIOS[0];
+    let stepIndex = 0;
+
+    function euro(v) {
+      return "€" + v.toFixed(2).replace(".", state.lang === "nl" ? "," : ".");
+    }
+
+    function dispatch(action, label) {
+      state = VacuumShopLogic.applyAction(state, action);
+      logEntries.unshift(new Date().toLocaleTimeString() + " — " + (label || action.type));
+      if (logEntries.length > 25) logEntries.pop();
+      render();
+    }
+
+    function render() {
+      const res = VacuumShopLogic.evaluateConfiguration(state);
+      const faceText = (m) => m === "inner"
+        ? (state.lang === "nl" ? "Schuift eroverheen (binnen)" : "Slides over (inner)")
+        : (state.lang === "nl" ? "Schuift erin (buiten)" : "Slides in (outer)");
+
+      const fields = [
+        ["Language", state.lang.toUpperCase()],
+        ["Preset", res.preset ? res.preset.label[state.lang] + " (" + res.preset.id + ")" : "Custom (no preset)"],
+        ["Customized?", res.customized ? "YES (modified from preset / custom)" : "NO (exact preset defaults)"],
+        ["Top End", state.topStyle === "tube"
+          ? `${state.topDiameter ?? "—"} mm · ${faceText(state.topMeasurement)} · ${state.topLength} mm`
+          : (state.topStyle === "cleantec" ? "Festool CLEANTEC D27 Socket" : "Dyson V6 Tip (not V7+)")],
+        ["Bottom End", `${state.bottomDiameter ?? "—"} mm · ${faceText(state.bottomMeasurement)} · ${state.bottomLength} mm`],
+        ["Wall / Chamfer", `${state.wallThickness} mm wall · ${res.geometry.chamferMm} mm × 45° lead-in`],
+        ["Geometry Options", `Align: ${state.alignment} · Angle: ${state.angle}° · Stopper: ${state.stopperSide} · Fit: ${state.optimize ? state.printAllowance + " mm" : "off"}`],
+        ["Order / Free STL", `Order: ${res.canOrder ? "ENABLED" : "BLOCKED"} · Free STL: ${res.canDownloadFreeStl ? "ENABLED (independent)" : "BLOCKED"}`],
+        ["Preset Note", res.preset ? res.preset.note[state.lang] : "Custom dimensions entered manually.", true],
+        ["Canonical Support URL", res.urlQuery, true, true],
+      ];
+
+      document.getElementById("status-badges").innerHTML =
+        `<span class="badge ${res.valid ? "ok" : "err"}">${res.valid ? "VALID CONFIGURATION" : "BLOCKED (" + res.errors.length + ")"}</span>` +
+        (res.warnings.length ? `<span class="badge warn">WARNING (${res.warnings.length})</span>` : "") +
+        `<span class="badge ${res.customized ? "warn" : "ok"}">${res.customized ? "CUSTOMIZED" : "PRESET EXACT"}</span>`;
+
+      document.getElementById("state-grid").innerHTML = fields.map(([k, v, full, mono]) => {
+        const changed = prevSnapshot[k] !== undefined && prevSnapshot[k] !== v;
+        prevSnapshot[k] = v;
+        return `<div class="kv${full ? " full" : ""}${changed ? " changed" : ""}"><span class="k">${k}</span><span class="v${mono ? " mono" : ""}">${v}</span></div>`;
+      }).join("");
+
+      const msgs = [
+        ...res.errors.map((m) => `<li class="err">⛔ ${m}</li>`),
+        ...res.warnings.map((m) => `<li class="warn">⚠️ ${m}</li>`),
+      ];
+      document.getElementById("messages").innerHTML = msgs.join("");
+
+      const p = res.pricing;
+      document.getElementById("price-box").innerHTML = `
+        <div class="price-row"><span>1× PETG Adapter (${p.tier === "complex" ? "bend / edge / stopper" : "straight"})</span><span>${euro(p.firstUnitEur)}</span></div>
+        ${p.extraUnits > 0 ? `<div class="price-row"><span>${p.extraUnits}× extra identical adapter (${euro(p.extraUnitEur)} each)</span><span>${euro(p.extraTotalEur)}</span></div>` : ""}
+        <div class="price-row"><span>Subtotal (${state.quantity} pcs)</span><span>${euro(p.subtotalEur)}</span></div>
+        <div class="price-row"><span>NL Shipping ${p.freeShipping ? "(free ≥ €45)" : `(€${p.remainingForFreeShippingEur.toFixed(2)} to free shipping)`}</span><span>${p.freeShipping ? "FREE" : euro(p.shippingEur)}</span></div>
+        <div class="price-row total"><span>Total (incl. 21% BTW: ${euro(p.vatEur)})</span><span>${euro(p.totalEur)}</span></div>
+      `;
+
+      document.getElementById("action-log").innerHTML = logEntries.length
+        ? logEntries.map((e) => `<div>${e}</div>`).join("")
+        : "<div>Initial state loaded.</div>";
+
+      renderScenarios();
+    }
+
+    function renderScenarios() {
+      document.getElementById("scenario-tabs").innerHTML = SCENARIOS.map((s) =>
+        `<button class="${s.id === activeScenario.id ? "active" : ""}" data-scenario="${s.id}">${s.title}</button>`
+      ).join("");
+
+      document.getElementById("scenario-box").innerHTML = `
+        <p>${activeScenario.desc}</p>
+        <div class="step-list">
+          ${activeScenario.steps.map((st, idx) => `
+            <button class="step-btn ${idx < stepIndex ? "done" : (idx === stepIndex ? "next" : "")}" data-step="${idx}">
+              <span>Step ${idx + 1}: ${st.label}</span>
+              <span>${idx < stepIndex ? "✓" : (idx === stepIndex ? "Run →" : "")}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    // Build preset buttons
+    const presetWrap = document.getElementById("preset-buttons");
+    presetWrap.innerHTML = VacuumShopLogic.PRESETS.map((p) =>
+      `<button data-act="preset" data-val="${p.id}">${p.id}</button>`
+    ).join("") + `<button data-act="custom">Custom (no preset)</button>`;
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      if (btn.dataset.scenario) {
+        activeScenario = SCENARIOS.find((s) => s.id === btn.dataset.scenario);
+        stepIndex = 0;
+        state = VacuumShopLogic.createInitialState("nl");
+        prevSnapshot = {};
+        render();
+        return;
+      }
+      if (btn.dataset.step !== undefined) {
+        const idx = Number(btn.dataset.step);
+        const st = activeScenario.steps[idx];
+        stepIndex = idx + 1;
+        dispatch(st.action, `[${activeScenario.title}] ${st.label}`);
+        return;
+      }
+      const act = btn.dataset.act;
+      if (!act) return;
+      if (act === "lang") dispatch({ type: "SET_LANG", lang: btn.dataset.val }, `Language → ${btn.dataset.val}`);
+      if (act === "preset") dispatch({ type: "SELECT_PRESET", presetId: btn.dataset.val }, `Preset → ${btn.dataset.val}`);
+      if (act === "custom") dispatch({ type: "START_CUSTOM" }, "Start custom (no preset)");
+      if (act === "nudge-bottom") dispatch({ type: "NUDGE_FIELD", field: "bottomDiameter", delta: Number(btn.dataset.val) }, `Bottom ${btn.dataset.val} mm`);
+      if (act === "set") {
+        const raw = btn.dataset.val;
+        const val = ["bottomDiameter", "topDiameter", "angle", "wallThickness"].includes(btn.dataset.field) ? Number(raw) : raw;
+        dispatch({ type: "SET_FIELD", field: btn.dataset.field, value: val }, `${btn.dataset.field} = ${val}`);
+      }
+      if (act === "toggle-face") {
+        const next = state[btn.dataset.field] === "inner" ? "outer" : "inner";
+        dispatch({ type: "SET_FIELD", field: btn.dataset.field, value: next }, `${btn.dataset.field} → ${next}`);
+      }
+      if (act === "qty") dispatch({ type: "SET_QUANTITY", quantity: Number(btn.dataset.val) }, `Qty → ${btn.dataset.val}`);
+      if (act === "reopen-url") {
+        const q = VacuumShopLogic.toQueryString(state);
+        dispatch({ type: "LOAD_URL", query: q }, `Re-parsed URL: ${q}`);
+      }
+      if (act === "load-brief-url") {
+        dispatch({ type: "LOAD_URL", query: "?preset=henry-32&bottom=32.4&side=inner" }, "Loaded brief example URL");
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
