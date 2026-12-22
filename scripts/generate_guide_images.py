@@ -71,10 +71,13 @@ SHOTS: list[tuple[str, str]] = [
     ),
     (
         "cleantec-d27",
-        f"{STYLE_BASE} Crisp 45-degree close-up studio photo of a matte dark anthracite cylindrical dust-extractor "
-        "hose bayonet plug resting on the light beechwood bench, clearly showing its three evenly spaced outer twist-lock "
-        "bayonet lugs and outer locking collar with a stainless steel vernier caliper resting beside it; "
-        "no brand logos, no text.",
+        f"{STYLE_BASE} Crisp 45-degree close-up studio photo of the exact cylindrical dust-extractor "
+        "bayonet hose sleeve shown in the reference image, resting naturally on the light beechwood workshop bench "
+        "beside a stainless steel digital vernier caliper: matte black cylindrical front plug barrel with recessed "
+        "L-shaped bayonet twist-lock channels molded into the outside, a distinct bright lime-green rotating collar "
+        "ring with textured grip ribs and small airflow bypass window around the middle, and a smooth matte black "
+        "rear sleeve body. Keep the exact hardware geometry and proportions from the reference photo, but leave "
+        "the black rear barrel completely blank with zero embossed text, zero letters, and zero brand logos.",
     ),
     (
         "dyson-v6",
@@ -86,10 +89,28 @@ SHOTS: list[tuple[str, str]] = [
 ]
 
 
-def call_image_api(api_key: str, model: str, prompt: str) -> tuple[bytes, str]:
+def call_image_api(
+    api_key: str,
+    model: str,
+    prompt: str,
+    ref_image: Path | None = None,
+) -> tuple[bytes, str]:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    parts: list[dict[str, object]] = []
+    if ref_image is not None:
+        ext = ref_image.suffix.lower()
+        mime = "image/jpeg" if ext in (".jpg", ".jpeg") else "image/png"
+        parts.append(
+            {
+                "inlineData": {
+                    "mimeType": mime,
+                    "data": base64.b64encode(ref_image.read_bytes()).decode("ascii"),
+                }
+            }
+        )
+    parts.append({"text": prompt})
     payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
+        "contents": [{"parts": parts}],
         "generationConfig": {
             "responseModalities": ["IMAGE"],
             "imageConfig": {"aspectRatio": "16:9"},
@@ -116,12 +137,21 @@ def call_image_api(api_key: str, model: str, prompt: str) -> tuple[bytes, str]:
     raise RuntimeError(f"Model {model} returned no inline image data.")
 
 
-def generate_all(api_key: str, models: tuple[str, ...], out_dir: Path, overwrite: bool = False) -> list[Path]:
+def generate_all(
+    api_key: str,
+    models: tuple[str, ...],
+    out_dir: Path,
+    overwrite: bool = False,
+    only_slug: str | None = None,
+    ref_image: Path | None = None,
+) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
     chosen_model: str | None = None
 
     for slug, prompt in SHOTS:
+        if only_slug and slug != only_slug:
+            continue
         dest = out_dir / f"{slug}.png"
         if dest.exists() and not overwrite:
             print(f"Skipping existing {dest.relative_to(ROOT)} (use --overwrite to regenerate)")
@@ -133,7 +163,7 @@ def generate_all(api_key: str, models: tuple[str, ...], out_dir: Path, overwrite
         for model in candidates:
             try:
                 print(f"Generating {slug}.png via {model}...")
-                raw, _mime = call_image_api(api_key, model, prompt)
+                raw, _mime = call_image_api(api_key, model, prompt, ref_image=ref_image)
                 dest.write_bytes(raw)
                 chosen_model = model
                 written.append(dest)
@@ -156,6 +186,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", help="Override Nano Banana model slug.")
     parser.add_argument("--overwrite", action="store_true", help="Overwrite existing images.")
+    parser.add_argument("--slug", help="Only generate a single shot slug (e.g. cleantec-d27).")
+    parser.add_argument("--ref", type=Path, help="Optional reference photo path to match geometry.")
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
     args = parser.parse_args(argv)
 
@@ -165,7 +197,14 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     models = (args.model,) if args.model else DEFAULT_MODELS
-    generate_all(api_key, models, args.out_dir, overwrite=args.overwrite)
+    generate_all(
+        api_key,
+        models,
+        args.out_dir,
+        overwrite=args.overwrite,
+        only_slug=args.slug,
+        ref_image=args.ref,
+    )
     return 0
 
 
