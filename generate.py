@@ -45,7 +45,7 @@ PRINT_ALLOWANCE = 0.2
 LEAD_IN_CHAMFER = 0.8
 RENDER_TIMEOUT_SECONDS = 60
 WATERMARK_BRAND = "MeloenCreations"
-WATERMARK_URL = "https://apps.meloencreations.com/vacuum/"
+WATERMARK_URL = "https://vacuumadapter.com/"
 WATERMARK_VERSION = "MC-VAC-1"
 WATERMARK_MAGIC = b"MCWM1:"
 TOP_STYLES = ("cleantec", "dyson", "tube")
@@ -362,13 +362,13 @@ def apply_stl_watermark(
     count = verify_binary_stl(data)
     clean_source = _clean_ascii(source or "FREE", 22)
     clean_fp = _clean_ascii(fingerprint, 8)
-    parts = [WATERMARK_BRAND, "apps.meloencreations.com/vacuum", WATERMARK_VERSION, clean_source]
+    parts = [WATERMARK_BRAND, "vacuumadapter.com", WATERMARK_VERSION, clean_source]
     if clean_fp:
         parts.append(clean_fp)
     header_text = " | ".join(parts)
     if len(header_text) > 80:
         header_text = " | ".join(
-            [WATERMARK_BRAND, "apps.meloencreations.com/vacuum", clean_source, clean_fp]
+            [WATERMARK_BRAND, "vacuumadapter.com", clean_source, clean_fp]
         ).rstrip(" |")[:80]
     header_bytes = header_text.encode("ascii").ljust(80, b"\x00")[:80]
 
@@ -440,7 +440,11 @@ def read_stl_watermark(data: bytes) -> dict[str, object]:
 def read_scad_watermark(text: str) -> dict[str, object]:
     """Inspect an OpenSCAD file for MeloenCreations attribution and logo geometry."""
     id_match = re.search(rf"{re.escape(WATERMARK_VERSION)}-([0-9a-fA-F]{{8}})", text)
-    has_brand = WATERMARK_BRAND in text or "apps.meloencreations.com/vacuum" in text
+    has_brand = (
+        WATERMARK_BRAND in text
+        or "vacuumadapter.com" in text
+        or "apps.meloencreations.com/vacuum" in text
+    )
     has_logo_module = "module melon_logo_2d(" in text
     logo_enabled = bool(re.search(r"^\s*watermark_logo\s*=\s*true\s*;", text, re.M))
     return {
