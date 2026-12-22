@@ -2908,7 +2908,7 @@
       shipEl.textContent = p.remFree === 0 ? c.shippingFree : c.shippingPaid(fmtEur(p.remFree));
 
       const orderBtn = document.getElementById("btn-open-checkout");
-      orderBtn.textContent = c.openCheckout(fmtEur(p.totalCents));
+      orderBtn.textContent = c.openCheckout(fmtEur(p.subtotal));
       orderBtn.disabled = Boolean(spec.error);
       const submitBtn = document.getElementById("btn-submit-order");
       submitBtn.textContent = appState.orderBusy ? c.submittingOrder : c.submitOrder(fmtEur(p.totalCents));
@@ -2938,7 +2938,7 @@
       document.getElementById("mp-dims").textContent = Number.isFinite(appState.diameter)
         ? `Ø ${display(appState.diameter)} mm, ${fmtLocal(appState.angle)}°`
         : "—";
-      document.getElementById("mp-price").textContent = "€" + fmtEur(p.totalCents);
+      document.getElementById("mp-price").textContent = "€" + fmtEur(p.subtotal);
       syncUrl();
     }
 
