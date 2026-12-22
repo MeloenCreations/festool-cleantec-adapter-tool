@@ -132,8 +132,16 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
       </table>
       <div class="actions" style="margin-top:16px">
         <a class="btn primary" href="{_esc(base)}/{_esc(order['config_url'])}">{"Open configuratie" if lang == "nl" else "Reopen configuration"}</a>
+        <a class="btn" href="{_esc(base)}/retour-en-pasgarantie?lang={lang}">{"Retour & pasgarantie" if lang == "nl" else "Returns & fit guarantee"}</a>
+        <a class="btn" href="{_esc(base)}/contact?lang={lang}">Contact</a>
       </div>
-      <p style="font-size:12.5px;color:var(--muted);margin-top:16px">{_esc(legal['reprint'])}<br>{_esc(legal['trademark'])}</p>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:16px">
+        {_esc(legal['reprint'])}<br>
+        {"Vragen? Mail naar" if lang == "nl" else "Questions? Email"} <a href="mailto:{_esc(settings.shop_support_email)}">{_esc(settings.shop_support_email)}</a>
+        · {_esc(settings.shop_company_name)} ({_esc(settings.shop_owner_name)}), {_esc(settings.shop_address)}
+        · KvK {_esc(settings.shop_kvk)} · Btw-id {_esc(settings.shop_btw_id)}<br>
+        {_esc(legal['trademark'])}
+      </p>
     </div>
   </main>
   {poll_script}

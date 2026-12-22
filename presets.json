@@ -228,12 +228,12 @@
         "en": "32 mm to 35 mm"
       },
       "meta": {
-        "nl": "Meest gekozen · beide zijden buis · meet zelf na",
-        "en": "Most common mismatch · both sized tubes · measure yours"
+        "nl": "Beide zijden ronde buis · meet beide kanten na",
+        "en": "Both ends sized tubes · measure both sides"
       },
       "note": {
-        "nl": "Het meest voorkomende huishoudverloop. Miele, Bosch en Siemens zijn vaak 35 mm; Henry, Nilfisk, AEG en Electrolux vaak 32 mm. Meet beide kanten na.",
-        "en": "The most common household mismatch. Miele, Bosch, and Siemens wands are often 35 mm; Henry, Nilfisk, AEG, and Electrolux are often 32 mm. Measure both ends."
+        "nl": "Veel voorkomend verloop tussen twee standaardmaten. Miele, Bosch en Siemens zijn vaak 35 mm; Henry, Nilfisk, AEG en Electrolux vaak 32 mm. Meet beide kanten altijd zelf na.",
+        "en": "Common household transition between two standard sizes. Miele, Bosch, and Siemens wands are often 35 mm; Henry, Nilfisk, AEG, and Electrolux are often 32 mm. Always measure both ends."
       },
       "requires_measurement": [],
       "defaults": {

@@ -36,10 +36,13 @@ class Settings:
     smtp_username: str = ""
     smtp_password: str = ""
     shop_company_name: str = "MeloenCreations"
-    shop_kvk: str = ""
-    shop_btw_id: str = ""
-    shop_address: str = "Nederland"
-    shop_support_email: str = "support@meloencreations.com"
+    shop_owner_name: str = "Jeroen Schipper"
+    shop_kvk: str = "42138346"
+    shop_btw_id: str = "NL004447993B36"
+    shop_address: str = "Loosduinseweg 495a, 2571 AG Den Haag, Nederland"
+    shop_support_email: str = "contact@meloencreations.com"
+    shop_carrier: str = "PostNL"
+    shop_fit_window_days: int = 30
     openscad_binary: str = "openscad"
     render_timeout_seconds: int = 60
     render_max_retries: int = 3
@@ -79,6 +82,18 @@ class Settings:
             return None
         return f"{origin}{self.external_path_prefix}/api/webhooks/mollie"
 
+    def seller_dict(self) -> dict[str, object]:
+        return {
+            "company_name": self.shop_company_name,
+            "owner_name": self.shop_owner_name,
+            "address": self.shop_address,
+            "kvk": self.shop_kvk,
+            "btw_id": self.shop_btw_id,
+            "support_email": self.shop_support_email,
+            "carrier": self.shop_carrier,
+            "fit_window_days": self.shop_fit_window_days,
+        }
+
     def verify_admin_credentials(self, username: str, password: str) -> bool:
         if not hmac.compare_digest(username, self.admin_username):
             return False
@@ -116,10 +131,15 @@ class Settings:
             smtp_username=os.environ.get("SMTP_USERNAME", "").strip(),
             smtp_password=os.environ.get("SMTP_PASSWORD", "").strip(),
             shop_company_name=os.environ.get("SHOP_COMPANY_NAME", "MeloenCreations").strip(),
-            shop_kvk=os.environ.get("SHOP_KVK", "").strip(),
-            shop_btw_id=os.environ.get("SHOP_BTW_ID", "").strip(),
-            shop_address=os.environ.get("SHOP_ADDRESS", "Nederland").strip(),
-            shop_support_email=os.environ.get("SHOP_SUPPORT_EMAIL", "support@meloencreations.com").strip(),
+            shop_owner_name=os.environ.get("SHOP_OWNER_NAME", "Jeroen Schipper").strip(),
+            shop_kvk=os.environ.get("SHOP_KVK", "42138346").strip(),
+            shop_btw_id=os.environ.get("SHOP_BTW_ID", "NL004447993B36").strip(),
+            shop_address=os.environ.get(
+                "SHOP_ADDRESS", "Loosduinseweg 495a, 2571 AG Den Haag, Nederland"
+            ).strip(),
+            shop_support_email=os.environ.get("SHOP_SUPPORT_EMAIL", "contact@meloencreations.com").strip(),
+            shop_carrier=os.environ.get("SHOP_CARRIER", "PostNL").strip(),
+            shop_fit_window_days=int(os.environ.get("SHOP_FIT_WINDOW_DAYS", "30")),
             openscad_binary=os.environ.get("OPENSCAD_BINARY", "openscad").strip(),
             render_timeout_seconds=int(os.environ.get("RENDER_TIMEOUT_SECONDS", "60")),
             render_max_retries=int(os.environ.get("RENDER_MAX_RETRIES", "3")),

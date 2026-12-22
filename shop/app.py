@@ -14,7 +14,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 
 import generate
-from shop import admin_views, domain
+from shop import admin_views, domain, legal_views
 from shop.config import ROOT, Settings
 from shop.db import OrderStore
 from shop.mailer import Mailer
@@ -102,10 +102,28 @@ def create_app(
 
     @router.get("/", response_class=HTMLResponse)
     async def index_page() -> HTMLResponse:
-        return HTMLResponse(generate.build_page())
+        return HTMLResponse(generate.build_page(seller=cfg.seller_dict()))
 
     if cfg.base_path:
         router.add_api_route("", index_page, methods=["GET"], response_class=HTMLResponse)
+
+    @router.get("/contact", response_class=HTMLResponse)
+    async def contact_page(lang: str = "nl") -> HTMLResponse:
+        return HTMLResponse(legal_views.render_contact_page(cfg, lang))
+
+    @router.get("/voorwaarden", response_class=HTMLResponse)
+    @router.get("/terms", response_class=HTMLResponse)
+    async def terms_page(lang: str = "nl") -> HTMLResponse:
+        return HTMLResponse(legal_views.render_terms_page(cfg, lang))
+
+    @router.get("/retour-en-pasgarantie", response_class=HTMLResponse)
+    @router.get("/returns", response_class=HTMLResponse)
+    async def returns_page(lang: str = "nl") -> HTMLResponse:
+        return HTMLResponse(legal_views.render_returns_page(cfg, lang))
+
+    @router.get("/privacy", response_class=HTMLResponse)
+    async def privacy_page(lang: str = "nl") -> HTMLResponse:
+        return HTMLResponse(legal_views.render_privacy_page(cfg, lang))
 
     @router.get("/static/{file_path:path}")
     async def static_asset(file_path: str) -> FileResponse:

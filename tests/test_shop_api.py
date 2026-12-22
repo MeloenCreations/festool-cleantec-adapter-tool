@@ -384,6 +384,23 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertTrue(ord_wm["verified"])
         self.assertIn(f"ORD:{oid}", ord_wm["header"])
 
+    def test_legal_trust_pages_and_seller_identity_present(self):
+        root_html = self.client.get("/vacuum/").text
+        self.assertNotIn("___SELLER_JSON___", root_html)
+        self.assertNotIn("Meest gekozen", root_html)
+        self.assertIn("MeloenCreations", root_html)
+        self.assertIn("12345678", root_html)  # test settings KvK injected dynamically
+        self.assertIn("checkout-summary", root_html)
+        self.assertIn("Binnen- / buitendiameter onder", root_html)
+
+        for path in ("/contact", "/voorwaarden", "/terms", "/retour-en-pasgarantie", "/returns", "/privacy"):
+            for lang in ("nl", "en"):
+                resp = self.client.get(f"/vacuum{path}?lang={lang}")
+                self.assertEqual(resp.status_code, 200, f"{path}?lang={lang} failed")
+                self.assertIn("MeloenCreations", resp.text)
+                self.assertIn("support@meloencreations.com", resp.text)
+                self.assertIn("12345678", resp.text)
+
 
 if __name__ == "__main__":
     unittest.main()

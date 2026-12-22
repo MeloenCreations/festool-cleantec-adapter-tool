@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import math
 import os
 import re
@@ -25,7 +26,18 @@ PAGE_TEMPLATE = ROOT / "web" / "page.template.html"
 INDEX_PATH = ROOT / "index.html"
 PLACEHOLDER = "___SCAD_SOURCE___"
 PRESETS_PLACEHOLDER = "___PRESETS_JSON___"
+SELLER_PLACEHOLDER = "___SELLER_JSON___"
 PRESETS_PATH = ROOT / "presets.json"
+DEFAULT_SELLER = {
+    "company_name": "MeloenCreations",
+    "owner_name": "Jeroen Schipper",
+    "address": "Loosduinseweg 495a, 2571 AG Den Haag, Nederland",
+    "kvk": "42138346",
+    "btw_id": "NL004447993B36",
+    "support_email": "contact@meloencreations.com",
+    "carrier": "PostNL",
+    "fit_window_days": 30,
+}
 SERVE_HOST = "127.0.0.1"
 SERVE_PORT = 8765
 RENDER_LOCK = threading.Lock()
@@ -573,7 +585,11 @@ def serve(port: int = SERVE_PORT) -> None:
         server.server_close()
 
 
-def build_page(template: str | None = None, presets_json: str | None = None) -> str:
+def build_page(
+    template: str | None = None,
+    presets_json: str | None = None,
+    seller: dict[str, object] | None = None,
+) -> str:
     source = template if template is not None else load_template()
     if "</" in source:
         raise RuntimeError("The OpenSCAD source contains '</', which cannot be embedded in the page.")
@@ -586,6 +602,11 @@ def build_page(template: str | None = None, presets_json: str | None = None) -> 
         if "</" in raw_presets:
             raise RuntimeError("presets.json contains '</', which cannot be embedded in the page.")
         page = page.replace(PRESETS_PLACEHOLDER, raw_presets.strip())
+    if SELLER_PLACEHOLDER in page:
+        seller_json = json.dumps(seller or DEFAULT_SELLER, ensure_ascii=False)
+        if "</" in seller_json:
+            raise RuntimeError("Seller JSON contains '</', which cannot be embedded in the page.")
+        page = page.replace(SELLER_PLACEHOLDER, seller_json)
     return page
 
 

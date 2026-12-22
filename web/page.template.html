@@ -830,24 +830,120 @@
     .craft-card h3 { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--slate); }
     .craft-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
 
-    footer.legal {
-      margin-top: 32px;
-      padding-top: 18px;
+    .checkout-summary {
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+    }
+    .checkout-summary-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .cs-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 0;
+      border-bottom: 1px solid #e6ecf2;
+    }
+    .cs-row:last-child { border-bottom: 0; }
+    .cs-row span:first-child { color: var(--muted); }
+    .cs-row strong { color: var(--slate); text-align: right; }
+    .cs-total {
+      margin-top: 6px;
+      padding-top: 8px;
       border-top: 1px solid var(--border);
-      font-size: 13px;
+      font-size: 14.5px;
+    }
+    .cs-total strong { font-family: var(--font-mono); color: var(--cobalt-dark); }
+    .checkout-seller-bar {
+      font-size: 12.5px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 11px;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .checkout-seller-bar strong { color: var(--slate); }
+    .checkout-seller-bar a, .legal-inline-links a {
+      color: var(--cobalt);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .checkout-seller-bar a:hover, .legal-inline-links a:hover { text-decoration: underline; }
+    .legal-inline-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 8px 0 12px;
+      font-size: 12.5px;
+    }
+
+    footer.legal {
+      margin-top: 36px;
+      padding: 24px 24px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
       line-height: 1.55;
       color: var(--muted);
       display: grid;
-      gap: 6px;
+      gap: 18px;
     }
-    footer.legal strong { color: var(--ink); }
+    .seller-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .seller-col h3 {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--slate);
+    }
+    .seller-meta {
+      display: grid;
+      gap: 4px;
+      font-size: 13.5px;
+    }
+    .seller-meta strong { color: var(--ink); }
+    .seller-meta a, .footer-links a {
+      color: var(--cobalt);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .seller-meta a:hover, .footer-links a:hover { text-decoration: underline; }
+    .footer-links {
+      display: grid;
+      gap: 6px;
+      align-content: start;
+    }
+    .legal-disclaimers {
+      display: grid;
+      gap: 5px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .legal-disclaimers strong { color: var(--ink); }
 
     @media (max-width: 960px) {
       .workspace { grid-template-columns: 1fr; }
       .sticky-column { position: static; }
       .mobile-pin { display: flex; }
       .spec-strip-inner { grid-template-columns: repeat(2, 1fr); }
-      .fit-compare, .guide-grid, .craft-strip { grid-template-columns: 1fr; }
+      .fit-compare, .guide-grid, .craft-strip, .seller-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {
       main { padding: 18px 14px 84px; }
@@ -1170,6 +1266,8 @@
             <button type="button" class="btn-primary" id="btn-open-checkout"></button>
 
             <div class="checkout-box" id="checkout-box" hidden>
+              <div class="checkout-summary" id="checkout-summary"></div>
+              <div class="checkout-seller-bar" id="checkout-seller-bar"></div>
               <h3 id="t-checkout-title"></h3>
               <div class="field">
                 <label for="c-name" id="t-c-name"></label>
@@ -1200,6 +1298,7 @@
                 </div>
               </div>
               <p class="hint" id="t-maatwerk"></p>
+              <div class="legal-inline-links" id="checkout-legal-links"></div>
               <div class="callout err" id="checkout-error" hidden></div>
               <button type="button" class="btn-primary" id="btn-submit-order"></button>
             </div>
@@ -1249,10 +1348,13 @@
 
     <section class="craft-strip" id="craft-strip"></section>
 
-    <footer class="legal">
-      <div><strong id="t-trademark"></strong></div>
-      <div id="t-safety"></div>
-      <div id="t-reprint"></div>
+    <footer class="legal" id="seller-footer">
+      <div class="seller-grid" id="seller-grid"></div>
+      <div class="legal-disclaimers">
+        <div><strong id="t-trademark"></strong></div>
+        <div id="t-safety"></div>
+        <div id="t-reprint"></div>
+      </div>
     </footer>
   </main>
 
@@ -1262,10 +1364,14 @@ ___SCAD_SOURCE___
   <script type="application/json" id="presets-data">
 ___PRESETS_JSON___
   </script>
+  <script type="application/json" id="seller-data">
+___SELLER_JSON___
+  </script>
 
   <script>
     const SOURCE = document.getElementById("scad-source").textContent;
     const PRESETS_DATA = JSON.parse(document.getElementById("presets-data").textContent);
+    const SELLER = JSON.parse(document.getElementById("seller-data").textContent);
     const PRESETS = PRESETS_DATA.presets;
     const PRESET_ALIASES = { "henry-32": "henry-numatic-32" };
 
@@ -1345,24 +1451,41 @@ ___PRESETS_JSON___
         stageAllow: (v) => `Printspeling +${v} mm`,
         stageAllowOff: "Printspeling uit",
         rdHeight: "Totale hoogte",
-        rdBottom: "Onder binnen / buiten",
-        rdWall: "Wand & inloopfase",
+        rdBottom: "Binnen- / buitendiameter onder",
+        rdWall: "Wanddikte & inloopfase",
         customized: "Aangepast",
         priceMeta: "Inclusief 21% btw, PETG-print op maat",
-        shippingFree: "Gratis verzending in Nederland (bestelling vanaf €45,00)",
-        shippingPaid: (rem) => `Verzending Nederland €6,95 — nog €${rem} tot gratis verzending`,
-        openCheckout: (tot) => `Bestel in PETG voor €${tot} (iDEAL | Wero)`,
-        checkoutTitle: "Verzendgegevens voor Nederland",
+        shippingFree: "Gratis verzending via PostNL in Nederland (vanaf €45,00)",
+        shippingPaid: (rem) => `PostNL-verzending Nederland €6,95 — nog €${rem} tot gratis verzending`,
+        openCheckout: (tot) => `Bestel in PETG voor €${tot} (iDEAL)`,
+        checkoutTitle: "Verzendgegevens (Nederland)",
+        summaryTitle: "Overzicht van uw bestelling",
+        sumTop: "Bovenkant",
+        sumBottom: "Onderkant",
+        sumOptions: "Uitvoering",
+        sumQty: "Aantal & materiaal",
+        sumSubtotal: "Subtotaal",
+        sumShipping: "Verzending (PostNL, NL)",
+        sumShippingFree: "Gratis",
+        sumTotal: "Totaal (incl. 21% btw)",
+        sumDispatch: "Verzending binnen 2 werkdagen via PostNL",
+        sellerHeading: "Verkoper & contact",
+        linksHeading: "Klantenservice & voorwaarden",
+        responseTime: "Reactie binnen 1 werkdag (ma–vr)",
+        linkContact: "Contact & bedrijfsgegevens",
+        linkTerms: "Algemene voorwaarden",
+        linkReturns: "Retour & 30-dagen pasgarantie",
+        linkPrivacy: "Privacyverklaring (AVG)",
         cName: "Volledige naam",
         cEmail: "E-mailadres (voor bevestiging en verzendbericht)",
         cStreet: "Straatnaam",
         cHouse: "Huisnummer",
         cPostcode: "Postcode",
         cCity: "Woonplaats",
-        maatwerk: "Maatwerk: uw adapter wordt speciaal op de opgegeven maten geprint, waardoor het wettelijke 14-dagen herroepingsrecht niet geldt. Wijkt onze print af van uw maat? Dan sturen wij gratis een nieuwe (€0). Verkeerd opgemeten? Herdruk voor €9,95 + verzendkosten.",
-        submitOrder: (tot) => `Afrekenen (€${tot}) met iDEAL | Wero`,
+        maatwerk: "Maatwerk (art. 6:230p sub f BW): uw adapter wordt speciaal op de opgegeven maten geprint, waardoor het wettelijke 14-dagen herroepingsrecht niet geldt. U heeft wel 30 dagen pasgarantie: €0 gratis herdruk bij onze maatfout, of €9,95 + verzending bij een eigen meetfout.",
+        submitOrder: (tot) => `Afrekenen (€${tot}) met iDEAL`,
         submittingOrder: "Betaling voorbereiden bij Mollie...",
-        trustNote: "Pasgarantie: klopt de geleverde maat niet met uw invoer, dan printen wij kosteloos opnieuw (€0). Zelf verkeerd gemeten? Herdruk voor €9,95 + verzending.",
+        trustNote: "30 dagen pasgarantie: klopt de geleverde maat niet met uw invoer, dan printen wij gratis opnieuw (€0). Zelf verkeerd gemeten? Herdruk voor €9,95 + €6,95 PostNL-verzending.",
         makerHead: "Eigen 3D-printer? Download het model gratis voor persoonlijk gebruik.",
         freeStl: "Download gratis STL",
         stlWorking: "STL wordt gegenereerd door OpenSCAD...",
@@ -1508,20 +1631,37 @@ ___PRESETS_JSON___
         rdWall: "Wall & lead-in",
         customized: "Customized",
         priceMeta: "Includes 21% VAT, custom PETG print",
-        shippingFree: "Free Netherlands shipping (orders from €45.00)",
-        shippingPaid: (rem) => `Netherlands shipping €6.95 — €${rem} away from free shipping`,
-        openCheckout: (tot) => `Order in PETG for €${tot} (iDEAL | Wero)`,
+        shippingFree: "Free PostNL shipping in the Netherlands (orders from €45.00)",
+        shippingPaid: (rem) => `PostNL shipping in the Netherlands €6.95 — €${rem} away from free shipping`,
+        openCheckout: (tot) => `Order in PETG for €${tot} (iDEAL)`,
         checkoutTitle: "Netherlands shipping address",
+        summaryTitle: "Order summary",
+        sumTop: "Top end",
+        sumBottom: "Bottom end",
+        sumOptions: "Options",
+        sumQty: "Quantity & material",
+        sumSubtotal: "Subtotal",
+        sumShipping: "Shipping (PostNL, NL)",
+        sumShippingFree: "Free",
+        sumTotal: "Total (incl. 21% VAT)",
+        sumDispatch: "Dispatched within 2 working days via PostNL",
+        sellerHeading: "Seller & contact",
+        linksHeading: "Customer support & policies",
+        responseTime: "Reply within 1 business day (Mon–Fri)",
+        linkContact: "Contact & seller details",
+        linkTerms: "Terms & conditions",
+        linkReturns: "Returns & 30-day fit guarantee",
+        linkPrivacy: "Privacy policy (GDPR)",
         cName: "Full name",
         cEmail: "Email address (for confirmation and dispatch notice)",
         cStreet: "Street",
         cHouse: "House number",
         cPostcode: "Postal code",
         cCity: "City",
-        maatwerk: "Custom-made part: printed to your entered sizes, so the statutory 14-day return right does not apply. If our print misses your entered size, we reprint free (€0). Wrong measurement? Reprint for €9.95 + shipping.",
-        submitOrder: (tot) => `Pay €${tot} with iDEAL | Wero`,
+        maatwerk: "Custom-made (art. 6:230p(f) BW): printed strictly to your chosen measurements, so the statutory 14-day cooling-off period does not apply. Covered by our 30-day fit guarantee: €0 free reprint on our fit error, or €9.95 + shipping on a measurement error.",
+        submitOrder: (tot) => `Pay €${tot} with iDEAL`,
         submittingOrder: "Starting Mollie payment...",
-        trustNote: "Fit guarantee: if the delivered part does not match your entered size, we reprint free (€0). Mismeasured yourself? Reprint for €9.95 + shipping.",
+        trustNote: "30-day fit guarantee: if the delivered part does not match your entered size, we reprint free (€0). Mismeasured yourself? Reprint for €9.95 + €6.95 PostNL shipping.",
         makerHead: "Own a 3D printer? Download the file free for personal use.",
         freeStl: "Download free STL",
         stlWorking: "Rendering STL with OpenSCAD...",
@@ -1644,7 +1784,14 @@ ___PRESETS_JSON___
       return location.pathname.replace(/\/index\.html$/, "").replace(/\/$/, "");
     }
     function fmt(value) { return String(Math.round(value * 10000) / 10000); }
-    function display(value) { return (Math.round((value + 1e-6) * 10) / 10).toFixed(1); }
+    function display(value) {
+      const s = (Math.round((value + 1e-6) * 10) / 10).toFixed(1);
+      return appState.lang === "nl" ? s.replace(".", ",") : s;
+    }
+    function fmtLocal(value) {
+      const s = fmt(value);
+      return appState.lang === "nl" ? s.replace(".", ",") : s;
+    }
     function fmtEur(cents) {
       const s = (cents / 100).toFixed(2);
       return appState.lang === "nl" ? s.replace(".", ",") : s;
@@ -2190,7 +2337,7 @@ ___PRESETS_JSON___
       if (preset && preset.quick_top_choices) {
         topWrap.hidden = false;
         topWrap.innerHTML = preset.quick_top_choices.map((v) =>
-          `<button type="button" data-quick-field="top_diameter" data-quick-val="${v}">${v} mm</button>`
+          `<button type="button" data-quick-field="top_diameter" data-quick-val="${v}">${fmtLocal(v)} mm</button>`
         ).join("");
       } else topWrap.hidden = true;
 
@@ -2198,7 +2345,7 @@ ___PRESETS_JSON___
       if (preset && preset.quick_bottom_choices) {
         botWrap.hidden = false;
         botWrap.innerHTML = preset.quick_bottom_choices.map((v) =>
-          `<button type="button" data-quick-field="diameter" data-quick-val="${v}">${v} mm</button>`
+          `<button type="button" data-quick-field="diameter" data-quick-val="${v}">${fmtLocal(v)} mm</button>`
         ).join("");
       } else botWrap.hidden = true;
     }
@@ -2245,6 +2392,95 @@ ___PRESETS_JSON___
       document.getElementById("lang-nl").setAttribute("aria-pressed", String(appState.lang === "nl"));
       document.getElementById("lang-en").setAttribute("aria-pressed", String(appState.lang === "en"));
       renderManualAndCraft();
+      renderSellerAndLinks();
+    }
+
+    function legalUrl(slug) {
+      const prefix = basePath();
+      return `${prefix}/${slug}?lang=${appState.lang}`;
+    }
+
+    function renderSellerAndLinks() {
+      const c = COPY[appState.lang];
+      const email = SELLER.support_email || "contact@meloencreations.com";
+      const ownerPart = SELLER.owner_name ? ` (${SELLER.owner_name})` : "";
+      const kvkLine = SELLER.kvk ? `KvK ${SELLER.kvk}` : "";
+      const btwLine = SELLER.btw_id ? `Btw-id ${SELLER.btw_id}` : "";
+      const regLine = [kvkLine, btwLine].filter(Boolean).join(" · ");
+
+      document.getElementById("seller-grid").innerHTML = `
+        <div class="seller-col">
+          <h3>${c.sellerHeading}</h3>
+          <div class="seller-meta">
+            <div><strong>${SELLER.company_name || "MeloenCreations"}</strong>${ownerPart}</div>
+            <div>${SELLER.address || ""}</div>
+            ${regLine ? `<div style="font-family:var(--font-mono);font-size:12.5px">${regLine}</div>` : ""}
+            <div><a href="mailto:${email}">${email}</a> · ${c.responseTime}</div>
+          </div>
+        </div>
+        <div class="seller-col">
+          <h3>${c.linksHeading}</h3>
+          <div class="footer-links">
+            <a href="${legalUrl("contact")}">${c.linkContact}</a>
+            <a href="${legalUrl("voorwaarden")}">${c.linkTerms}</a>
+            <a href="${legalUrl("retour-en-pasgarantie")}">${c.linkReturns}</a>
+            <a href="${legalUrl("privacy")}">${c.linkPrivacy}</a>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("checkout-seller-bar").innerHTML = appState.lang === "nl"
+        ? `<strong>Verkoper:</strong> ${SELLER.company_name}${ownerPart} · ${SELLER.address} · ${regLine} · <a href="mailto:${email}">${email}</a>`
+        : `<strong>Seller:</strong> ${SELLER.company_name}${ownerPart} · ${SELLER.address} · ${regLine} · <a href="mailto:${email}">${email}</a>`;
+
+      document.getElementById("checkout-legal-links").innerHTML = `
+        <a href="${legalUrl("voorwaarden")}" target="_blank" rel="noopener">${c.linkTerms} ↗</a>
+        <a href="${legalUrl("retour-en-pasgarantie")}" target="_blank" rel="noopener">${c.linkReturns} ↗</a>
+        <a href="${legalUrl("privacy")}" target="_blank" rel="noopener">${c.linkPrivacy} ↗</a>
+      `;
+    }
+
+    function describeEndPlain(isTop) {
+      const nl = appState.lang === "nl";
+      if (isTop) {
+        if (appState.top_style === "cleantec") return nl ? "Festool CLEANTEC D27 mof" : "Festool CLEANTEC D27 socket";
+        if (appState.top_style === "dyson") return nl ? "Dyson V6 tip" : "Dyson V6 tip";
+        const d = Number.isFinite(appState.top_diameter) ? display(appState.top_diameter) + " mm" : "—";
+        const l = Number.isFinite(appState.top_length) ? fmtLocal(appState.top_length) + " mm" : "";
+        return appState.top_measurement === "inner"
+          ? (nl ? `Schuift over ${d} (${l})` : `Slides over ${d} (${l})`)
+          : (nl ? `Schuift in ${d} (${l})` : `Slides into ${d} (${l})`);
+      }
+      const d = Number.isFinite(appState.diameter) ? display(appState.diameter) + " mm" : "—";
+      const l = Number.isFinite(appState.length) ? fmtLocal(appState.length) + " mm" : "";
+      return appState.measurement === "inner"
+        ? (nl ? `Schuift over ${d} (${l})` : `Slides over ${d} (${l})`)
+        : (nl ? `Schuift in ${d} (${l})` : `Slides into ${d} (${l})`);
+    }
+
+    function renderCheckoutSummary(spec) {
+      const box = document.getElementById("checkout-summary");
+      const c = COPY[appState.lang];
+      const p = spec.pricing;
+      const nl = appState.lang === "nl";
+      const opts = [
+        nl ? `Wand ${display(appState.thickness || 2.5)} mm` : `Wall ${display(appState.thickness || 2.5)} mm`,
+      ];
+      if (appState.angle) opts.push(nl ? `Bocht ${fmtLocal(appState.angle)}°` : `Bend ${fmtLocal(appState.angle)}°`);
+      if (appState.alignment === "edge") opts.push(nl ? "Langs één rand" : "Flush edge");
+      if (appState.stopper_side !== "none") opts.push(nl ? `Stopper (${appState.stopper_side})` : `Stopper (${appState.stopper_side})`);
+      const shipVal = p.shippingCents === 0 ? c.sumShippingFree : `€${fmtEur(p.shippingCents)}`;
+      box.innerHTML = `
+        <div class="checkout-summary-title">${c.summaryTitle}</div>
+        <div class="cs-row"><span>${c.sumTop}</span><strong>${describeEndPlain(true)}</strong></div>
+        <div class="cs-row"><span>${c.sumBottom}</span><strong>${describeEndPlain(false)}</strong></div>
+        <div class="cs-row"><span>${c.sumOptions}</span><strong>${opts.join(" · ")}</strong></div>
+        <div class="cs-row"><span>${c.sumQty}</span><strong>${p.qty}× PETG</strong></div>
+        <div class="cs-row"><span>${c.sumSubtotal}</span><strong>€${fmtEur(p.subtotal)}</strong></div>
+        <div class="cs-row"><span>${c.sumShipping}</span><strong>${shipVal}</strong></div>
+        <div class="cs-row cs-total"><span>${c.sumTotal}</span><strong>€${fmtEur(p.totalCents)}</strong></div>
+        <div style="margin-top:6px;font-size:12px;color:var(--emerald);font-weight:600">${c.sumDispatch}</div>
+      `;
     }
 
     function syncInputs() {
@@ -2322,20 +2558,21 @@ ___PRESETS_JSON___
       if (!spec.error) {
         document.getElementById("rd-height-val").textContent = `${display(drawn.spanZ || spec.total)} mm`;
         document.getElementById("rd-bottom-val").textContent = `${display(spec.tubeId)} / ${display(spec.tubeOd)} mm`;
-        document.getElementById("rd-wall-val").textContent = `${display(spec.thickness)} / ${spec.chamferMm.toFixed(1)} mm`;
+        document.getElementById("rd-wall-val").textContent = `${display(spec.thickness)} / ${display(spec.chamferMm)} mm`;
         document.getElementById("summary").textContent = appState.lang === "nl"
-          ? `Geprinte maat onder: ${display(spec.tubeId)} mm binnen en ${display(spec.tubeOd)} mm buiten, hoek ${fmt(spec.angle)}°.`
-          : `Printed bottom size: ${display(spec.tubeId)} mm inside and ${display(spec.tubeOd)} mm outside, angle ${fmt(spec.angle)}°.`;
+          ? `Geprinte maat onder: ${display(spec.tubeId)} mm binnen en ${display(spec.tubeOd)} mm buiten, hoek ${fmtLocal(spec.angle)}°.`
+          : `Printed bottom size: ${display(spec.tubeId)} mm inside and ${display(spec.tubeOd)} mm outside, angle ${fmtLocal(spec.angle)}°.`;
       } else {
         document.getElementById("rd-height-val").textContent = "—";
         document.getElementById("rd-bottom-val").textContent = "—";
         document.getElementById("rd-wall-val").textContent = "—";
         document.getElementById("summary").textContent = "";
       }
+      renderCheckoutSummary(spec);
 
       document.getElementById("mp-title").textContent = preset ? preset.label[appState.lang] : c.customStart;
       document.getElementById("mp-dims").textContent = Number.isFinite(appState.diameter)
-        ? `Ø ${display(appState.diameter)} mm, ${appState.angle}°`
+        ? `Ø ${display(appState.diameter)} mm, ${fmtLocal(appState.angle)}°`
         : "—";
       document.getElementById("mp-price").textContent = "€" + fmtEur(p.totalCents);
       syncUrl();
