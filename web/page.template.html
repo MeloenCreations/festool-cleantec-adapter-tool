@@ -759,6 +759,59 @@
       color: #7a3c09;
     }
 
+    .manual-footer-cta {
+      margin-top: 22px;
+      display: flex;
+      justify-content: center;
+    }
+    .back-to-builder-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--cobalt);
+      color: #ffffff;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 22px;
+      font: 700 14.5px/1 var(--font-sans);
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(29, 95, 214, 0.26);
+      transition: background 140ms ease, transform 140ms ease;
+    }
+    .back-to-builder-inline:hover {
+      background: var(--cobalt-dark);
+      transform: translateY(-1px);
+    }
+
+    .back-to-builder-fab {
+      position: fixed;
+      right: 24px;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--cobalt);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 12px 18px;
+      font: 700 14px/1 var(--font-sans);
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(22, 32, 42, 0.32);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px);
+      transition: opacity 180ms ease, transform 180ms ease, background 140ms ease;
+    }
+    .back-to-builder-fab.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .back-to-builder-fab:hover { background: var(--cobalt-dark); }
+    .mobile-pin { cursor: pointer; }
+
     /* =====================================================================
        QUALITY / MATERIAL PROOF & LEGAL FOOTER
        ===================================================================== */
@@ -797,11 +850,20 @@
       .fit-compare, .guide-grid, .craft-strip { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {
-      main { padding: 18px 14px 56px; }
+      main { padding: 18px 14px 84px; }
       .topbar-inner { padding: 16px 14px; }
       .spec-strip-inner { padding: 10px 14px; grid-template-columns: 1fr; }
       .field-row, .free-actions { grid-template-columns: 1fr; }
       .fit-card { flex-direction: column; align-items: flex-start; }
+      .back-to-builder-fab {
+        right: auto;
+        left: 50%;
+        transform: translate(-50%, 14px);
+        white-space: nowrap;
+      }
+      .back-to-builder-fab.visible {
+        transform: translate(-50%, 0);
+      }
     }
   </style>
 </head>
@@ -1168,7 +1230,22 @@
 
       <div class="fit-compare" id="fit-compare"></div>
       <div class="guide-grid" id="guide-grid"></div>
+      <div class="manual-footer-cta">
+        <button type="button" class="back-to-builder-inline" id="btn-guide-back-top">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+          </svg>
+          <span id="t-back-builder-inline"></span>
+        </button>
+      </div>
     </section>
+
+    <button type="button" class="back-to-builder-fab" id="back-to-builder" aria-label="Terug naar configurator">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+      </svg>
+      <span id="t-back-builder"></span>
+    </button>
 
     <section class="craft-strip" id="craft-strip"></section>
 
@@ -1221,6 +1298,7 @@ ___PRESETS_JSON___
         title: "Stofzuigeradapter op maat",
         subtitle: "Precisie-geprint in slagvast PETG op maat van uw stofzuiger of gereedschap. Binnen 2 werkdagen verzonden vanuit Nederland.",
         guideBtn: "Meetgids met foto’s",
+        backToBuilder: "Verder met bouwen",
         spec1: "Slagvast PETG (tot 75 °C)",
         spec2: "0,1 mm nauwkeurige maatvoering",
         spec3: "Verzending binnen 2 werkdagen",
@@ -1379,6 +1457,7 @@ ___PRESETS_JSON___
         title: "Custom vacuum hose adapter",
         subtitle: "Precision 3D-printed in durable PETG to fit your vacuum or power tool. Dispatched in 2 working days in the Netherlands.",
         guideBtn: "Photo measuring guide",
+        backToBuilder: "Back to builder",
         spec1: "Tough industrial PETG (to 75 °C)",
         spec2: "0.1 mm sizing precision",
         spec3: "Dispatched in 2 working days",
@@ -2149,12 +2228,14 @@ ___PRESETS_JSON___
         "t-c-street": c.cStreet, "t-c-house": c.cHouse, "t-c-postcode": c.cPostcode, "t-c-city": c.cCity,
         "t-maatwerk": c.maatwerk, "t-maker-head": c.makerHead, "download-stl": c.freeStl,
         "t-manual-title": c.manualTitle, "t-manual-intro": c.manualIntro,
+        "t-back-builder": c.backToBuilder, "t-back-builder-inline": c.backToBuilder,
         "t-trademark": c.trademark, "t-safety": c.safety, "t-reprint": c.reprint,
       };
       for (const [id, text] of Object.entries(map)) {
         const el = document.getElementById(id);
         if (el) el.textContent = text;
       }
+      document.getElementById("back-to-builder").setAttribute("aria-label", c.backToBuilder);
       const faceHtml = (main, sub) => `${main}<span class="sub-face">${sub}</span>`;
       document.getElementById("t-top-inner").innerHTML = faceHtml(c.slidesOverMain, c.slidesOverSub);
       document.getElementById("t-top-outer").innerHTML = faceHtml(c.slidesInMain, c.slidesInSub);
@@ -2430,9 +2511,31 @@ ___PRESETS_JSON___
     document.getElementById("angle-range").addEventListener("input", (e) => { appState.angle = Number(e.target.value); refresh(); });
     document.getElementById("optimize").addEventListener("change", (e) => { appState.optimize = e.target.checked; refresh(); });
 
+    function scrollBackToBuilder() {
+      const target = document.getElementById("adapter-form") || document.body;
+      const pin = document.getElementById("mobile-pin");
+      const pinH = pin && getComputedStyle(pin).display !== "none" ? pin.offsetHeight + 12 : 16;
+      const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - pinH);
+      window.scrollTo({ top, behavior: "smooth" });
+    }
+    document.getElementById("back-to-builder").addEventListener("click", scrollBackToBuilder);
+    document.getElementById("btn-guide-back-top").addEventListener("click", scrollBackToBuilder);
+    document.getElementById("mobile-pin").addEventListener("click", scrollBackToBuilder);
+
+    function updateBackToBuilderVisibility() {
+      const guide = document.getElementById("measuring-guide");
+      const fab = document.getElementById("back-to-builder");
+      if (!guide || !fab) return;
+      const guideTop = guide.getBoundingClientRect().top;
+      fab.classList.toggle("visible", guideTop < window.innerHeight * 0.72);
+    }
+    window.addEventListener("scroll", updateBackToBuilderVisibility, { passive: true });
+    window.addEventListener("resize", updateBackToBuilderVisibility, { passive: true });
+
     loadFromUrl();
     renderCopy();
     refresh();
+    updateBackToBuilderVisibility();
   </script>
 </body>
 </html>
