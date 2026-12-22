@@ -25,6 +25,7 @@ SCAD_PATH = ROOT / "scad" / "cleantec_adapter.scad"
 PAGE_TEMPLATE = ROOT / "web" / "page.template.html"
 INDEX_PATH = ROOT / "index.html"
 PLACEHOLDER = "___SCAD_SOURCE___"
+GEOMETRY_PLACEHOLDER = "___GEOMETRY_JSON___"
 PRESETS_PLACEHOLDER = "___PRESETS_JSON___"
 SELLER_PLACEHOLDER = "___SELLER_JSON___"
 PRESETS_PATH = ROOT / "presets.json"
@@ -589,18 +590,51 @@ def serve(port: int = SERVE_PORT) -> None:
         server.server_close()
 
 
+def extract_geometry_constants(source: str) -> dict[str, dict[str, float]]:
+    """Extract only the 12 public outer/inner envelope constants needed for the 2D SVG diagram."""
+    def _num(name: str) -> float:
+        m = re.search(rf"^{re.escape(name)}\s*=\s*([0-9.]+)\s*;", source, re.M)
+        if not m:
+            raise RuntimeError(f"Missing {name} in OpenSCAD template.")
+        val = float(m.group(1))
+        return int(val) if val.is_integer() else val
+
+    return {
+        "cleantec": {
+            "od": _num("cleantec_od_nom"),
+            "h": _num("cleantec_h"),
+            "exitD": _num("cleantec_exit_d_nom"),
+            "boreD": _num("bore_d_nom"),
+            "mouthD": _num("mouth_d_nom"),
+        },
+        "dyson": {
+            "od": _num("dyson_od_nom"),
+            "id": _num("dyson_id_nom"),
+            "h": _num("dyson_h"),
+            "rimH": _num("dyson_rim_h"),
+            "grooveH": _num("dyson_groove_h"),
+            "grooveTaperH": _num("dyson_groove_taper_h"),
+            "grooveD": _num("dyson_groove_d"),
+        },
+    }
+
+
 def build_page(
     template: str | None = None,
     presets_json: str | None = None,
     seller: dict[str, object] | None = None,
 ) -> str:
     source = template if template is not None else load_template()
-    if "</" in source:
-        raise RuntimeError("The OpenSCAD source contains '</', which cannot be embedded in the page.")
     page = PAGE_TEMPLATE.read_text(encoding="utf-8")
-    if PLACEHOLDER not in page:
-        raise RuntimeError(f"{PAGE_TEMPLATE.name} is missing {PLACEHOLDER}.")
-    page = page.replace(PLACEHOLDER, source.rstrip() + "\n")
+    if GEOMETRY_PLACEHOLDER in page:
+        geom_json = json.dumps(extract_geometry_constants(source), ensure_ascii=False)
+        page = page.replace(GEOMETRY_PLACEHOLDER, geom_json)
+    elif PLACEHOLDER in page:
+        if "</" in source:
+            raise RuntimeError("The OpenSCAD source contains '</', which cannot be embedded in the page.")
+        page = page.replace(PLACEHOLDER, source.rstrip() + "\n")
+    else:
+        raise RuntimeError(f"{PAGE_TEMPLATE.name} is missing {GEOMETRY_PLACEHOLDER}.")
     if PRESETS_PLACEHOLDER in page:
         raw_presets = presets_json if presets_json is not None else PRESETS_PATH.read_text(encoding="utf-8")
         if "</" in raw_presets:

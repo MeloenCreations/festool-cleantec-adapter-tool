@@ -157,7 +157,7 @@ class PublicStlService:
         while q and now - q[0] > window:
             q.popleft()
         if len(q) >= self.settings.stl_rate_limit_per_hour:
-            raise RateLimitExceeded("Too many STL renders from this address. Try again later or download the SCAD.")
+            raise RateLimitExceeded("Too many STL renders from this address. Please try again later.")
         q.append(now)
 
     async def render_or_cached(self, cfg: domain.Configuration, client_ip: str) -> bytes:

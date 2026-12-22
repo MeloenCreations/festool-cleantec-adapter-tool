@@ -123,21 +123,29 @@ class GenerateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate.substitute(generate.load_template(), 10, "outer", 40, 6)
 
-    def test_page_embeds_the_current_scad_source(self):
+    def test_page_embeds_only_geometry_constants_not_scad_source(self):
         page = generate.build_page()
+        self.assertNotIn(generate.GEOMETRY_PLACEHOLDER, page)
         self.assertNotIn(generate.PLACEHOLDER, page)
-        self.assertIn("cleantec_od_nom = 44.5;", page)
-        self.assertIn("bore_d_nom = 36.2;", page)
-        self.assertIn("module locking_lip", page)
-        self.assertIn('top_style = "cleantec";', page)
-        self.assertIn("dyson_od_nom = 34.1;", page)
+        # Public HTML must never expose the proprietary OpenSCAD model source or a public .scad button.
+        self.assertNotIn("module locking_lip", page)
+        self.assertNotIn("module melon_logo_2d", page)
+        self.assertNotIn("module adapter_body", page)
+        self.assertNotIn("watermark_logo", page)
+        self.assertNotIn('id="scad-source"', page)
+        self.assertNotIn("OpenSCAD (.scad)", page)
+        # Only the minimal 2D diagram envelope constants are embedded for live cross-section rendering.
+        self.assertIn('"od": 44.5', page)
+        self.assertIn('"boreD": 36.2', page)
+        self.assertIn('"od": 34.1', page)
         committed = generate.INDEX_PATH.read_text(encoding="utf-8")
         self.assertEqual(committed, page)
 
     def test_page_transition_matches_the_model(self):
         page = generate.build_page()
+        scad = generate.load_template()
         self.assertIn("Math.abs(tubeOd - topOd) * 0.7", page)
-        self.assertIn("abs(tube_od - socket_od) * 0.7", page)
+        self.assertIn("abs(tube_od - socket_od) * 0.7", scad)
 
     def test_alignment_and_angle_are_written(self):
         updated = generate.substitute(
@@ -171,12 +179,9 @@ class GenerateTests(unittest.TestCase):
         self.assertIn('min="-90"', page)
         self.assertIn('id="download-stl"', page)
         self.assertIn("Angle must be from -90 to 90 degrees.", page)
-        self.assertIn("facet = 0.25;", page)
-        self.assertIn('", angle " + fmt(spec.angle) + " deg" +', page)
         self.assertIn('id="optimize"', page)
         self.assertIn('id="print_allowance"', page)
         self.assertIn('id="optimize-fields"', page)
-        self.assertIn("print_allowance = 0.2;", page)
         self.assertIn('data-radio="top_style" data-val="dyson"', page)
         self.assertIn('data-radio="top_style" data-val="tube"', page)
         self.assertIn('id="top_diameter"', page)

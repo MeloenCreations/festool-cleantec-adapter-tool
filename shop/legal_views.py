@@ -374,8 +374,8 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "nl") -> str:
           <li>Complaints can be reported by email to <a href="mailto:{email}">{email}</a>; we respond substantively within 1 business day.</li>
         </ul>
 
-        <h2>7. Free personal-use CAD downloads</h2>
-        <p>The optional free STL and OpenSCAD (.scad) downloads are provided for personal, non-commercial use only. Commercial resale of generated models or prints requires written permission from {_esc(settings.shop_company_name)}.</p>
+        <h2>7. Free personal-use STL downloads</h2>
+        <p>The optional free STL downloads are provided for personal, non-commercial use only. Commercial resale of generated models or prints requires written permission from {_esc(settings.shop_company_name)}.</p>
 
         <h2>8. Governing law</h2>
         <p>All agreements are governed exclusively by the laws of the Netherlands.</p>
@@ -419,8 +419,8 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "nl") -> str:
           <li>Klachten of vragen kunt u melden via <a href="mailto:{email}">{email}</a>; u ontvangt op werkdagen binnen 1 werkdag een inhoudelijke reactie.</li>
         </ul>
 
-        <h2>7. Gratis CAD-downloads voor persoonlijk gebruik</h2>
-        <p>De gratis STL- en OpenSCAD-downloads (.scad) zijn uitsluitend bedoeld voor persoonlijk, niet-commercieel gebruik. Commerciële doorverkoop van de modellen of prints is niet toegestaan zonder schriftelijke toestemming van {_esc(settings.shop_company_name)}.</p>
+        <h2>7. Gratis STL-downloads voor persoonlijk gebruik</h2>
+        <p>De gratis STL-downloads zijn uitsluitend bedoeld voor persoonlijk, niet-commercieel gebruik. Commerciële doorverkoop van de modellen of prints is niet toegestaan zonder schriftelijke toestemming van {_esc(settings.shop_company_name)}.</p>
 
         <h2>8. Toepasselijk recht</h2>
         <p>Op alle overeenkomsten is uitsluitend Nederlands recht van toepassing.</p>

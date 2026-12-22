@@ -633,7 +633,7 @@
     }
     .free-actions {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 1fr;
       gap: 8px;
     }
     .btn-secondary {
@@ -1311,7 +1311,6 @@
           <div class="maker-box-head" id="t-maker-head"></div>
           <div class="free-actions">
             <button type="button" class="btn-secondary" id="download-stl"></button>
-            <button type="button" class="btn-secondary" id="download">OpenSCAD (.scad)</button>
           </div>
           <p class="status-msg" id="status" role="status"></p>
         </div>
@@ -1358,8 +1357,8 @@
     </footer>
   </main>
 
-  <script type="text/plain" id="scad-source">
-___SCAD_SOURCE___
+  <script type="application/json" id="geometry-data">
+___GEOMETRY_JSON___
   </script>
   <script type="application/json" id="presets-data">
 ___PRESETS_JSON___
@@ -1369,35 +1368,14 @@ ___SELLER_JSON___
   </script>
 
   <script>
-    const SOURCE = document.getElementById("scad-source").textContent;
+    const GEOMETRY = JSON.parse(document.getElementById("geometry-data").textContent);
     const PRESETS_DATA = JSON.parse(document.getElementById("presets-data").textContent);
     const SELLER = JSON.parse(document.getElementById("seller-data").textContent);
     const PRESETS = PRESETS_DATA.presets;
     const PRESET_ALIASES = { "henry-32": "henry-numatic-32" };
 
-    function paramLine(name) {
-      const match = SOURCE.match(new RegExp("^" + name + " = (.+);", "m"));
-      if (!match) throw new Error("Missing " + name + " in the OpenSCAD source.");
-      return match[1].replace(/"/g, "").trim();
-    }
-    function constant(name) { return Number(paramLine(name)); }
-
-    const CLEANTEC = {
-      od: constant("cleantec_od_nom"),
-      h: constant("cleantec_h"),
-      exitD: constant("cleantec_exit_d_nom"),
-      boreD: constant("bore_d_nom"),
-      mouthD: constant("mouth_d_nom"),
-    };
-    const DYSON = {
-      od: constant("dyson_od_nom"),
-      id: constant("dyson_id_nom"),
-      h: constant("dyson_h"),
-      rimH: constant("dyson_rim_h"),
-      grooveH: constant("dyson_groove_h"),
-      grooveTaperH: constant("dyson_groove_taper_h"),
-      grooveD: constant("dyson_groove_d"),
-    };
+    const CLEANTEC = GEOMETRY.cleantec;
+    const DYSON = GEOMETRY.dyson;
 
     const COPY = {
       nl: {
@@ -1488,8 +1466,8 @@ ___SELLER_JSON___
         trustNote: "30 dagen pasgarantie: klopt de geleverde maat niet met uw invoer, dan printen wij gratis opnieuw (€0). Zelf verkeerd gemeten? Herdruk voor €9,95 + €6,95 PostNL-verzending.",
         makerHead: "Eigen 3D-printer? Download het model gratis voor persoonlijk gebruik.",
         freeStl: "Download gratis STL",
-        stlWorking: "STL wordt gegenereerd door OpenSCAD...",
-        stlNeedsServer: "STL-generatie is tijdelijk niet beschikbaar; download gerust het gratis OpenSCAD-bestand.",
+        stlWorking: "STL wordt gegenereerd...",
+        stlNeedsServer: "STL-generatie is tijdelijk druk; probeer het over een minuut opnieuw of bestel uw adapter direct in PETG.",
         manualTitle: "Meetgids: zo meet u uw stofzuiger of machine tot op 0,1 mm nauwkeurig",
         manualIntro: "Een halve millimeter maakt het verschil tussen strak klemmen en loszitten. Meet altijd het onderdeel waar onze adapter op moet aansluiten. Onze automatische printspeling (0,2 mm) en 0,8 mm inloopfase zorgen daarna voor een soepele passing.",
         fitOverTitle: "Kies ‘Schuift eroverheen’ (binnendiameter)",
@@ -1664,8 +1642,8 @@ ___SELLER_JSON___
         trustNote: "30-day fit guarantee: if the delivered part does not match your entered size, we reprint free (€0). Mismeasured yourself? Reprint for €9.95 + €6.95 PostNL shipping.",
         makerHead: "Own a 3D printer? Download the file free for personal use.",
         freeStl: "Download free STL",
-        stlWorking: "Rendering STL with OpenSCAD...",
-        stlNeedsServer: "STL rendering is temporarily unavailable; you can download the free OpenSCAD source instead.",
+        stlWorking: "Generating STL...",
+        stlNeedsServer: "STL generation is temporarily busy; please try again in a moment or order your adapter directly in PETG.",
         manualTitle: "Measuring guide: measure your hose or tool port to 0.1 mm",
         manualIntro: "Half a millimetre separates a snug airtight seal from a loose wobble. Always measure the part your adapter connects to. Our automatic 0.2 mm print clearance and 0.8 mm lead-in chamfer handle the rest.",
         fitOverTitle: "Pick ‘Slides over’ (inner diameter)",
@@ -2162,42 +2140,6 @@ ___SELLER_JSON___
       return { spanZ };
     }
 
-    function withParams(spec) {
-      let source = SOURCE.trim() + "\n";
-      source = source
-        .replace(/^top_style = "[^"]+";/m, 'top_style = "' + spec.topStyle + '";')
-        .replace(/^top_diameter = [^;]+;/m, "top_diameter = " + fmt(spec.topDiameter || 28) + ";")
-        .replace(/^top_measurement = "[^"]+";/m, 'top_measurement = "' + (spec.topMeasurement || "inner") + '";')
-        .replace(/^top_wall_length = [^;]+;/m, "top_wall_length = " + fmt(spec.topLength || 30) + ";")
-        .replace(/^diameter = [^;]+;/m, "diameter = " + fmt(spec.diameter) + ";")
-        .replace(/^measurement = "[^"]+";/m, 'measurement = "' + spec.measurement + '";')
-        .replace(/^optimize_print = [^;]+;/m, "optimize_print = " + (spec.optimize ? "true" : "false") + ";")
-        .replace(/^print_allowance = [^;]+;/m, "print_allowance = " + fmt(spec.printAllowance || 0.2) + ";")
-        .replace(/^wall_length = [^;]+;/m, "wall_length = " + fmt(spec.length) + ";")
-        .replace(/^wall_thickness = [^;]+;/m, "wall_thickness = " + fmt(spec.thickness) + ";")
-        .replace(/^alignment = "[^"]+";/m, 'alignment = "' + spec.alignment + '";')
-        .replace(/^angle = [^;]+;/m, "angle = " + fmt(spec.angle) + ";")
-        .replace(/^stopper_side = "[^"]+";/m, 'stopper_side = "' + spec.stopperSide + '";')
-        .replace(/^stopper_length = [^;]+;/m, "stopper_length = " + fmt(spec.stopperLength || 4) + ";")
-        .replace(/^stopper_height = [^;]+;/m, "stopper_height = " + fmt(spec.stopperHeight || 2) + ";")
-        .replace(/^lead_in_chamfer = [^;]+;/m, "lead_in_chamfer = 0.8;");
-      const topNote = spec.topStyle === "tube"
-        ? "tube " + spec.topMeasurement + " " + fmt(spec.topDiameter) + " mm"
-        : (spec.topStyle === "dyson" ? "Dyson V6" : "CLEANTEC");
-      const stop = spec.stopperSide !== "none"
-        ? ", stopper " + spec.stopperSide + " " + fmt(spec.stopperLength) + "x" + fmt(spec.stopperHeight) + " mm"
-        : "";
-      const note =
-        "// Top " + topNote + ", bottom " + spec.measurement + " diameter " + fmt(spec.diameter) +
-        " mm, length " + fmt(spec.length) + " mm, wall " + fmt(spec.thickness) +
-        " mm, " + spec.alignment + ", angle " + fmt(spec.angle) + " deg" + stop +
-        (spec.optimize ? ", print fit " + fmt(spec.printAllowance || 0.2) + " mm" : "") + ".\n";
-      const wmHeader =
-        "// Generated by MeloenCreations Vacuum Adapter Configurator (https://vacuumadapter.com/)\n" +
-        "// Watermark: MC-VAC-1 | Config: " + buildQueryString() + " | License: Personal, non-commercial use only.\n";
-      return note + wmHeader + source;
-    }
-
     function buildQueryString() {
       const p = new URLSearchParams();
       p.set("lang", appState.lang);
@@ -2549,7 +2491,6 @@ ___SELLER_JSON___
       submitBtn.textContent = appState.orderBusy ? c.submittingOrder : c.submitOrder(fmtEur(p.totalCents));
       submitBtn.disabled = Boolean(spec.error) || appState.orderBusy;
 
-      document.getElementById("download").disabled = Boolean(spec.error);
       document.getElementById("download-stl").disabled = Boolean(spec.error) || appState.stlBusy;
 
       const drawn = drawDiagram(spec, document.getElementById("diagram"), false);
@@ -2609,14 +2550,11 @@ ___SELLER_JSON___
       status.textContent = c.stlWorking;
       refresh();
       try {
-        const endpoint = location.protocol === "file:"
-          ? "http://127.0.0.1:8765/stl"
-          : `${basePath()}/api/stl`;
-        const isJsonApi = endpoint.endsWith("/api/stl");
+        const endpoint = `${basePath()}/api/stl`;
         const resp = await fetch(endpoint, {
           method: "POST",
-          headers: { "Content-Type": isJsonApi ? "application/json" : "text/plain" },
-          body: isJsonApi ? JSON.stringify(configPayload()) : withParams(spec),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(configPayload()),
         });
         if (!resp.ok) {
           const detail = (await resp.text()).trim();
@@ -2685,18 +2623,6 @@ ___SELLER_JSON___
     });
     document.getElementById("btn-submit-order").addEventListener("click", submitOrder);
     document.getElementById("download-stl").addEventListener("click", downloadStl);
-    document.getElementById("download").addEventListener("click", () => {
-      const spec = describe();
-      if (spec.error) return;
-      const blob = new Blob([withParams(spec)], { type: "text/plain" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `adapter-${appState.top_style}-${fmt(appState.diameter)}mm.scad`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(a.href);
-    });
 
     document.getElementById("qty-minus").addEventListener("click", () => { appState.quantity = Math.max(1, appState.quantity - 1); refresh(); });
     document.getElementById("qty-plus").addEventListener("click", () => { appState.quantity = Math.min(20, appState.quantity + 1); refresh(); });
