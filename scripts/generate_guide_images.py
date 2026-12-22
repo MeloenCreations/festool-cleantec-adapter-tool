@@ -51,9 +51,14 @@ SHOTS: list[tuple[str, str]] = [
     ),
     (
         "tapered-port",
-        f"{STYLE_BASE} Side-angle macro photo of a slightly tapered matte dark grey vacuum wand tube resting "
-        "on a light beechwood bench, with vernier caliper jaws placed cleanly midway along the taper "
-        "about 15 mm back from the mouth edge rather than at the very tip.",
+        f"{STYLE_BASE} Close-up 45-degree workshop photo using the EXACT SAME full-length brushed stainless steel "
+        "digital vernier caliper from the reference image (complete with its long graduated millimeter beam extending "
+        "all the way out to the right, both small upper inside jaws, both long lower outside jaws, silver LCD housing "
+        "with three small buttons, top locking screw, and bottom thumb roller). A hand holds the caliper horizontally "
+        "so its two long lower outside jaws squarely clamp across the outside diameter of a slightly tapered matte dark "
+        "grey vacuum wand tube resting horizontally on the warm beechwood bench, positioned clearly midway along the "
+        "taper about 15 mm back from the open mouth rim (clearly NOT at the narrow tip edge). The caliper beam must "
+        "be completely straight, continuous, and anatomically accurate with no missing jaws or truncated beam.",
     ),
     (
         "connectors-id",

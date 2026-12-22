@@ -952,13 +952,11 @@
       .field-row, .free-actions { grid-template-columns: 1fr; }
       .fit-card { flex-direction: column; align-items: flex-start; }
       .back-to-builder-fab {
-        right: auto;
-        left: 50%;
-        transform: translate(-50%, 14px);
+        right: 14px;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        padding: 10px 14px;
+        font-size: 13px;
         white-space: nowrap;
-      }
-      .back-to-builder-fab.visible {
-        transform: translate(-50%, 0);
       }
     }
   </style>
