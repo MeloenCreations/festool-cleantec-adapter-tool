@@ -153,8 +153,7 @@ def _render_email_shell(
               <p style="margin:0 0 10px;font-size:13px;line-height:1.5;color:#131B23;">{links_html}</p>
               <p style="margin:0 0 8px;font-size:12.5px;line-height:1.55;color:#526170;">
                 {_esc(" · ".join(seller_parts))}<br>
-                {"Vragen? Mail naar" if lang == "nl" else "Questions? Email"} <a href="mailto:{_esc(settings.shop_support_email)}" style="color:#1D5FD6;text-decoration:none;font-weight:600;">{_esc(settings.shop_support_email)}</a>
-                ({"reactie binnen 1 werkdag" if lang == "nl" else "reply within 1 business day"}).
+                {"Vragen? Mail naar" if lang == "nl" else "Questions? Email"} <a href="mailto:{_esc(settings.shop_support_email)}" style="color:#1D5FD6;text-decoration:none;font-weight:600;">{_esc(settings.shop_support_email)}</a>.
               </p>
               <p style="margin:0;font-size:11.5px;line-height:1.5;color:#6C7C8C;">
                 {_esc(legal['safety'])}<br>
@@ -420,7 +419,7 @@ def render_posted_email(order: dict[str, Any], settings: Settings) -> tuple[str,
         body_html = f"""
           {track_card}
           <p style="margin:0;font-size:14.5px;line-height:1.6;color:#3B4A59;">
-            Please test the fit as soon as your parcel arrives. If anything feels too tight or too loose, reply directly to this email with your order number <strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(order['order_id'])}</strong> and we will help you within 1 business day.
+            Please test the fit as soon as your parcel arrives. If anything feels too tight or too loose, reply directly to this email with your order number <strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(order['order_id'])}</strong> and we will help you sort it out.
           </p>
         """
         html_body = _render_email_shell(
@@ -466,7 +465,7 @@ def render_posted_email(order: dict[str, Any], settings: Settings) -> tuple[str,
         body_html = f"""
           {track_card}
           <p style="margin:0;font-size:14.5px;line-height:1.6;color:#3B4A59;">
-            Controleer bij ontvangst gerust direct de passing. Zit de adapter toch te strak of te ruim? Beantwoord deze e-mail met uw bestelnummer <strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(order['order_id'])}</strong>, dan lossen we het binnen 1 werkdag samen op.
+            Controleer bij ontvangst gerust direct de passing. Zit de adapter toch te strak of te ruim? Beantwoord deze e-mail met uw bestelnummer <strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(order['order_id'])}</strong>, dan lossen we het samen op.
           </p>
         """
         html_body = _render_email_shell(

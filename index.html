@@ -1881,7 +1881,6 @@
         sumDispatch: "Verzending binnen 2 werkdagen via PostNL",
         sellerHeading: "Verkoper & contact",
         linksHeading: "Klantenservice & voorwaarden",
-        responseTime: "Reactie binnen 1 werkdag (ma–vr)",
         linkContact: "Contact & bedrijfsgegevens",
         linkTerms: "Algemene voorwaarden",
         linkReturns: "Retour & 30-dagen pasgarantie",
@@ -2057,7 +2056,6 @@
         sumDispatch: "Dispatched within 2 working days via PostNL",
         sellerHeading: "Seller & contact",
         linksHeading: "Customer support & policies",
-        responseTime: "Reply within 1 business day (Mon–Fri)",
         linkContact: "Contact & seller details",
         linkTerms: "Terms & conditions",
         linkReturns: "Returns & 30-day fit guarantee",
@@ -2789,7 +2787,7 @@
             <div><strong>${SELLER.company_name || "MeloenCreations"}</strong>${ownerPart}</div>
             <div>${SELLER.address || ""}</div>
             ${regLine ? `<div style="font-family:var(--font-mono);font-size:12.5px">${regLine}</div>` : ""}
-            <div><a href="mailto:${email}">${email}</a> · ${c.responseTime}</div>
+            <div><a href="mailto:${email}">${email}</a></div>
           </div>
         </div>
         <div class="seller-col">

@@ -178,6 +178,8 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertNotIn("bambu", confirm_mail["body"].lower())
         self.assertNotIn("h2d", confirm_mail["html"].lower())
         self.assertNotIn("bambu", confirm_mail["html"].lower())
+        self.assertNotIn("1 werkdag", confirm_mail["html"].lower())
+        self.assertNotIn("1 business day", confirm_mail["html"].lower())
         self.assertEqual(self.mailer.sent_log[1]["to"], "support@meloencreations.com")
         self.assertIn(order_id, self.mailer.sent_log[1]["subject"])
 
@@ -229,6 +231,8 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertIn("apple-touch-icon.png", posted_mail["html"])
         self.assertNotIn("h2d", posted_mail["html"].lower())
         self.assertNotIn("bambu", posted_mail["html"].lower())
+        self.assertNotIn("1 werkdag", posted_mail["html"].lower())
+        self.assertNotIn("1 business day", posted_mail["html"].lower())
 
     def test_redirect_before_webhook_fallback_recovers_paid_status(self):
         resp = self.client.post("/vacuum/api/orders", json=self._order_payload(lang="en"))
@@ -414,6 +418,8 @@ class ShopEndToEndTests(unittest.TestCase):
         root_html = self.client.get("/vacuum/").text
         self.assertNotIn("___SELLER_JSON___", root_html)
         self.assertNotIn("Meest gekozen", root_html)
+        self.assertNotIn("1 werkdag", root_html.lower())
+        self.assertNotIn("1 business day", root_html.lower())
         self.assertIn("MeloenCreations", root_html)
         self.assertIn("12345678", root_html)  # test settings KvK injected dynamically
         self.assertIn("checkout-summary", root_html)
@@ -432,6 +438,8 @@ class ShopEndToEndTests(unittest.TestCase):
                 self.assertIn("MeloenCreations", resp.text)
                 self.assertIn("support@meloencreations.com", resp.text)
                 self.assertIn("12345678", resp.text)
+                self.assertNotIn("1 werkdag", resp.text.lower())
+                self.assertNotIn("1 business day", resp.text.lower())
 
     def test_worker_api_bearer_auth_sms_polling_and_remote_stl_rescue(self):
         import generate

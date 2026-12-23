@@ -288,10 +288,9 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "nl") -> str:
     if lang == "en":
         body = f"""
         <h1>Contact &amp; seller details</h1>
-        <p class="lead">Questions about measuring a port, choosing a preset, or checking a delivery? Send us an email — you will receive a personal reply within 1 business day.</p>
+        <p class="lead">Questions about measuring a port, choosing a preset, or checking a delivery? Send us an email and we will be glad to help.</p>
         <div class="callout emerald">
-          <strong>Email:</strong> <a href="mailto:{email}">{email}</a><br>
-          <strong>Response time:</strong> Within 1 business day (Monday to Friday).
+          <strong>Email:</strong> <a href="mailto:{email}">{email}</a>
         </div>
         <h2>Seller &amp; business registration</h2>
         <table class="kv-table">
@@ -314,10 +313,9 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "nl") -> str:
     else:
         body = f"""
         <h1>Contact &amp; bedrijfsgegevens</h1>
-        <p class="lead">Twijfelt u over een maat, een conische aansluiting of een bestelling? Mail ons gerust — u krijgt op werkdagen binnen 1 werkdag persoonlijk antwoord.</p>
+        <p class="lead">Twijfelt u over een maat, een conische aansluiting of een bestelling? Mail ons gerust, dan helpen we u graag verder.</p>
         <div class="callout emerald">
-          <strong>E-mail:</strong> <a href="mailto:{email}">{email}</a><br>
-          <strong>Reactietijd:</strong> Binnen 1 werkdag (maandag t/m vrijdag).
+          <strong>E-mail:</strong> <a href="mailto:{email}">{email}</a>
         </div>
         <h2>Gegevens van de verkoper</h2>
         <table class="kv-table">
@@ -382,7 +380,7 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "nl") -> str:
         <ul>
           <li>If the delivered adapter deviates from the dimensions you ordered (measured on arrival), we reprint and ship a replacement <strong>free of charge</strong> within {days} days of delivery.</li>
           <li>If you accidentally entered the wrong measurement, we offer a subsidized reprint for <strong>€9.95 + €6.95 shipping</strong> within {days} days of delivery.</li>
-          <li>Complaints can be reported by email to <a href="mailto:{email}">{email}</a>; we respond substantively within 1 business day.</li>
+          <li>Complaints can be reported by email to <a href="mailto:{email}">{email}</a>; we will respond substantively as soon as possible.</li>
         </ul>
 
         <h2>7. Free personal-use STL downloads</h2>
@@ -427,7 +425,7 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "nl") -> str:
         <ul>
           <li>Wijkt de geleverde adapter af van de door u bestelde maat (gemeten bij ontvangst)? Dan printen en verzenden wij binnen {days} dagen na levering <strong>geheel kosteloos</strong> een nieuwe.</li>
           <li>Heeft u zelf een verkeerde maat opgemeten? Dan bieden wij binnen {days} dagen een herdruk op aangepaste maat aan voor <strong>€9,95 + €6,95 verzendkosten</strong>.</li>
-          <li>Klachten of vragen kunt u melden via <a href="mailto:{email}">{email}</a>; u ontvangt op werkdagen binnen 1 werkdag een inhoudelijke reactie.</li>
+          <li>Klachten of vragen kunt u melden via <a href="mailto:{email}">{email}</a>; wij reageren zo spoedig mogelijk inhoudelijk.</li>
         </ul>
 
         <h2>7. Gratis STL-downloads voor persoonlijk gebruik</h2>
@@ -473,7 +471,7 @@ def render_returns_page(settings: Settings, raw_lang: str | None = "nl") -> str:
         <ol>
           <li>Send an email to <a href="mailto:{email}">{email}</a> within <strong>{days} days of delivery</strong>.</li>
           <li>Include your <strong>order number</strong> (e.g. <span class="mono">MC-2026-0001</span>), a short description of whether it is too tight or too loose, and a quick photo (ideally with a caliper or ruler on the port/adapter).</li>
-          <li>We reply within <strong>1 business day</strong>. If the delivered part is outside your specified dimension or damaged in transit, we queue a free replacement immediately — you do not need to pay return postage.</li>
+          <li>If the delivered part is outside your specified dimension or damaged in transit, we queue a free replacement immediately — you do not need to pay return postage.</li>
           <li>If your original measurement needs adjustment, we agree on the corrected millimetre size together and send a one-click Mollie iDEAL link for <strong>€9.95 + €6.95 {carrier} shipping</strong>.</li>
         </ol>
 
@@ -511,7 +509,7 @@ def render_returns_page(settings: Settings, raw_lang: str | None = "nl") -> str:
         <ol>
           <li>Stuur binnen <strong>{days} dagen na ontvangst</strong> een e-mail naar <a href="mailto:{email}">{email}</a>.</li>
           <li>Vermeld uw <strong>bestelnummer</strong> (bijv. <span class="mono">MC-2026-0001</span>), geef kort aan of de adapter te strak of te ruim zit en stuur bij voorkeur een foto mee (met schuifmaat of liniaal).</li>
-          <li>U krijgt op werkdagen binnen <strong>1 werkdag</strong> antwoord. Wijkt onze print af van uw invoer of is het pakket beschadigd geleverd? Dan zetten wij direct kosteloos een nieuwe print in de wachtrij — terugsturen is meestal niet nodig.</li>
+          <li>Wijkt onze print af van uw invoer of is het pakket beschadigd geleverd? Dan zetten wij direct kosteloos een nieuwe print in de wachtrij — terugsturen is meestal niet nodig.</li>
           <li>Moet uw opgegeven maat worden bijgesteld? Dan stemmen we samen de juiste nieuwe maat af en ontvangt u een Mollie iDEAL-betaallink voor <strong>€9,95 + €6,95 {carrier}-verzending</strong>.</li>
         </ol>
 
