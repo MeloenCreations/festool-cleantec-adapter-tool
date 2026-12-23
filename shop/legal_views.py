@@ -380,7 +380,7 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "nl") -> str:
 
         <h2>6. Fit guarantee &amp; complaints</h2>
         <ul>
-          <li>If the delivered adapter deviates from the dimensions you ordered (measured on arrival), we reprint and ship a replacement at <strong>€0</strong> within {days} days of delivery.</li>
+          <li>If the delivered adapter deviates from the dimensions you ordered (measured on arrival), we reprint and ship a replacement <strong>free of charge</strong> within {days} days of delivery.</li>
           <li>If you accidentally entered the wrong measurement, we offer a subsidized reprint for <strong>€9.95 + €6.95 shipping</strong> within {days} days of delivery.</li>
           <li>Complaints can be reported by email to <a href="mailto:{email}">{email}</a>; we respond substantively within 1 business day.</li>
         </ul>
@@ -425,7 +425,7 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "nl") -> str:
 
         <h2>6. Pasgarantie &amp; klachten</h2>
         <ul>
-          <li>Wijkt de geleverde adapter af van de door u bestelde maat (gemeten bij ontvangst)? Dan printen en verzenden wij binnen {days} dagen na levering kosteloos een nieuwe (<strong>€0</strong>).</li>
+          <li>Wijkt de geleverde adapter af van de door u bestelde maat (gemeten bij ontvangst)? Dan printen en verzenden wij binnen {days} dagen na levering <strong>geheel kosteloos</strong> een nieuwe.</li>
           <li>Heeft u zelf een verkeerde maat opgemeten? Dan bieden wij binnen {days} dagen een herdruk op aangepaste maat aan voor <strong>€9,95 + €6,95 verzendkosten</strong>.</li>
           <li>Klachten of vragen kunt u melden via <a href="mailto:{email}">{email}</a>; u ontvangt op werkdagen binnen 1 werkdag een inhoudelijke reactie.</li>
         </ul>
@@ -453,7 +453,7 @@ def render_returns_page(settings: Settings, raw_lang: str | None = "nl") -> str:
 
         <div class="summary-grid">
           <div class="summary-tile">
-            <span class="tag free">€0 FREE REPRINT</span>
+            <span class="tag free">FREE REPRINT</span>
             <strong>Our print or fit error</strong>
             <p style="margin:0;font-size:13.5px;color:var(--muted)">If the printed part deviates from your ordered size or a tested preset connector fails to lock, we reprint and ship free via {carrier}.</p>
           </div>
@@ -491,7 +491,7 @@ def render_returns_page(settings: Settings, raw_lang: str | None = "nl") -> str:
 
         <div class="summary-grid">
           <div class="summary-tile">
-            <span class="tag free">€0 GRATIS HERDRUK</span>
+            <span class="tag free">GRATIS HERDRUK</span>
             <strong>Onze maat- of printfout</strong>
             <p style="margin:0;font-size:13.5px;color:var(--muted)">Wijkt het geprinte onderdeel af van uw opgegeven maat of klikt een geteste preset-koppeling niet goed? Dan printen en verzenden wij gratis opnieuw via {carrier}.</p>
           </div>

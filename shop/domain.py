@@ -66,7 +66,7 @@ LEGAL_COPY = {
         ),
         "reprint": (
             "Pasgarantie: wijkt de geleverde adapter af van uw ingevoerde maat (gemeten bij ontvangst), "
-            "dan printen wij gratis opnieuw (€0). Verkeerd opgemeten? Herdruk voor €9,95 + verzendkosten "
+            "dan printen en verzenden wij gratis opnieuw. Verkeerd opgemeten? Herdruk voor €9,95 + verzendkosten "
             "na bevestiging van de nieuwe maat."
         ),
         "maatwerk": (
@@ -87,7 +87,7 @@ LEGAL_COPY = {
         ),
         "reprint": (
             "Fit guarantee: if the delivered part does not match your entered size (measured on receipt), "
-            "we reprint free (€0). Wrong customer measurement? Reprint for €9.95 + shipping "
+            "we reprint and ship free of charge. Wrong customer measurement? Reprint for €9.95 + shipping "
             "once you confirm the new measurement."
         ),
         "maatwerk": (
