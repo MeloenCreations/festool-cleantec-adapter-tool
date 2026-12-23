@@ -76,43 +76,68 @@ class RenderWorker:
             return False
         order_id = job["order_id"]
         try:
-            cfg = domain.config_from_dict(job["config"])
-            scad_text = domain.render_scad_source(cfg)
+            items = domain.order_items(job)
+            item_count = len(items)
             out_dir = self.order_artifacts_dir(order_id)
             out_dir.mkdir(parents=True, exist_ok=True)
 
-            scad_path = out_dir / f"{order_id}.scad"
-            json_path = out_dir / f"{order_id}.json"
-            stl_path = out_dir / f"{order_id}.stl"
+            for idx, item in enumerate(items, start=1):
+                item_idx = int(item.get("item_index", idx))
+                stem = domain.artifact_stem(order_id, item_idx, item_count)
+                cfg = domain.config_from_dict(item["config"])
+                scad_text = domain.render_scad_source(cfg)
 
-            scad_path.write_text(scad_text, encoding="utf-8")
-            json_path.write_text(
-                json.dumps(
-                    {
-                        "order_id": order_id,
-                        "preset_id": job["preset_id"],
-                        "customized": job["customized"],
-                        "config": job["config"],
-                        "config_url": job["config_url"],
-                        "material": job["material"],
-                        "quantity": job["quantity"],
-                        "language": job["language"],
-                    },
-                    indent=2,
-                    sort_keys=True,
-                ),
-                encoding="utf-8",
-            )
-            await asyncio.to_thread(self.stl_renderer, scad_text, stl_path)
-            if not stl_path.exists() or stl_path.stat().st_size < 84:
-                raise RuntimeError("Renderer produced an empty or missing STL file.")
-            fp = domain.scad_cache_key(cfg)[:8]
-            watermarked = generate.apply_stl_watermark(
-                stl_path.read_bytes(),
-                source=f"ORD:{order_id}",
-                fingerprint=fp,
-            )
-            stl_path.write_bytes(watermarked)
+                scad_path = out_dir / f"{stem}.scad"
+                json_path = out_dir / f"{stem}.json"
+                stl_path = out_dir / f"{stem}.stl"
+
+                scad_path.write_text(scad_text, encoding="utf-8")
+                json_path.write_text(
+                    json.dumps(
+                        {
+                            "order_id": order_id,
+                            "item_index": item_idx,
+                            "item_count": item_count,
+                            "preset_id": item.get("preset_id"),
+                            "customized": item.get("customized", False),
+                            "config": item["config"],
+                            "config_url": item.get("config_url", ""),
+                            "material": item.get("material", "PETG"),
+                            "quantity": item.get("quantity", 1),
+                            "language": job["language"],
+                        },
+                        indent=2,
+                        sort_keys=True,
+                    ),
+                    encoding="utf-8",
+                )
+                await asyncio.to_thread(self.stl_renderer, scad_text, stl_path)
+                if not stl_path.exists() or stl_path.stat().st_size < 84:
+                    raise RuntimeError(f"Renderer produced an empty or missing STL file for {stem}.")
+                fp = domain.scad_cache_key(cfg)[:8]
+                watermarked = generate.apply_stl_watermark(
+                    stl_path.read_bytes(),
+                    source=f"ORD:{stem}",
+                    fingerprint=fp,
+                )
+                stl_path.write_bytes(watermarked)
+                self.store.mark_item_render_ready(order_id, item_idx)
+
+            if item_count > 1:
+                (out_dir / f"{order_id}.json").write_text(
+                    json.dumps(
+                        {
+                            "order_id": order_id,
+                            "item_count": item_count,
+                            "total_quantity": job["quantity"],
+                            "language": job["language"],
+                            "items": items,
+                        },
+                        indent=2,
+                        sort_keys=True,
+                    ),
+                    encoding="utf-8",
+                )
             self.store.mark_render_ready(order_id)
         except Exception as exc:  # noqa: BLE001
             self.store.mark_render_failed(

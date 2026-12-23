@@ -577,12 +577,37 @@
       color: var(--emerald);
       font-weight: 600;
     }
-    .qty-box { width: 128px; flex: none; }
+    .qty-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex: none;
+    }
+    .qty-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .qty-box { width: 132px; flex: none; }
+    .qty-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--emerald);
+      font-weight: 600;
+    }
 
+    .order-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
     .btn-primary {
       width: 100%;
       min-height: 50px;
-      margin-top: 14px;
       border: 0;
       border-radius: 9px;
       background: var(--cobalt);
@@ -591,10 +616,278 @@
       font-weight: 700;
       font-size: 15px;
       padding: 10px 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
     }
     .btn-primary:hover:enabled { background: var(--cobalt-dark); }
     .btn-primary:disabled { background: #a8b5c4; cursor: not-allowed; }
     .btn-primary:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+    .btn-outline-primary {
+      width: 100%;
+      min-height: 44px;
+      border: 1.5px solid var(--cobalt);
+      border-radius: 9px;
+      background: #ffffff;
+      color: var(--cobalt);
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 9px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .btn-outline-primary:hover:enabled { background: var(--cobalt-wash); }
+    .btn-outline-primary:disabled { border-color: var(--border-strong); color: #94a3b8; cursor: not-allowed; }
+
+    /* Topbar & Mobile Cart Pill */
+    .cart-jump-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.08);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cart-jump-btn:hover { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.4); }
+    .cart-jump-btn.has-items { background: #0f7a52; border-color: #4ee6ae; }
+    .cart-jump-btn.has-items:hover { background: #0c6644; }
+    .cart-count-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #4ee6ae;
+      color: #0b261c;
+      font: 700 12px/1 var(--font-mono);
+    }
+    .mp-cart-btn {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid #4ee6ae;
+      background: #0f7a52;
+      color: #ffffff;
+      font: 700 12.5px/1 var(--font-sans);
+      cursor: pointer;
+      flex: none;
+    }
+    .mp-cart-btn[hidden] { display: none; }
+
+    /* Cart Added Feedback & Editing Banner */
+    .cart-feedback {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--emerald-wash);
+      border: 1px solid #b7e4d1;
+      color: #0b5a3c;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cart-feedback[hidden] { display: none; }
+    .cart-feedback button {
+      background: #ffffff;
+      border: 1px solid #0f7a52;
+      color: #0f7a52;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cart-editing-banner {
+      margin-bottom: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--cobalt-wash);
+      border: 1px solid #b7d0fb;
+      color: var(--cobalt-dark);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .cart-editing-banner[hidden] { display: none; }
+    .cart-editing-banner button {
+      background: transparent;
+      border: 0;
+      color: var(--cobalt-dark);
+      text-decoration: underline;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    /* Shopping Cart Card */
+    .cart-card {
+      margin-top: 12px;
+      background: var(--surface);
+      border: 2px solid var(--cobalt);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    .cart-card[hidden] { display: none; }
+    .cart-head {
+      background: var(--slate);
+      color: #ffffff;
+      padding: 13px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cart-head-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .cart-head-meta {
+      font: 600 12px/1 var(--font-mono);
+      color: #4ee6ae;
+    }
+    .cart-body { padding: 14px 18px 18px; }
+    .cart-item {
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .cart-item:first-child { padding-top: 0; }
+    .cart-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .cart-item-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--slate);
+      line-height: 1.3;
+    }
+    .cart-item-price {
+      font: 700 14px/1.2 var(--font-mono);
+      color: var(--slate);
+      white-space: nowrap;
+    }
+    .cart-item-specs {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .cart-item-controls {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cart-mini-stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .cart-mini-stepper button {
+      width: 30px;
+      height: 30px;
+      border: 0;
+      background: var(--well);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cart-mini-stepper button:hover { background: var(--cobalt-wash); color: var(--cobalt); }
+    .cart-mini-stepper span {
+      min-width: 34px;
+      text-align: center;
+      font: 700 13px/1 var(--font-mono);
+      color: var(--slate);
+    }
+    .cart-item-links {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .cart-link-btn {
+      background: transparent;
+      border: 0;
+      padding: 3px 2px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cobalt);
+      cursor: pointer;
+    }
+    .cart-link-btn:hover { text-decoration: underline; }
+    .cart-link-btn.danger { color: var(--danger); }
+    .cart-totals {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      gap: 5px;
+      font-size: 13px;
+    }
+    .cart-total-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+    }
+    .cart-total-row.grand {
+      margin-top: 4px;
+      padding-top: 7px;
+      border-top: 1px solid var(--border);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--slate);
+    }
+    .cart-total-row.grand strong {
+      font-family: var(--font-mono);
+      color: var(--cobalt);
+      font-size: 17px;
+    }
+    .cart-add-more-btn {
+      width: 100%;
+      margin-top: 10px;
+      min-height: 40px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      background: var(--well);
+      color: var(--slate);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cart-add-more-btn:hover { border-color: var(--cobalt); color: var(--cobalt); background: var(--cobalt-wash); }
 
     .trust-note {
       margin-top: 12px;
@@ -978,6 +1271,12 @@
       <div class="mp-title" id="mp-title"></div>
       <div class="mp-dims" id="mp-dims"></div>
     </div>
+    <button type="button" class="mp-cart-btn" id="mp-cart-btn" hidden>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+      </svg>
+      <span id="mp-cart-count">0</span>
+    </button>
   </div>
 
   <header class="topbar">
@@ -995,6 +1294,13 @@
         </div>
       </div>
       <div class="topbar-controls">
+        <button type="button" class="cart-jump-btn" id="btn-top-cart" hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+          </svg>
+          <span id="t-top-cart"></span>
+          <span class="cart-count-badge" id="top-cart-count">0</span>
+        </button>
         <a href="#measuring-guide" class="guide-jump-btn" id="tab-guide">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/>
@@ -1251,6 +1557,10 @@
           </div>
 
           <div class="order-sheet">
+            <div class="cart-editing-banner" id="cart-editing-banner" hidden>
+              <span id="cart-editing-text"></span>
+              <button type="button" id="btn-cancel-edit"></button>
+            </div>
             <p class="summary-line" id="summary"></p>
             <div class="callout err" id="error" role="alert" hidden></div>
 
@@ -1259,59 +1569,90 @@
                 <div class="price-figure" id="price-display">€16,95</div>
                 <div class="price-vat" id="t-price-meta"></div>
               </div>
-              <div class="qty-box">
-                <div class="stepper">
-                  <button type="button" id="qty-minus" aria-label="-1">−</button>
-                  <input id="quantity" type="number" min="1" max="20" step="1" value="1" aria-label="Quantity">
-                  <span class="unit">×</span>
-                  <button type="button" id="qty-plus" aria-label="+1">+</button>
+              <div class="qty-wrap">
+                <label class="qty-label" for="quantity" id="t-qty-label"></label>
+                <div class="qty-box">
+                  <div class="stepper">
+                    <button type="button" id="qty-minus" aria-label="-1">−</button>
+                    <input id="quantity" type="number" min="1" max="20" step="1" value="1" aria-label="Quantity">
+                    <span class="unit">×</span>
+                    <button type="button" id="qty-plus" aria-label="+1">+</button>
+                  </div>
                 </div>
               </div>
             </div>
+            <div class="qty-hint" id="t-qty-hint"></div>
 
             <div class="shipping-pill" id="shipping-line"></div>
-            <button type="button" class="btn-primary" id="btn-open-checkout"></button>
+            <div class="order-actions">
+              <button type="button" class="btn-primary" id="btn-add-to-cart"></button>
+              <button type="button" class="btn-outline-primary" id="btn-open-checkout"></button>
+            </div>
 
-            <div class="checkout-box" id="checkout-box" hidden>
-              <div class="checkout-summary" id="checkout-summary"></div>
-              <div class="checkout-seller-bar" id="checkout-seller-bar"></div>
-              <h3 id="t-checkout-title"></h3>
-              <div class="field">
-                <label for="c-name" id="t-c-name"></label>
-                <input id="c-name" class="text-input" type="text" autocomplete="name" required>
-              </div>
-              <div class="field">
-                <label for="c-email" id="t-c-email"></label>
-                <input id="c-email" class="text-input" type="email" autocomplete="email" required>
-              </div>
-              <div class="field-row">
-                <div class="field">
-                  <label for="c-street" id="t-c-street"></label>
-                  <input id="c-street" class="text-input" type="text" autocomplete="address-line1" required>
-                </div>
-                <div class="field">
-                  <label for="c-house" id="t-c-house"></label>
-                  <input id="c-house" class="text-input" type="text" required>
-                </div>
-              </div>
-              <div class="field-row">
-                <div class="field">
-                  <label for="c-postcode" id="t-c-postcode"></label>
-                  <input id="c-postcode" class="text-input" type="text" placeholder="1234 AB" autocomplete="postal-code" required>
-                </div>
-                <div class="field">
-                  <label for="c-city" id="t-c-city"></label>
-                  <input id="c-city" class="text-input" type="text" autocomplete="address-level2" required>
-                </div>
-              </div>
-              <p class="hint" id="t-maatwerk"></p>
-              <div class="legal-inline-links" id="checkout-legal-links"></div>
-              <div class="callout err" id="checkout-error" hidden></div>
-              <button type="button" class="btn-primary" id="btn-submit-order"></button>
+            <div class="cart-feedback" id="cart-feedback" hidden>
+              <span id="cart-feedback-text"></span>
+              <button type="button" id="btn-feedback-add-another"></button>
             </div>
 
             <div class="trust-note" id="t-trust-note"></div>
           </div>
+        </div>
+
+        <section class="cart-card" id="cart-card" hidden aria-labelledby="t-cart-heading">
+          <div class="cart-head">
+            <div class="cart-head-title">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4EE6AE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+              </svg>
+              <span id="t-cart-heading"></span>
+            </div>
+            <span class="cart-head-meta" id="cart-head-meta"></span>
+          </div>
+          <div class="cart-body">
+            <div id="cart-items-list"></div>
+            <button type="button" class="cart-add-more-btn" id="btn-cart-add-another"></button>
+            <div class="shipping-pill" id="cart-shipping-line"></div>
+            <div class="cart-totals" id="cart-totals"></div>
+            <button type="button" class="btn-primary" id="btn-cart-checkout" style="margin-top:12px"></button>
+          </div>
+        </section>
+
+        <div class="checkout-box" id="checkout-box" hidden>
+          <div class="checkout-summary" id="checkout-summary"></div>
+          <div class="checkout-seller-bar" id="checkout-seller-bar"></div>
+          <h3 id="t-checkout-title"></h3>
+          <div class="field">
+            <label for="c-name" id="t-c-name"></label>
+            <input id="c-name" class="text-input" type="text" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label for="c-email" id="t-c-email"></label>
+            <input id="c-email" class="text-input" type="email" autocomplete="email" required>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="c-street" id="t-c-street"></label>
+              <input id="c-street" class="text-input" type="text" autocomplete="address-line1" required>
+            </div>
+            <div class="field">
+              <label for="c-house" id="t-c-house"></label>
+              <input id="c-house" class="text-input" type="text" required>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="c-postcode" id="t-c-postcode"></label>
+              <input id="c-postcode" class="text-input" type="text" placeholder="1234 AB" autocomplete="postal-code" required>
+            </div>
+            <div class="field">
+              <label for="c-city" id="t-c-city"></label>
+              <input id="c-city" class="text-input" type="text" autocomplete="address-level2" required>
+            </div>
+          </div>
+          <p class="hint" id="t-maatwerk"></p>
+          <div class="legal-inline-links" id="checkout-legal-links"></div>
+          <div class="callout err" id="checkout-error" hidden></div>
+          <button type="button" class="btn-primary" id="btn-submit-order" style="margin-top:12px"></button>
         </div>
 
         <div class="maker-box">
@@ -1440,9 +1781,24 @@ ___SELLER_JSON___
         rdWall: "Wanddikte & inloopfase",
         customized: "Aangepast",
         priceMeta: "Inclusief 21% btw, PETG-print op maat",
+        qtyLabel: "Aantal identieke",
+        qtyHintSingle: "Meerdere identieke nodig? Elke extra kopie kost €11,95 (of voeg verschillende adapters toe aan uw winkelwagen).",
+        qtyHintMulti: (first, extraQty) => `Staffelprijs: 1× €${first} + ${extraQty}× €11,95 voor extra identieke kopieën.`,
+        topCart: "Winkelwagen",
+        cartHeading: "Winkelwagen",
+        cartMeta: (qty, designs) => `${qty} adapter${qty === 1 ? "" : "s"} · ${designs} ontwerp${designs === 1 ? "" : "en"}`,
+        addToCart: (qty, sub) => `Toevoegen aan winkelwagen (${qty}× · €${sub})`,
+        saveCartEdit: "Wijziging opslaan in winkelwagen",
+        cancelEdit: "Annuleren",
+        editingBanner: (idx) => `U past Adapter #${idx} uit uw winkelwagen aan.`,
+        cartAddedMsg: "Toegevoegd aan uw winkelwagen!",
+        cartAddAnother: "+ Nog een adapter samenstellen",
+        cartEdit: "Aanpassen",
+        cartRemove: "Verwijder",
+        cartCheckout: (tot) => `Afrekenen voor €${tot} (iDEAL)`,
         shippingFree: "Gratis verzending via PostNL in Nederland (vanaf €45,00)",
         shippingPaid: (rem) => `PostNL-verzending Nederland €6,95 — nog €${rem} tot gratis verzending`,
-        openCheckout: (tot) => `Bestel in PETG voor €${tot} (iDEAL)`,
+        openCheckout: (tot) => `Direct bestellen voor €${tot} (iDEAL)`,
         checkoutTitle: "Verzendgegevens (Nederland)",
         summaryTitle: "Overzicht van uw bestelling",
         sumTop: "Bovenkant",
@@ -1615,9 +1971,24 @@ ___SELLER_JSON___
         rdWall: "Wall & lead-in",
         customized: "Customized",
         priceMeta: "Includes 21% VAT, custom PETG print",
+        qtyLabel: "Quantity",
+        qtyHintSingle: "Need more of the same? Each extra identical copy is €11.95 (or add multiple custom adapters to your cart).",
+        qtyHintMulti: (first, extraQty) => `Multi-copy pricing: 1× €${first} + ${extraQty}× €11.95 for identical copies.`,
+        topCart: "Cart",
+        cartHeading: "Shopping cart",
+        cartMeta: (qty, designs) => `${qty} adapter${qty === 1 ? "" : "s"} · ${designs} design${designs === 1 ? "" : "s"}`,
+        addToCart: (qty, sub) => `Add to cart (${qty}× · €${sub})`,
+        saveCartEdit: "Save changes to cart",
+        cancelEdit: "Cancel",
+        editingBanner: (idx) => `Editing Adapter #${idx} from your cart.`,
+        cartAddedMsg: "Added to your cart!",
+        cartAddAnother: "+ Design another adapter",
+        cartEdit: "Edit",
+        cartRemove: "Remove",
+        cartCheckout: (tot) => `Checkout for €${tot} (iDEAL)`,
         shippingFree: "Free PostNL shipping in the Netherlands (orders from €45.00)",
         shippingPaid: (rem) => `PostNL shipping in the Netherlands €6.95 — €${rem} away from free shipping`,
-        openCheckout: (tot) => `Order in PETG for €${tot} (iDEAL)`,
+        openCheckout: (tot) => `Order now for €${tot} (iDEAL)`,
         checkoutTitle: "Netherlands shipping address",
         summaryTitle: "Order summary",
         sumTop: "Top end",
@@ -1757,10 +2128,115 @@ ___SELLER_JSON___
       stopper_length: 4.0,
       stopper_height: 2.0,
       quantity: 1,
+      cart: [],
+      editingCartId: null,
+      justAddedTimer: null,
       checkoutOpen: false,
       stlBusy: false,
       orderBusy: false,
     };
+
+    const CART_STORAGE_KEY = "vacuum_cart_v1";
+
+    function loadCart() {
+      try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          appState.cart = parsed.filter((it) => it && it.config && Number.isFinite(Number(it.quantity))).slice(0, 20);
+        }
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    function saveCart() {
+      try {
+        if (appState.cart.length === 0) localStorage.removeItem(CART_STORAGE_KEY);
+        else localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(appState.cart));
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    function calcItemPricing(cfg, rawQty) {
+      const qty = Math.max(1, Math.min(20, Math.floor(Number(rawQty) || 1)));
+      const isComplex = Math.abs(Number(cfg.angle) || 0) > 1e-6 || cfg.alignment === "edge" || (cfg.stopper_side || "none") !== "none";
+      const firstUnit = isComplex ? 2195 : 1695;
+      const subtotal = firstUnit + (qty - 1) * 1195;
+      return { isComplex, firstUnit, qty, subtotal };
+    }
+
+    function calcCartTotals() {
+      let subtotal = 0;
+      let totalQty = 0;
+      const pricedItems = appState.cart.map((it) => {
+        const p = calcItemPricing(it.config, it.quantity);
+        subtotal += p.subtotal;
+        totalQty += p.qty;
+        return { ...it, pricing: p };
+      });
+      const freeShipping = subtotal >= 4500 && subtotal > 0;
+      const shipping = (freeShipping || subtotal === 0) ? 0 : 695;
+      const totalCents = subtotal + shipping;
+      const remFree = freeShipping ? 0 : Math.max(0, 4500 - subtotal);
+      return { items: pricedItems, totalQty, subtotal, shipping, totalCents, remFree, freeShipping };
+    }
+
+    function configFingerprint(cfg) {
+      return JSON.stringify({
+        top_style: cfg.top_style,
+        top_diameter: cfg.top_style === "tube" ? cfg.top_diameter : null,
+        top_measurement: cfg.top_style === "tube" ? cfg.top_measurement : null,
+        top_length: cfg.top_style === "tube" ? cfg.top_length : null,
+        bottom_diameter: cfg.bottom_diameter,
+        bottom_measurement: cfg.bottom_measurement,
+        bottom_length: cfg.bottom_length,
+        wall_thickness: cfg.wall_thickness,
+        optimize: Boolean(cfg.optimize),
+        print_allowance: cfg.optimize ? cfg.print_allowance : 0,
+        alignment: cfg.alignment,
+        angle: cfg.angle,
+        stopper_side: cfg.stopper_side,
+        stopper_length: cfg.stopper_side !== "none" ? cfg.stopper_length : 0,
+        stopper_height: cfg.stopper_side !== "none" ? cfg.stopper_height : 0,
+      });
+    }
+
+    function describeConfigEnd(cfg, isTop) {
+      const nl = appState.lang === "nl";
+      if (isTop) {
+        if (cfg.top_style === "cleantec") return nl ? "Festool CLEANTEC D27 mof" : "Festool CLEANTEC D27 socket";
+        if (cfg.top_style === "dyson") return nl ? "Dyson V6 tip" : "Dyson V6 tip";
+        const d = Number.isFinite(cfg.top_diameter) ? display(cfg.top_diameter) + " mm" : "—";
+        const l = Number.isFinite(cfg.top_length) ? fmtLocal(cfg.top_length) + " mm" : "";
+        return cfg.top_measurement === "inner"
+          ? (nl ? `Schuift over ${d} (${l})` : `Slides over ${d} (${l})`)
+          : (nl ? `Schuift in ${d} (${l})` : `Slides into ${d} (${l})`);
+      }
+      const d = Number.isFinite(cfg.bottom_diameter) ? display(cfg.bottom_diameter) + " mm" : "—";
+      const l = Number.isFinite(cfg.bottom_length) ? fmtLocal(cfg.bottom_length) + " mm" : "";
+      return cfg.bottom_measurement === "inner"
+        ? (nl ? `Schuift over ${d} (${l})` : `Slides over ${d} (${l})`)
+        : (nl ? `Schuift in ${d} (${l})` : `Slides into ${d} (${l})`);
+    }
+
+    function describeConfigTitle(cfg) {
+      const p = findPreset(cfg.preset_id);
+      if (p && p.label) return p.label[appState.lang];
+      return COPY[appState.lang].customStart;
+    }
+
+    function describeConfigOpts(cfg) {
+      const nl = appState.lang === "nl";
+      const opts = [nl ? `Wand ${display(cfg.wall_thickness || 2.5)} mm` : `Wall ${display(cfg.wall_thickness || 2.5)} mm`];
+      if (cfg.angle) opts.push(nl ? `Bocht ${fmtLocal(cfg.angle)}°` : `Bend ${fmtLocal(cfg.angle)}°`);
+      if (cfg.alignment === "edge") opts.push(nl ? "Langs één rand" : "Flush edge");
+      if (cfg.stopper_side && cfg.stopper_side !== "none") opts.push(`Stopper (${cfg.stopper_side})`);
+      return opts.join(" · ");
+    }
+
+    function escHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
 
     function basePath() {
       if (location.protocol === "file:") return "";
@@ -2318,6 +2794,9 @@ ___SELLER_JSON___
         "t-optimize": c.optimize, "t-allow": c.allow, "t-allow-hint": c.allowHint,
         "t-stage-heading": c.stageHeading, "t-rd-height": c.rdHeight, "t-rd-bottom": c.rdBottom, "t-rd-wall": c.rdWall,
         "badge-customized": c.customized, "t-price-meta": c.priceMeta, "t-trust-note": c.trustNote,
+        "t-qty-label": c.qtyLabel, "t-top-cart": c.topCart, "t-cart-heading": c.cartHeading,
+        "btn-cart-add-another": c.cartAddAnother, "btn-feedback-add-another": c.cartAddAnother,
+        "btn-cancel-edit": c.cancelEdit,
         "t-checkout-title": c.checkoutTitle, "t-c-name": c.cName, "t-c-email": c.cEmail,
         "t-c-street": c.cStreet, "t-c-house": c.cHouse, "t-c-postcode": c.cPostcode, "t-c-city": c.cCity,
         "t-maatwerk": c.maatwerk, "t-maker-head": c.makerHead, "download-stl": c.freeStl,
@@ -2408,26 +2887,208 @@ ___SELLER_JSON___
     function renderCheckoutSummary(spec) {
       const box = document.getElementById("checkout-summary");
       const c = COPY[appState.lang];
-      const p = spec.pricing;
       const nl = appState.lang === "nl";
-      const opts = [
-        nl ? `Wand ${display(appState.thickness || 2.5)} mm` : `Wall ${display(appState.thickness || 2.5)} mm`,
-      ];
-      if (appState.angle) opts.push(nl ? `Bocht ${fmtLocal(appState.angle)}°` : `Bend ${fmtLocal(appState.angle)}°`);
-      if (appState.alignment === "edge") opts.push(nl ? "Langs één rand" : "Flush edge");
-      if (appState.stopper_side !== "none") opts.push(nl ? `Stopper (${appState.stopper_side})` : `Stopper (${appState.stopper_side})`);
-      const shipVal = p.shippingCents === 0 ? c.sumShippingFree : `€${fmtEur(p.shippingCents)}`;
+
+      if (appState.cart.length > 0) {
+        const cart = calcCartTotals();
+        const shipVal = cart.shipping === 0 ? c.sumShippingFree : `€${fmtEur(cart.shipping)}`;
+        const rowsHtml = cart.items.map((it, idx) => {
+          const title = escHtml(describeConfigTitle(it.config));
+          const topD = escHtml(describeConfigEnd(it.config, true));
+          const botD = escHtml(describeConfigEnd(it.config, false));
+          return `
+            <div class="cs-row" style="align-items:flex-start">
+              <span><strong>#${idx + 1} · ${it.pricing.qty}×</strong> ${title}<br><span style="font-size:11.5px;color:var(--muted)">${topD} → ${botD}</span></span>
+              <strong>€${fmtEur(it.pricing.subtotal)}</strong>
+            </div>
+          `;
+        }).join("");
+        box.innerHTML = `
+          <div class="checkout-summary-title">${c.summaryTitle} (${c.cartMeta(cart.totalQty, cart.items.length)})</div>
+          ${rowsHtml}
+          <div class="cs-row"><span>${c.sumSubtotal}</span><strong>€${fmtEur(cart.subtotal)}</strong></div>
+          <div class="cs-row"><span>${c.sumShipping}</span><strong>${shipVal}</strong></div>
+          <div class="cs-row cs-total"><span>${c.sumTotal}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>
+          <div style="margin-top:6px;font-size:12px;color:var(--emerald);font-weight:600">${c.sumDispatch}</div>
+        `;
+        return;
+      }
+
+      const p = spec.pricing;
+      const cfg = configPayload();
+      const shipVal = p.shipping === 0 ? c.sumShippingFree : `€${fmtEur(p.shipping)}`;
       box.innerHTML = `
         <div class="checkout-summary-title">${c.summaryTitle}</div>
-        <div class="cs-row"><span>${c.sumTop}</span><strong>${describeEndPlain(true)}</strong></div>
-        <div class="cs-row"><span>${c.sumBottom}</span><strong>${describeEndPlain(false)}</strong></div>
-        <div class="cs-row"><span>${c.sumOptions}</span><strong>${opts.join(" · ")}</strong></div>
+        <div class="cs-row"><span>${c.sumTop}</span><strong>${escHtml(describeConfigEnd(cfg, true))}</strong></div>
+        <div class="cs-row"><span>${c.sumBottom}</span><strong>${escHtml(describeConfigEnd(cfg, false))}</strong></div>
+        <div class="cs-row"><span>${c.sumOptions}</span><strong>${escHtml(describeConfigOpts(cfg))}</strong></div>
         <div class="cs-row"><span>${c.sumQty}</span><strong>${p.qty}× PETG</strong></div>
         <div class="cs-row"><span>${c.sumSubtotal}</span><strong>€${fmtEur(p.subtotal)}</strong></div>
         <div class="cs-row"><span>${c.sumShipping}</span><strong>${shipVal}</strong></div>
         <div class="cs-row cs-total"><span>${c.sumTotal}</span><strong>€${fmtEur(p.totalCents)}</strong></div>
         <div style="margin-top:6px;font-size:12px;color:var(--emerald);font-weight:600">${c.sumDispatch}</div>
       `;
+    }
+
+    function renderCart() {
+      const c = COPY[appState.lang];
+      const cart = calcCartTotals();
+      const hasItems = cart.items.length > 0;
+      const card = document.getElementById("cart-card");
+      card.hidden = !hasItems;
+
+      const topCartBtn = document.getElementById("btn-top-cart");
+      topCartBtn.hidden = !hasItems;
+      topCartBtn.classList.toggle("has-items", hasItems);
+      document.getElementById("top-cart-count").textContent = String(cart.totalQty);
+
+      const mpCartBtn = document.getElementById("mp-cart-btn");
+      mpCartBtn.hidden = !hasItems;
+      document.getElementById("mp-cart-count").textContent = String(cart.totalQty);
+
+      const editBanner = document.getElementById("cart-editing-banner");
+      if (appState.editingCartId) {
+        const editIdx = appState.cart.findIndex((it) => it.id === appState.editingCartId);
+        if (editIdx >= 0) {
+          editBanner.hidden = false;
+          document.getElementById("cart-editing-text").textContent = c.editingBanner(editIdx + 1);
+        } else {
+          appState.editingCartId = null;
+          editBanner.hidden = true;
+        }
+      } else {
+        editBanner.hidden = true;
+      }
+
+      if (!hasItems) return;
+
+      document.getElementById("cart-head-meta").textContent = c.cartMeta(cart.totalQty, cart.items.length);
+      document.getElementById("cart-items-list").innerHTML = cart.items.map((it, idx) => {
+        const title = escHtml(describeConfigTitle(it.config));
+        const topLabel = appState.lang === "nl" ? "Boven" : "Top";
+        const botLabel = appState.lang === "nl" ? "Onder" : "Bottom";
+        const isEditing = it.id === appState.editingCartId;
+        return `
+          <div class="cart-item" style="${isEditing ? "background:var(--cobalt-wash);margin:0 -18px;padding:11px 18px;" : ""}">
+            <div class="cart-item-top">
+              <div class="cart-item-title">#${idx + 1} · ${title}</div>
+              <div class="cart-item-price">€${fmtEur(it.pricing.subtotal)}</div>
+            </div>
+            <div class="cart-item-specs">
+              <div>${topLabel}: ${escHtml(describeConfigEnd(it.config, true))}</div>
+              <div>${botLabel}: ${escHtml(describeConfigEnd(it.config, false))}</div>
+              <div>${escHtml(describeConfigOpts(it.config))}</div>
+            </div>
+            <div class="cart-item-controls">
+              <div class="cart-mini-stepper">
+                <button type="button" data-cart-qty="-1" data-cart-id="${escHtml(it.id)}" aria-label="-1">−</button>
+                <span>${it.pricing.qty}×</span>
+                <button type="button" data-cart-qty="1" data-cart-id="${escHtml(it.id)}" aria-label="+1">+</button>
+              </div>
+              <div class="cart-item-links">
+                <button type="button" class="cart-link-btn" data-cart-edit="${escHtml(it.id)}">${c.cartEdit}</button>
+                <button type="button" class="cart-link-btn danger" data-cart-remove="${escHtml(it.id)}">${c.cartRemove}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const cShipEl = document.getElementById("cart-shipping-line");
+      cShipEl.classList.toggle("free", cart.remFree === 0);
+      cShipEl.textContent = cart.remFree === 0 ? c.shippingFree : c.shippingPaid(fmtEur(cart.remFree));
+
+      const shipVal = cart.shipping === 0 ? c.sumShippingFree : `€${fmtEur(cart.shipping)}`;
+      document.getElementById("cart-totals").innerHTML = `
+        <div class="cart-total-row"><span>${c.sumSubtotal}</span><span>€${fmtEur(cart.subtotal)}</span></div>
+        <div class="cart-total-row"><span>${c.sumShipping}</span><span>${shipVal}</span></div>
+        <div class="cart-total-row grand"><span>${c.sumTotal}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>
+      `;
+
+      const cartCheckoutBtn = document.getElementById("btn-cart-checkout");
+      cartCheckoutBtn.textContent = c.cartCheckout(fmtEur(cart.totalCents));
+    }
+
+    function addCurrentToCart() {
+      const spec = describe();
+      if (spec.error) return;
+      const cfg = configPayload();
+      const qty = Math.max(1, Math.min(20, Math.floor(appState.quantity || 1)));
+      if (appState.editingCartId) {
+        const existing = appState.cart.find((it) => it.id === appState.editingCartId);
+        if (existing) {
+          existing.config = cfg;
+          existing.quantity = qty;
+        }
+        appState.editingCartId = null;
+      } else {
+        const fp = configFingerprint(cfg);
+        const same = appState.cart.find((it) => configFingerprint(it.config) === fp);
+        if (same) {
+          same.quantity = Math.min(20, same.quantity + qty);
+        } else if (appState.cart.length < 20) {
+          appState.cart.push({
+            id: "ci_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+            config: cfg,
+            quantity: qty,
+          });
+        }
+      }
+      saveCart();
+      const fb = document.getElementById("cart-feedback");
+      document.getElementById("cart-feedback-text").textContent = COPY[appState.lang].cartAddedMsg;
+      fb.hidden = false;
+      if (appState.justAddedTimer) clearTimeout(appState.justAddedTimer);
+      appState.justAddedTimer = setTimeout(() => { fb.hidden = true; }, 7000);
+      refresh();
+      scrollToCart();
+    }
+
+    function loadCartItemIntoBuilder(itemId) {
+      const item = appState.cart.find((it) => it.id === itemId);
+      if (!item) return;
+      const cfg = item.config;
+      appState.presetId = cfg.preset_id || null;
+      const preset = findPreset(appState.presetId);
+      if (preset) appState.cat = preset.category;
+      appState.top_style = cfg.top_style || "tube";
+      appState.top_diameter = cfg.top_diameter != null ? Number(cfg.top_diameter) : null;
+      appState.top_measurement = cfg.top_measurement || "inner";
+      appState.top_length = Number(cfg.top_length || 30);
+      appState.diameter = cfg.bottom_diameter != null ? Number(cfg.bottom_diameter) : null;
+      appState.measurement = cfg.bottom_measurement || "outer";
+      appState.length = Number(cfg.bottom_length || 30);
+      appState.thickness = Number(cfg.wall_thickness || 2.5);
+      appState.optimize = Boolean(cfg.optimize);
+      appState.print_allowance = Number(cfg.print_allowance ?? 0.2);
+      appState.alignment = cfg.alignment || "center";
+      appState.angle = Number(cfg.angle || 0);
+      appState.stopper_side = cfg.stopper_side || "none";
+      appState.stopper_length = Number(cfg.stopper_length || 4);
+      appState.stopper_height = Number(cfg.stopper_height || 2);
+      appState.quantity = Math.max(1, Math.min(20, Number(item.quantity || 1)));
+      appState.editingCartId = item.id;
+      appState.checkoutOpen = false;
+      refresh();
+      scrollBackToBuilder();
+    }
+
+    function scrollToCart() {
+      const target = document.getElementById("cart-card");
+      if (!target || target.hidden) return;
+      const pin = document.getElementById("mobile-pin");
+      const pinH = pin && getComputedStyle(pin).display !== "none" ? pin.offsetHeight + 12 : 16;
+      const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - pinH);
+      window.scrollTo({ top, behavior: "smooth" });
+    }
+
+    function scrollToPresets() {
+      const target = document.querySelector(".presets-section") || document.getElementById("adapter-form");
+      if (!target) return;
+      const pin = document.getElementById("mobile-pin");
+      const pinH = pin && getComputedStyle(pin).display !== "none" ? pin.offsetHeight + 12 : 16;
+      const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - pinH);
+      window.scrollTo({ top, behavior: "smooth" });
     }
 
     function syncInputs() {
@@ -2485,16 +3146,28 @@ ___SELLER_JSON___
 
       const p = spec.pricing;
       document.getElementById("price-display").textContent = "€" + fmtEur(p.subtotal);
+      document.getElementById("t-qty-hint").textContent = p.qty > 1
+        ? c.qtyHintMulti(fmtEur(p.firstUnit), p.qty - 1)
+        : c.qtyHintSingle;
       const shipEl = document.getElementById("shipping-line");
       shipEl.classList.toggle("free", p.remFree === 0);
       shipEl.textContent = p.remFree === 0 ? c.shippingFree : c.shippingPaid(fmtEur(p.remFree));
 
+      const hasCart = appState.cart.length > 0;
+      const addCartBtn = document.getElementById("btn-add-to-cart");
+      addCartBtn.textContent = appState.editingCartId ? c.saveCartEdit : c.addToCart(p.qty, fmtEur(p.subtotal));
+      addCartBtn.disabled = Boolean(spec.error);
+
       const orderBtn = document.getElementById("btn-open-checkout");
+      orderBtn.hidden = hasCart || Boolean(appState.editingCartId);
       orderBtn.textContent = c.openCheckout(fmtEur(p.subtotal));
       orderBtn.disabled = Boolean(spec.error);
+
+      const cartTotals = hasCart ? calcCartTotals() : null;
+      const checkoutTotal = hasCart ? cartTotals.totalCents : p.totalCents;
       const submitBtn = document.getElementById("btn-submit-order");
-      submitBtn.textContent = appState.orderBusy ? c.submittingOrder : c.submitOrder(fmtEur(p.totalCents));
-      submitBtn.disabled = Boolean(spec.error) || appState.orderBusy;
+      submitBtn.textContent = appState.orderBusy ? c.submittingOrder : c.submitOrder(fmtEur(checkoutTotal));
+      submitBtn.disabled = (!hasCart && Boolean(spec.error)) || appState.orderBusy;
 
       document.getElementById("download-stl").disabled = Boolean(spec.error) || appState.stlBusy;
 
@@ -2514,6 +3187,7 @@ ___SELLER_JSON___
         document.getElementById("rd-wall-val").textContent = "—";
         document.getElementById("summary").textContent = "";
       }
+      renderCart();
       renderCheckoutSummary(spec);
 
       document.getElementById("mp-title").textContent = preset ? preset.label[appState.lang] : c.customStart;
@@ -2582,26 +3256,37 @@ ___SELLER_JSON___
     }
 
     async function submitOrder() {
-      const spec = describe();
-      if (spec.error) return;
+      const usingCart = appState.cart.length > 0;
+      if (!usingCart) {
+        const spec = describe();
+        if (spec.error) return;
+      }
       const errBox = document.getElementById("checkout-error");
       errBox.hidden = true;
       appState.orderBusy = true;
       refresh();
       try {
+        const orderBody = {
+          customer_name: document.getElementById("c-name").value.trim(),
+          customer_email: document.getElementById("c-email").value.trim(),
+          street: document.getElementById("c-street").value.trim(),
+          house_number: document.getElementById("c-house").value.trim(),
+          postal_code: document.getElementById("c-postcode").value.trim(),
+          city: document.getElementById("c-city").value.trim(),
+        };
+        if (usingCart) {
+          orderBody.items = appState.cart.map((it) => ({
+            configuration: { ...it.config, lang: appState.lang },
+            quantity: Math.max(1, Math.min(20, Math.floor(Number(it.quantity) || 1))),
+          }));
+        } else {
+          orderBody.configuration = configPayload();
+          orderBody.quantity = appState.quantity;
+        }
         const resp = await fetch(`${basePath()}/api/orders`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            configuration: configPayload(),
-            quantity: appState.quantity,
-            customer_name: document.getElementById("c-name").value.trim(),
-            customer_email: document.getElementById("c-email").value.trim(),
-            street: document.getElementById("c-street").value.trim(),
-            house_number: document.getElementById("c-house").value.trim(),
-            postal_code: document.getElementById("c-postcode").value.trim(),
-            city: document.getElementById("c-city").value.trim(),
-          }),
+          body: JSON.stringify(orderBody),
         });
         const data = await resp.json();
         if (!resp.ok) {
@@ -2620,10 +3305,37 @@ ___SELLER_JSON___
     document.getElementById("lang-nl").addEventListener("click", () => { appState.lang = "nl"; renderCopy(); refresh(); });
     document.getElementById("lang-en").addEventListener("click", () => { appState.lang = "en"; renderCopy(); refresh(); });
     document.getElementById("btn-custom-start").addEventListener("click", () => { applyPreset(null); refresh(); });
+    document.getElementById("btn-add-to-cart").addEventListener("click", addCurrentToCart);
+    document.getElementById("btn-cancel-edit").addEventListener("click", () => { appState.editingCartId = null; refresh(); });
+    document.getElementById("btn-top-cart").addEventListener("click", scrollToCart);
+    document.getElementById("mp-cart-btn").addEventListener("click", (e) => { e.stopPropagation(); scrollToCart(); });
+    document.getElementById("btn-cart-add-another").addEventListener("click", () => {
+      appState.editingCartId = null;
+      appState.quantity = 1;
+      refresh();
+      scrollToPresets();
+    });
+    document.getElementById("btn-feedback-add-another").addEventListener("click", () => {
+      appState.editingCartId = null;
+      appState.quantity = 1;
+      document.getElementById("cart-feedback").hidden = true;
+      refresh();
+      scrollToPresets();
+    });
+    document.getElementById("btn-cart-checkout").addEventListener("click", () => {
+      appState.checkoutOpen = true;
+      refresh();
+      const box = document.getElementById("checkout-box");
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      document.getElementById("c-name").focus();
+    });
     document.getElementById("btn-open-checkout").addEventListener("click", () => {
       appState.checkoutOpen = !appState.checkoutOpen;
       refresh();
-      if (appState.checkoutOpen) document.getElementById("c-name").focus();
+      if (appState.checkoutOpen) {
+        document.getElementById("checkout-box").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        document.getElementById("c-name").focus();
+      }
     });
     document.getElementById("btn-submit-order").addEventListener("click", submitOrder);
     document.getElementById("download-stl").addEventListener("click", downloadStl);
@@ -2636,6 +3348,31 @@ ___SELLER_JSON___
     });
 
     document.addEventListener("click", (e) => {
+      const cartQtyBtn = e.target.closest("button[data-cart-qty]");
+      if (cartQtyBtn) {
+        const it = appState.cart.find((x) => x.id === cartQtyBtn.dataset.cartId);
+        if (it) {
+          it.quantity = Math.max(1, Math.min(20, Number(it.quantity || 1) + Number(cartQtyBtn.dataset.cartQty)));
+          saveCart();
+          refresh();
+        }
+        return;
+      }
+      const cartEditBtn = e.target.closest("button[data-cart-edit]");
+      if (cartEditBtn) {
+        loadCartItemIntoBuilder(cartEditBtn.dataset.cartEdit);
+        return;
+      }
+      const cartRemBtn = e.target.closest("button[data-cart-remove]");
+      if (cartRemBtn) {
+        const rid = cartRemBtn.dataset.cartRemove;
+        appState.cart = appState.cart.filter((x) => x.id !== rid);
+        if (appState.editingCartId === rid) appState.editingCartId = null;
+        if (appState.cart.length === 0) appState.checkoutOpen = false;
+        saveCart();
+        refresh();
+        return;
+      }
       const catBtn = e.target.closest("button[data-cat]");
       if (catBtn) { appState.cat = catBtn.dataset.cat; refresh(); return; }
       const presetBtn = e.target.closest("button[data-preset]");
@@ -2699,6 +3436,7 @@ ___SELLER_JSON___
     window.addEventListener("scroll", updateBackToBuilderVisibility, { passive: true });
     window.addEventListener("resize", updateBackToBuilderVisibility, { passive: true });
 
+    loadCart();
     loadFromUrl();
     renderCopy();
     refresh();

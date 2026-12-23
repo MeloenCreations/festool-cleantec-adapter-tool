@@ -177,18 +177,34 @@ def format_order_sms(order: dict[str, Any], shop_base_url: str) -> str:
     name = (order.get("customer_name") or "Klant").strip()
     city = (order.get("city") or "").strip()
     qty = int(order.get("quantity") or 1)
-    top = (order.get("top_summary") or "").strip()
-    bot = (order.get("bottom_summary") or "").strip()
     who = f"{name} ({city})" if city else name
     reprint_tag = " [HERDRUK]" if order.get("order_type") and order.get("order_type") != "initial" else ""
-    text = (
+    line_items = order.get("items") or []
+    if len(line_items) > 1:
+        lines = [
+            f"Nieuwe bestelling {oid}{reprint_tag} ({total})",
+            f"{who} - {qty}x PETG ({len(line_items)} ontwerpen):",
+        ]
+        for li in line_items[:4]:
+            idx = li.get("item_index", "?")
+            li_qty = int(li.get("quantity") or 1)
+            li_top = (li.get("top_summary") or "").split("(")[0].strip()
+            li_bot = (li.get("bottom_summary") or "").split("(")[0].strip()
+            lines.append(f"{idx}) {li_qty}x {li_top} -> {li_bot}")
+        if len(line_items) > 4:
+            lines.append(f"+ {len(line_items) - 4} extra ontwerp(en)")
+        lines.append(f"Admin: {shop_base_url}/admin")
+        return "\n".join(lines)
+
+    top = (order.get("top_summary") or "").strip()
+    bot = (order.get("bottom_summary") or "").strip()
+    return (
         f"Nieuwe bestelling {oid}{reprint_tag} ({total})\n"
         f"{who} - {qty}x PETG\n"
         f"Boven: {top}\n"
         f"Onder: {bot}\n"
         f"Admin: {shop_base_url}/admin"
     )
-    return text
 
 
 def send_mqtt_sms(
@@ -428,9 +444,12 @@ class HomeWorker:
             return None
 
         oid = job["order_id"]
+        item_index = int(job.get("item_index", 1))
+        stem = str(job.get("artifact_stem") or oid)
         logger.info(
-            "Rendering STL locally for %s (remote status=%s)...",
-            oid,
+            "Rendering STL locally for %s (item %d, remote status=%s)...",
+            stem,
+            item_index,
             job.get("render_status"),
         )
         t0 = time.monotonic()
@@ -441,23 +460,24 @@ class HomeWorker:
 
         rendered_dir = self.cfg.data_dir / "rendered"
         rendered_dir.mkdir(parents=True, exist_ok=True)
-        (rendered_dir / f"{oid}.stl").write_bytes(raw_stl)
+        (rendered_dir / f"{stem}.stl").write_bytes(raw_stl)
 
         up = self.http.post(
             f"/api/worker/render-jobs/{oid}/upload",
+            params={"item_index": item_index},
             content=raw_stl,
             headers={"Content-Type": "model/stl"},
             timeout=60.0,
         )
         up.raise_for_status()
-        self.store.record_render(oid, triangles, duration_ms)
+        self.store.record_render(stem, triangles, duration_ms)
         logger.info(
             "Uploaded locally rendered STL for %s (%d triangles in %d ms)",
-            oid,
+            stem,
             triangles,
             duration_ms,
         )
-        return oid
+        return stem
 
     def run_cycle(self) -> None:
         self.write_heartbeat()

@@ -46,6 +46,7 @@ STOPPER_HEIGHT_MIN = 0.5
 STOPPER_HEIGHT_MAX = 20.0
 QUANTITY_MIN = 1
 QUANTITY_MAX = 20
+MAX_CART_ITEMS = 20
 
 NL_POSTCODE_RE = re.compile(r"^\d{4}\s?[A-Za-z]{2}$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -329,6 +330,146 @@ def calculate_pricing(config: Configuration, quantity: int = 1) -> PriceBreakdow
         remaining_for_free_shipping_cents=remaining,
         total_cents=total,
         vat_cents=extract_vat_cents(total),
+    )
+
+
+def artifact_stem(order_id: str, item_index: int = 1, item_count: int = 1) -> str:
+    """Return filename stem for an order item (backwards-compatible for 1-item orders)."""
+    if item_count <= 1:
+        return order_id
+    return f"{order_id}-{int(item_index)}"
+
+
+def order_items(order: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return a normalized non-empty list of line-item dicts for any order (legacy or cart)."""
+    raw_items = order.get("items")
+    if isinstance(raw_items, list) and raw_items:
+        return raw_items
+    return [
+        {
+            "item_index": 1,
+            "preset_id": order.get("preset_id"),
+            "customized": bool(order.get("customized", False)),
+            "config": order["config"],
+            "config_url": order.get("config_url", ""),
+            "material": order.get("material", "PETG"),
+            "quantity": int(order.get("quantity", 1)),
+            "unit_price_cents": int(order.get("unit_price_cents", order.get("subtotal_cents", 0))),
+            "subtotal_cents": int(order.get("subtotal_cents", 0)),
+            "render_status": order.get("render_status", "none"),
+        }
+    ]
+
+
+@dataclass(frozen=True)
+class CartEvaluation:
+    valid: bool
+    errors: list[str]
+    warnings: list[str]
+    item_dicts: list[dict[str, Any]]
+    item_count: int
+    total_quantity: int
+    subtotal_cents: int
+    shipping_cents: int
+    free_shipping: bool
+    remaining_for_free_shipping_cents: int
+    total_cents: int
+    vat_cents: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "valid": self.valid,
+            "errors": list(self.errors),
+            "warnings": list(self.warnings),
+            "items": self.item_dicts,
+            "item_count": self.item_count,
+            "total_quantity": self.total_quantity,
+            "pricing": {
+                "subtotal_cents": self.subtotal_cents,
+                "shipping_cents": self.shipping_cents,
+                "free_shipping": self.free_shipping,
+                "remaining_for_free_shipping_cents": self.remaining_for_free_shipping_cents,
+                "total_cents": self.total_cents,
+                "vat_cents": self.vat_cents,
+            },
+        }
+
+
+def evaluate_cart(
+    items: list[tuple[Configuration, int]],
+    *,
+    lang: str = "nl",
+    path: Path = PRESETS_PATH,
+) -> CartEvaluation:
+    """Validate and price a multi-adapter shopping cart.
+
+    Pricing rule:
+    - Each distinct adapter line item is priced independently: 1st unit €16.95 (straight) or
+      €21.95 (complex), plus €11.95 per additional identical copy of that line item.
+    - All line items share one NL PostNL shipping calculation: €6.95, or free from €45.00 combined.
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+    item_dicts: list[dict[str, Any]] = []
+
+    if not items:
+        errors.append(_t(lang, "Uw winkelwagen is leeg.", "Your shopping cart is empty."))
+    elif len(items) > MAX_CART_ITEMS:
+        errors.append(
+            _t(
+                lang,
+                f"Maximaal {MAX_CART_ITEMS} verschillende adapters per bestelling.",
+                f"Maximum {MAX_CART_ITEMS} different adapters per order.",
+            )
+        )
+
+    subtotal_cents = 0
+    total_quantity = 0
+    multi = len(items) > 1
+    for idx, (cfg, raw_qty) in enumerate(items, start=1):
+        ev = evaluate(cfg, quantity=raw_qty, path=path)
+        prefix = f"Adapter #{idx}: " if multi else ""
+        for err in ev.errors:
+            errors.append(f"{prefix}{err}")
+        for warn in ev.warnings:
+            warnings.append(f"{prefix}{warn}")
+        p = ev.pricing
+        subtotal_cents += p.subtotal_cents
+        total_quantity += p.quantity
+        item_dicts.append(
+            {
+                "item_index": idx,
+                "preset_id": ev.preset_id,
+                "customized": ev.customized,
+                "config": cfg.to_dict(),
+                "config_url": ev.url_query,
+                "material": "PETG",
+                "quantity": p.quantity,
+                "tier": p.tier,
+                "unit_price_cents": p.first_unit_cents,
+                "extra_unit_cents": p.extra_unit_cents,
+                "subtotal_cents": p.subtotal_cents,
+                "render_status": "none",
+            }
+        )
+
+    free_shipping = subtotal_cents >= FREE_SHIPPING_THRESHOLD_CENTS and subtotal_cents > 0
+    shipping_cents = 0 if (free_shipping or subtotal_cents == 0) else SHIPPING_NL_CENTS
+    remaining = 0 if free_shipping else max(0, FREE_SHIPPING_THRESHOLD_CENTS - subtotal_cents)
+    total_cents = subtotal_cents + shipping_cents
+    return CartEvaluation(
+        valid=len(errors) == 0,
+        errors=errors,
+        warnings=warnings,
+        item_dicts=item_dicts,
+        item_count=len(item_dicts),
+        total_quantity=total_quantity,
+        subtotal_cents=subtotal_cents,
+        shipping_cents=shipping_cents,
+        free_shipping=free_shipping,
+        remaining_for_free_shipping_cents=remaining,
+        total_cents=total_cents,
+        vat_cents=extract_vat_cents(total_cents),
     )
 
 

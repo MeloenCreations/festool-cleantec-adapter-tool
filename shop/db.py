@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS orders (
     customized INTEGER NOT NULL DEFAULT 0,
     config_json TEXT NOT NULL,
     config_url TEXT NOT NULL,
+    items_json TEXT NULL,
     material TEXT NOT NULL DEFAULT 'PETG',
     quantity INTEGER NOT NULL DEFAULT 1,
     unit_price_cents INTEGER NOT NULL,
@@ -87,6 +88,9 @@ class OrderStore:
     def _init_db(self) -> None:
         with self._tx() as conn:
             conn.executescript(SCHEMA_SQL)
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(orders)").fetchall()}
+            if "items_json" not in cols:
+                conn.execute("ALTER TABLE orders ADD COLUMN items_json TEXT NULL")
 
     def _row_to_dict(self, row: sqlite3.Row | None) -> dict[str, Any] | None:
         if row is None:
@@ -94,6 +98,26 @@ class OrderStore:
         data = dict(row)
         data["customized"] = bool(data["customized"])
         data["config"] = json.loads(data["config_json"])
+        raw_items_json = data.get("items_json")
+        if raw_items_json:
+            items = json.loads(raw_items_json)
+        else:
+            items = [
+                {
+                    "item_index": 1,
+                    "preset_id": data["preset_id"],
+                    "customized": data["customized"],
+                    "config": data["config"],
+                    "config_url": data["config_url"],
+                    "material": data["material"],
+                    "quantity": data["quantity"],
+                    "unit_price_cents": data["unit_price_cents"],
+                    "subtotal_cents": data["subtotal_cents"],
+                    "render_status": data["render_status"],
+                }
+            ]
+        data["items"] = items
+        data["item_count"] = len(items)
         return data
 
     def _next_order_id(self, conn: sqlite3.Connection, parent_order_id: str | None) -> str:
@@ -140,10 +164,20 @@ class OrderStore:
         parent_order_id: str | None = None,
         initial_status: str = "pending_payment",
         initial_render_status: str = "none",
+        items: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         now = _now_iso()
         token = secrets.token_urlsafe(24)
         paid_at = now if initial_status == "paid" else None
+        serialized_items: str | None = None
+        if items:
+            normalized_items = []
+            for idx, it in enumerate(items, start=1):
+                entry = dict(it)
+                entry["item_index"] = int(entry.get("item_index", idx))
+                entry["render_status"] = initial_render_status
+                normalized_items.append(entry)
+            serialized_items = json.dumps(normalized_items, sort_keys=True)
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
@@ -152,13 +186,13 @@ class OrderStore:
                 """
                 INSERT INTO orders (
                     order_id, public_token, parent_order_id, order_type, status,
-                    render_status, preset_id, customized, config_json, config_url,
+                    render_status, preset_id, customized, config_json, config_url, items_json,
                     material, quantity, unit_price_cents, subtotal_cents, shipping_cents,
                     total_cents, vat_cents, language, customer_name, customer_email,
                     street, house_number, postal_code, city, paid_at, created_at, updated_at
                 ) VALUES (
                     ?, ?, ?, ?, ?,
-                    ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?, ?,
                     'PETG', ?, ?, ?, ?,
                     ?, ?, ?, ?, ?,
                     ?, ?, ?, ?, ?, ?, ?
@@ -167,7 +201,7 @@ class OrderStore:
                 (
                     order_id, token, parent_order_id, order_type, initial_status,
                     initial_render_status, preset_id, int(customized),
-                    json.dumps(config_dict, sort_keys=True), config_url,
+                    json.dumps(config_dict, sort_keys=True), config_url, serialized_items,
                     quantity, unit_price_cents, subtotal_cents, shipping_cents,
                     total_cents, vat_cents, language, customer_name, customer_email,
                     street, house_number, postal_code, city, paid_at, now, now,
@@ -247,6 +281,18 @@ class OrderStore:
             row = conn.execute(
                 "SELECT * FROM orders WHERE mollie_payment_id = ?", (mollie_payment_id,)
             ).fetchone()
+            if transitioned and row is not None and row["items_json"]:
+                items = json.loads(row["items_json"])
+                for it in items:
+                    if it.get("render_status", "none") == "none":
+                        it["render_status"] = "queued"
+                conn.execute(
+                    "UPDATE orders SET items_json = ?, updated_at = ? WHERE order_id = ?",
+                    (json.dumps(items, sort_keys=True), now, row["order_id"]),
+                )
+                row = conn.execute(
+                    "SELECT * FROM orders WHERE order_id = ?", (row["order_id"],)
+                ).fetchone()
             conn.commit()
             return transitioned, self._row_to_dict(row)
         except Exception:
@@ -305,17 +351,29 @@ class OrderStore:
             return cur.rowcount
 
     def requeue_render(self, order_id: str) -> dict[str, Any] | None:
+        now = _now_iso()
         with self._tx() as conn:
+            row = conn.execute("SELECT items_json FROM orders WHERE order_id = ?", (order_id,)).fetchone()
+            new_items_json = None
+            if row is not None and row["items_json"]:
+                items = json.loads(row["items_json"])
+                for it in items:
+                    it["render_status"] = "queued"
+                new_items_json = json.dumps(items, sort_keys=True)
             conn.execute(
                 """
                 UPDATE orders
-                SET render_status = 'queued', render_attempts = 0, render_error = NULL, updated_at = ?
+                SET render_status = 'queued',
+                    render_attempts = 0,
+                    render_error = NULL,
+                    items_json = COALESCE(?, items_json),
+                    updated_at = ?
                 WHERE order_id = ?
                 """,
-                (_now_iso(), order_id),
+                (new_items_json, now, order_id),
             )
-            row = conn.execute("SELECT * FROM orders WHERE order_id = ?", (order_id,)).fetchone()
-            return self._row_to_dict(row)
+            full = conn.execute("SELECT * FROM orders WHERE order_id = ?", (order_id,)).fetchone()
+            return self._row_to_dict(full)
 
     def claim_next_render_job(self, max_retries: int = 3) -> dict[str, Any] | None:
         now = _now_iso()
@@ -355,11 +413,53 @@ class OrderStore:
             conn.close()
 
     def mark_render_ready(self, order_id: str) -> None:
+        now = _now_iso()
         with self._tx() as conn:
+            row = conn.execute("SELECT items_json FROM orders WHERE order_id = ?", (order_id,)).fetchone()
+            new_items_json = None
+            if row is not None and row["items_json"]:
+                items = json.loads(row["items_json"])
+                for it in items:
+                    it["render_status"] = "ready"
+                new_items_json = json.dumps(items, sort_keys=True)
             conn.execute(
-                "UPDATE orders SET render_status = 'ready', render_error = NULL, updated_at = ? WHERE order_id = ?",
-                (_now_iso(), order_id),
+                "UPDATE orders SET render_status = 'ready', render_error = NULL, items_json = COALESCE(?, items_json), updated_at = ? WHERE order_id = ?",
+                (new_items_json, now, order_id),
             )
+
+    def mark_item_render_ready(self, order_id: str, item_index: int) -> bool:
+        """Mark a single item rendered; mark overall order ready once all items are ready."""
+        now = _now_iso()
+        with self._tx() as conn:
+            row = conn.execute(
+                "SELECT items_json, render_status FROM orders WHERE order_id = ?", (order_id,)
+            ).fetchone()
+            if row is None:
+                return False
+            if not row["items_json"]:
+                conn.execute(
+                    "UPDATE orders SET render_status = 'ready', render_error = NULL, updated_at = ? WHERE order_id = ?",
+                    (now, order_id),
+                )
+                return True
+            items = json.loads(row["items_json"])
+            for idx, it in enumerate(items, start=1):
+                if int(it.get("item_index", idx)) == int(item_index):
+                    it["render_status"] = "ready"
+            all_ready = all(it.get("render_status") == "ready" for it in items)
+            next_order_status = "ready" if all_ready else row["render_status"]
+            conn.execute(
+                """
+                UPDATE orders
+                SET items_json = ?,
+                    render_status = ?,
+                    render_error = CASE WHEN ? THEN NULL ELSE render_error END,
+                    updated_at = ?
+                WHERE order_id = ?
+                """,
+                (json.dumps(items, sort_keys=True), next_order_status, int(all_ready), now, order_id),
+            )
+            return all_ready
 
     def list_paid_orders(self, limit: int = 50) -> list[dict[str, Any]]:
         safe_limit = max(1, min(int(limit), 200))

@@ -508,6 +508,163 @@ class ShopEndToEndTests(unittest.TestCase):
             self.client.get("/vacuum/api/worker/render-jobs/next", headers=worker_headers).json()["job"]
         )
 
+    def test_multi_adapter_cart_pricing_rendering_emails_and_remote_rescue(self):
+        import importlib.util
+        import generate
+
+        # 1) Cart evaluation: 5x straight (1695 + 4*1195 = 6475) + 1x 30° bend (2195) = 8670 (free NL shipping!)
+        cfg_a = domain.config_from_preset("tube-32-to-35", lang="nl").to_dict()
+        cfg_b = {**domain.config_from_preset("festool-d27-to-32", lang="nl").to_dict(), "angle": 30.0}
+        ev_resp = self.client.post(
+            "/vacuum/api/evaluate",
+            json={
+                "items": [
+                    {"configuration": cfg_a, "quantity": 5},
+                    {"configuration": cfg_b, "quantity": 1},
+                ]
+            },
+        )
+        self.assertEqual(ev_resp.status_code, 200)
+        ev = ev_resp.json()
+        self.assertTrue(ev["valid"])
+        self.assertEqual(ev["item_count"], 2)
+        self.assertEqual(ev["total_quantity"], 6)
+        self.assertEqual(ev["pricing"]["subtotal_cents"], 8670)
+        self.assertEqual(ev["pricing"]["shipping_cents"], 0)
+        self.assertEqual(ev["pricing"]["total_cents"], 8670)
+
+        # 2) Cart below free-shipping threshold: 1x straight + 1x straight = 3390 + 695 shipping = 4085
+        small_eval = domain.evaluate_cart(
+            [
+                (domain.config_from_dict(cfg_a), 1),
+                (domain.config_from_preset("festool-d27-to-32", lang="nl"), 1),
+            ]
+        )
+        self.assertEqual(small_eval.subtotal_cents, 3390)
+        self.assertEqual(small_eval.shipping_cents, 695)
+        self.assertEqual(small_eval.total_cents, 4085)
+
+        # 3) Place multi-adapter cart order via POST /api/orders
+        order_resp = self.client.post(
+            "/vacuum/api/orders",
+            json={
+                "items": [
+                    {"configuration": cfg_a, "quantity": 5},
+                    {"configuration": cfg_b, "quantity": 1},
+                ],
+                "customer_name": "Sanne Jansen",
+                "customer_email": "sanne@example.nl",
+                "street": "Houtlaan",
+                "house_number": "8",
+                "postal_code": "2511 AA",
+                "city": "Den Haag",
+            },
+        )
+        self.assertEqual(order_resp.status_code, 200)
+        odata = order_resp.json()
+        oid = odata["order_id"]
+        pid = odata["mollie_payment_id"]
+        self.assertEqual(odata["total_cents"], 8670)
+        self.assertEqual(odata["item_count"], 2)
+        self.assertEqual(odata["total_quantity"], 6)
+
+        # 4) Mark paid via Mollie webhook -> confirmation email includes both adapters & Gratis shipping
+        self.mollie_payments[pid]["status"] = "paid"
+        self.client.post("/vacuum/api/webhooks/mollie", data={"id": pid})
+        confirm = self.mailer.sent_log[0]
+        self.assertIn("Adapter #1 (5×)", confirm["html"])
+        self.assertIn("Adapter #2 (1×)", confirm["html"])
+        self.assertIn("€86,70", confirm["html"])
+        self.assertIn("Gratis", confirm["html"])
+        self.assertIn("Adapter #1 (5x PETG", confirm["body"])
+        self.assertIn("Adapter #2 (1x PETG", confirm["body"])
+
+        # 5) Render both STLs via VPS worker and verify per-item artifacts & watermarks
+        self.assertTrue(asyncio.run(self.app.state.worker.process_one_job()))
+        headers = _basic_auth("workshop", "secret-bench-pw")
+        for idx in (1, 2):
+            stl_r = self.client.get(f"/vacuum/admin/orders/{oid}/files/{oid}-{idx}.stl", headers=headers)
+            self.assertEqual(stl_r.status_code, 200)
+            wm = generate.read_stl_watermark(stl_r.content)
+            self.assertTrue(wm["verified"])
+            self.assertIn(f"ORD:{oid}-{idx}", wm["header"])
+            scad_r = self.client.get(f"/vacuum/admin/orders/{oid}/files/{oid}-{idx}.scad", headers=headers)
+            self.assertEqual(scad_r.status_code, 200)
+
+        # 6) Return page, Admin dashboard, and Packing Slip all show both adapters
+        ret = self.client.get(f"/vacuum/orders/{oid}?token={odata['public_token']}")
+        self.assertEqual(ret.status_code, 200)
+        self.assertIn("Adapter #1 · 5× PETG", ret.text)
+        self.assertIn("Adapter #2 · 1× PETG", ret.text)
+        self.assertIn("vacuum_cart_v1", ret.text)
+
+        admin_html = self.client.get("/vacuum/admin", headers=headers).text
+        self.assertIn(f"{oid}-1.stl", admin_html)
+        self.assertIn(f"{oid}-2.stl", admin_html)
+        self.assertIn("STL #1", admin_html)
+        self.assertIn("STL #2", admin_html)
+
+        slip_html = self.client.get(f"/vacuum/admin/orders/{oid}/packing-slip", headers=headers).text
+        self.assertIn("Adapter #1", slip_html)
+        self.assertIn("Adapter #2", slip_html)
+        self.assertIn("5× PETG", slip_html)
+        self.assertIn("6× PETG", slip_html)
+
+        # 7) Worker API & Home Worker multi-item SMS + sequential item STL rescue
+        worker_headers = {"Authorization": "Bearer test-worker-secret"}
+        w_orders = self.client.get("/vacuum/api/worker/orders", headers=worker_headers).json()["orders"]
+        self.assertEqual(w_orders[0]["item_count"], 2)
+        self.assertEqual(len(w_orders[0]["items"]), 2)
+
+        import types
+        if "paho" not in sys.modules:
+            paho_mod = types.ModuleType("paho")
+            mqtt_mod = types.ModuleType("paho.mqtt")
+            client_mod = types.ModuleType("paho.mqtt.client")
+            client_mod.Client = object
+            client_mod.MQTTMessage = object
+            sys.modules["paho"] = paho_mod
+            sys.modules["paho.mqtt"] = mqtt_mod
+            sys.modules["paho.mqtt.client"] = client_mod
+        hw_spec = importlib.util.spec_from_file_location("home_worker_mod", ROOT / "home-worker" / "worker.py")
+        hw_mod = importlib.util.module_from_spec(hw_spec)
+        sys.modules["home_worker_mod"] = hw_mod
+        hw_spec.loader.exec_module(hw_mod)
+        sms_text = hw_mod.format_order_sms(w_orders[0], "https://vacuumadapter.com")
+        self.assertIn("6x PETG (2 ontwerpen):", sms_text)
+        self.assertIn("1) 5x", sms_text)
+        self.assertIn("2) 1x", sms_text)
+
+        # Requeue & fail render so home-worker rescues item 1 then item 2
+        self.app.state.store.requeue_render(oid)
+        self.fail_next_renders = 3
+        for _ in range(3):
+            asyncio.run(self.app.state.worker.process_one_job())
+        self.assertEqual(self.app.state.store.get_order(oid)["render_status"], "failed")
+
+        job1 = self.client.get("/vacuum/api/worker/render-jobs/next", headers=worker_headers).json()["job"]
+        self.assertEqual(job1["item_index"], 1)
+        self.assertEqual(job1["artifact_stem"], f"{oid}-1")
+        up1 = self.client.post(
+            f"/vacuum/api/worker/render-jobs/{oid}/upload?item_index=1",
+            headers={**worker_headers, "Content-Type": "model/stl"},
+            content=_fake_binary_stl(50),
+        )
+        self.assertEqual(up1.status_code, 200)
+        self.assertEqual(up1.json()["render_status"], "queued")  # item 2 still pending
+
+        job2 = self.client.get("/vacuum/api/worker/render-jobs/next", headers=worker_headers).json()["job"]
+        self.assertEqual(job2["item_index"], 2)
+        self.assertEqual(job2["artifact_stem"], f"{oid}-2")
+        up2 = self.client.post(
+            f"/vacuum/api/worker/render-jobs/{oid}/upload?item_index=2",
+            headers={**worker_headers, "Content-Type": "model/stl"},
+            content=_fake_binary_stl(75),
+        )
+        self.assertEqual(up2.status_code, 200)
+        self.assertEqual(up2.json()["render_status"], "ready")
+        self.assertEqual(self.app.state.store.get_order(oid)["render_status"], "ready")
+
 
 if __name__ == "__main__":
     unittest.main()

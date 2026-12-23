@@ -182,8 +182,8 @@ def _spec_row(label: str, value_html: str, *, last: bool = False) -> str:
 def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tuple[str, str, str]:
     """Return (subject, plain_text_body, html_body) for a paid order confirmation email."""
     lang = "en" if order.get("language") == "en" else "nl"
-    cfg = domain.config_from_dict(order["config"])
-    top_desc, bottom_desc = domain.describe_ends_bilingual(cfg, lang=lang)
+    items = domain.order_items(order)
+    multi = len(items) > 1
     legal = domain.LEGAL_COPY[lang]
     total_str = domain.format_eur(order["total_cents"], lang)
     subtotal_str = domain.format_eur(order["subtotal_cents"], lang)
@@ -193,14 +193,6 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
         if order["shipping_cents"] == 0
         else domain.format_eur(order["shipping_cents"], lang)
     )
-    preset_label = _preset_display_name(order.get("preset_id"), lang)
-    custom_note = (
-        (" (aangepast)" if lang == "nl" else " (customized)")
-        if order["customized"] and order.get("preset_id")
-        else ""
-    )
-    stopper_label = _STOPPER_LABELS[lang].get(cfg.stopper_side, cfg.stopper_side)
-    wall_str = f"{_fmt_mm(cfg.wall_thickness, lang)} mm"
     order_url = settings.absolute_url(f"/orders/{order['order_id']}?token={order['public_token']}")
 
     seller_bits = [f"{settings.shop_company_name} ({settings.shop_owner_name})", settings.shop_address]
@@ -209,17 +201,83 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
     if settings.shop_btw_id:
         seller_bits.append(f"BTW: {settings.shop_btw_id}")
 
+    item_details = []
+    for idx, it in enumerate(items, start=1):
+        it_cfg = domain.config_from_dict(it["config"])
+        t_desc, b_desc = domain.describe_ends_bilingual(it_cfg, lang=lang)
+        p_label = _preset_display_name(it.get("preset_id"), lang)
+        c_note = (
+            (" (aangepast)" if lang == "nl" else " (customized)")
+            if it.get("customized") and it.get("preset_id")
+            else ""
+        )
+        stopper_lbl = _STOPPER_LABELS[lang].get(it_cfg.stopper_side, it_cfg.stopper_side)
+        wall_s = f"{_fmt_mm(it_cfg.wall_thickness, lang)} mm"
+        item_details.append(
+            {
+                "idx": idx,
+                "qty": int(it.get("quantity", 1)),
+                "sub_str": domain.format_eur(int(it.get("subtotal_cents", 0)), lang),
+                "preset_full": f"{p_label}{c_note}",
+                "top_desc": t_desc,
+                "bottom_desc": b_desc,
+                "wall_str": wall_s,
+                "angle": it_cfg.angle,
+                "stopper_label": stopper_lbl,
+            }
+        )
+
     if lang == "en":
         subject = f"Order confirmed: {order['order_id']} — {settings.shop_company_name}"
+        if not multi:
+            d0 = item_details[0]
+            plain_items = (
+                f"Starting point: {d0['preset_full']}\n"
+                f"Top end: {d0['top_desc']}\n"
+                f"Bottom end: {d0['bottom_desc']}\n"
+                f"Wall / angle / stopper: {d0['wall_str']} / {d0['angle']:g}° / {d0['stopper_label']}\n"
+                f"Material & quantity: PETG, {order['quantity']}x\n"
+            )
+            rows = "".join([
+                _spec_row("Order number", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F2F5F8;padding:3px 7px;border-radius:5px;color:#16202A;">{_esc(order["order_id"])}</span>'),
+                _spec_row("Configuration", _esc(d0["preset_full"])),
+                _spec_row("Top end", _esc(d0["top_desc"])),
+                _spec_row("Bottom end", _esc(d0["bottom_desc"])),
+                _spec_row("Wall / bend / stopper", _esc(f"{d0['wall_str']} · {d0['angle']:g}° · {d0['stopper_label']}")),
+                _spec_row("Quantity & material", _esc(f"{order['quantity']}× industrial PETG")),
+                _spec_row("Subtotal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'),
+                _spec_row(f"Shipping ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True),
+            ])
+        else:
+            plain_blocks = []
+            html_rows = [
+                _spec_row("Order number", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F2F5F8;padding:3px 7px;border-radius:5px;color:#16202A;">{_esc(order["order_id"])}</span>'),
+            ]
+            for d in item_details:
+                plain_blocks.append(
+                    f"Adapter #{d['idx']} ({d['qty']}x PETG — {d['sub_str']}):\n"
+                    f"  Configuration: {d['preset_full']}\n"
+                    f"  Top end: {d['top_desc']}\n"
+                    f"  Bottom end: {d['bottom_desc']}\n"
+                    f"  Wall / angle / stopper: {d['wall_str']} / {d['angle']:g}° / {d['stopper_label']}\n"
+                )
+                html_rows.append(
+                    _spec_row(
+                        f"Adapter #{d['idx']} ({d['qty']}×)",
+                        f'<div style="margin-bottom:3px;"><strong>{_esc(d["preset_full"])}</strong> &middot; <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#1D5FD6;">{_esc(d["sub_str"])}</span></div>'
+                        f'<div style="font-size:12.5px;font-weight:500;color:#526170;line-height:1.45;">Top: {_esc(d["top_desc"])}<br>Bottom: {_esc(d["bottom_desc"])}<br>{_esc(d["wall_str"])} &middot; {d["angle"]:g}&deg; &middot; {_esc(d["stopper_label"])}</div>',
+                    )
+                )
+            plain_items = "\n".join(plain_blocks) + f"Total quantity: {order['quantity']}x PETG\n"
+            html_rows.append(_spec_row("Subtotal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'))
+            html_rows.append(_spec_row(f"Shipping ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True))
+            rows = "".join(html_rows)
+
         plain = (
             f"Hi {order['customer_name']},\n\n"
-            f"Thank you for your order! We have received your payment and queued your custom PETG adapter for production.\n\n"
+            f"Thank you for your order! We have received your payment and queued your custom PETG adapter{'s' if multi else ''} for production.\n\n"
             f"Order ID: {order['order_id']}\n"
-            f"Starting point: {preset_label}{custom_note}\n"
-            f"Top end: {top_desc}\n"
-            f"Bottom end: {bottom_desc}\n"
-            f"Wall / angle / stopper: {wall_str} / {cfg.angle:g}° / {stopper_label}\n"
-            f"Material & quantity: PETG, {order['quantity']}x\n"
+            f"{plain_items}"
             f"Subtotal: {subtotal_str}\n"
             f"Shipping ({settings.shop_carrier}, NL): {ship_str}\n"
             f"Total paid: {total_str} (incl. 21% VAT: {vat_str})\n\n"
@@ -235,20 +293,10 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             f"{' | '.join(seller_bits)}\n"
             f"Questions? Reply to {settings.shop_support_email}\n"
         )
-        rows = "".join([
-            _spec_row("Order number", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F2F5F8;padding:3px 7px;border-radius:5px;color:#16202A;">{_esc(order["order_id"])}</span>'),
-            _spec_row("Configuration", _esc(f"{preset_label}{custom_note}")),
-            _spec_row("Top end", _esc(top_desc)),
-            _spec_row("Bottom end", _esc(bottom_desc)),
-            _spec_row("Wall / bend / stopper", _esc(f"{wall_str} · {cfg.angle:g}° · {stopper_label}")),
-            _spec_row("Quantity & material", _esc(f"{order['quantity']}× industrial PETG")),
-            _spec_row("Subtotal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'),
-            _spec_row(f"Shipping ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True),
-        ])
         body_html = f"""
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#FFFFFF;margin-bottom:18px;">
             <tr>
-              <td style="padding:14px 18px 4px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;">Adapter specification</td>
+              <td style="padding:14px 18px 4px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;">{"Adapter specifications" if multi else "Adapter specification"}</td>
             </tr>
             <tr>
               <td style="padding:2px 18px 6px;">
@@ -284,27 +332,67 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
         html_body = _render_email_shell(
             settings=settings,
             lang=lang,
-            preheader=f"Order {order['order_id']} confirmed — custom PETG adapter dispatched within 2 working days via {settings.shop_carrier}.",
+            preheader=f"Order {order['order_id']} confirmed — custom PETG adapter{'s' if multi else ''} dispatched within 2 working days via {settings.shop_carrier}.",
             badge_text="PAYMENT CONFIRMED",
             badge_bg="#E8F6F0",
             badge_fg="#0F7A52",
             heading=f"Thank you, {order['customer_name']}!",
-            lead_html="We have received your iDEAL payment and queued your custom PETG vacuum adapter for production. You will receive another email as soon as your parcel is handed over to PostNL.",
+            lead_html=f"We have received your iDEAL payment and queued your custom PETG vacuum adapter{'s' if multi else ''} for production. You will receive another email as soon as your parcel is handed over to PostNL.",
             body_html=body_html,
             cta_label="View order & reopen configuration",
             cta_url=order_url,
         )
     else:
         subject = f"Bestelling bevestigd: {order['order_id']} — {settings.shop_company_name}"
+        if not multi:
+            d0 = item_details[0]
+            plain_items = (
+                f"Uitvoering: {d0['preset_full']}\n"
+                f"Bovenkant: {d0['top_desc']}\n"
+                f"Onderkant: {d0['bottom_desc']}\n"
+                f"Wand / hoek / stopper: {d0['wall_str']} / {d0['angle']:g}° / {d0['stopper_label']}\n"
+                f"Materiaal & aantal: PETG, {order['quantity']}x\n"
+            )
+            rows = "".join([
+                _spec_row("Bestelnummer", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F2F5F8;padding:3px 7px;border-radius:5px;color:#16202A;">{_esc(order["order_id"])}</span>'),
+                _spec_row("Uitvoering", _esc(d0["preset_full"])),
+                _spec_row("Bovenkant", _esc(d0["top_desc"])),
+                _spec_row("Onderkant", _esc(d0["bottom_desc"])),
+                _spec_row("Wand / hoek / stopper", _esc(f"{d0['wall_str']} · {d0['angle']:g}° · {d0['stopper_label']}")),
+                _spec_row("Aantal & materiaal", _esc(f"{order['quantity']}× slagvast PETG")),
+                _spec_row("Subtotaal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'),
+                _spec_row(f"Verzending ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True),
+            ])
+        else:
+            plain_blocks = []
+            html_rows = [
+                _spec_row("Bestelnummer", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F2F5F8;padding:3px 7px;border-radius:5px;color:#16202A;">{_esc(order["order_id"])}</span>'),
+            ]
+            for d in item_details:
+                plain_blocks.append(
+                    f"Adapter #{d['idx']} ({d['qty']}x PETG — {d['sub_str']}):\n"
+                    f"  Uitvoering: {d['preset_full']}\n"
+                    f"  Bovenkant: {d['top_desc']}\n"
+                    f"  Onderkant: {d['bottom_desc']}\n"
+                    f"  Wand / hoek / stopper: {d['wall_str']} / {d['angle']:g}° / {d['stopper_label']}\n"
+                )
+                html_rows.append(
+                    _spec_row(
+                        f"Adapter #{d['idx']} ({d['qty']}×)",
+                        f'<div style="margin-bottom:3px;"><strong>{_esc(d["preset_full"])}</strong> &middot; <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#1D5FD6;">{_esc(d["sub_str"])}</span></div>'
+                        f'<div style="font-size:12.5px;font-weight:500;color:#526170;line-height:1.45;">Boven: {_esc(d["top_desc"])}<br>Onder: {_esc(d["bottom_desc"])}<br>{_esc(d["wall_str"])} &middot; {d["angle"]:g}&deg; &middot; {_esc(d["stopper_label"])}</div>',
+                    )
+                )
+            plain_items = "\n".join(plain_blocks) + f"Totaal aantal: {order['quantity']}x PETG\n"
+            html_rows.append(_spec_row("Subtotaal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'))
+            html_rows.append(_spec_row(f"Verzending ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True))
+            rows = "".join(html_rows)
+
         plain = (
             f"Beste {order['customer_name']},\n\n"
-            f"Bedankt voor uw bestelling! Wij hebben uw betaling ontvangen en uw PETG-adapter staat klaar voor productie.\n\n"
+            f"Bedankt voor uw bestelling! Wij hebben uw betaling ontvangen en uw PETG-adapter{'s staan' if multi else ' staat'} klaar voor productie.\n\n"
             f"Bestelnummer: {order['order_id']}\n"
-            f"Uitvoering: {preset_label}{custom_note}\n"
-            f"Bovenkant: {top_desc}\n"
-            f"Onderkant: {bottom_desc}\n"
-            f"Wand / hoek / stopper: {wall_str} / {cfg.angle:g}° / {stopper_label}\n"
-            f"Materiaal & aantal: PETG, {order['quantity']}x\n"
+            f"{plain_items}"
             f"Subtotaal: {subtotal_str}\n"
             f"Verzending ({settings.shop_carrier}, NL): {ship_str}\n"
             f"Totaal betaald: {total_str} (incl. 21% btw: {vat_str})\n\n"
@@ -320,20 +408,10 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             f"{' | '.join(seller_bits)}\n"
             f"Vragen? Mail naar {settings.shop_support_email}\n"
         )
-        rows = "".join([
-            _spec_row("Bestelnummer", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F2F5F8;padding:3px 7px;border-radius:5px;color:#16202A;">{_esc(order["order_id"])}</span>'),
-            _spec_row("Uitvoering", _esc(f"{preset_label}{custom_note}")),
-            _spec_row("Bovenkant", _esc(top_desc)),
-            _spec_row("Onderkant", _esc(bottom_desc)),
-            _spec_row("Wand / hoek / stopper", _esc(f"{wall_str} · {cfg.angle:g}° · {stopper_label}")),
-            _spec_row("Aantal & materiaal", _esc(f"{order['quantity']}× slagvast PETG")),
-            _spec_row("Subtotaal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'),
-            _spec_row(f"Verzending ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True),
-        ])
         body_html = f"""
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#FFFFFF;margin-bottom:18px;">
             <tr>
-              <td style="padding:14px 18px 4px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;">Specificaties van uw adapter</td>
+              <td style="padding:14px 18px 4px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;">{"Specificaties van uw adapters" if multi else "Specificaties van uw adapter"}</td>
             </tr>
             <tr>
               <td style="padding:2px 18px 6px;">
@@ -374,7 +452,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             badge_bg="#E8F6F0",
             badge_fg="#0F7A52",
             heading=f"Bedankt voor uw bestelling, {order['customer_name']}!",
-            lead_html="Wij hebben uw iDEAL-betaling ontvangen en uw op maat gemaakte PETG-stofzuigeradapter staat klaar voor productie. Zodra uw pakket op de post gaat, ontvangt u direct een verzendbericht.",
+            lead_html=f"Wij hebben uw iDEAL-betaling ontvangen en uw op maat gemaakte PETG-stofzuigeradapter{'s staan' if multi else ' staat'} klaar voor productie. Zodra uw pakket op de post gaat, ontvangt u direct een verzendbericht.",
             body_html=body_html,
             cta_label="Bekijk bestelling & open configuratie",
             cta_url=order_url,
@@ -584,19 +662,23 @@ class Mailer:
         target = (self.settings.shop_support_email or "").strip()
         if not target:
             return "skipped"
-        cfg = domain.config_from_dict(order["config"])
-        top_desc, bottom_desc = domain.describe_ends_bilingual(cfg, lang="nl")
+        items = domain.order_items(order)
         total_str = domain.format_eur(order["total_cents"], "nl")
         admin_url = self.settings.absolute_url("/admin")
         subject = f"Nieuwe betaalde bestelling: {order['order_id']} ({total_str})"
+        item_lines = []
+        for idx, it in enumerate(items, start=1):
+            it_cfg = domain.config_from_dict(it["config"])
+            top_desc, bottom_desc = domain.describe_ends_bilingual(it_cfg, lang="nl")
+            prefix = f"Adapter #{idx} ({int(it.get('quantity', 1))}x): " if len(items) > 1 else ""
+            item_lines.append(f"{prefix}Bovenkant: {top_desc}\n{prefix}Onderkant: {bottom_desc}")
         body = (
             f"Er is een nieuwe betaalde bestelling binnengekomen:\n\n"
             f"Bestelnummer: {order['order_id']}\n"
             f"Klant: {order['customer_name']} ({order['customer_email']})\n"
             f"Adres: {order['street']} {order['house_number']}, {order['postal_code']} {order['city']}\n"
-            f"Bovenkant: {top_desc}\n"
-            f"Onderkant: {bottom_desc}\n"
-            f"Aantal & materiaal: {order['quantity']}x PETG | Totaal: {total_str}\n\n"
+            + "\n".join(item_lines)
+            + f"\nAantal & materiaal: {order['quantity']}x PETG ({len(items)} ontwerp{'en' if len(items) > 1 else ''}) | Totaal: {total_str}\n\n"
             f"Open werkplaats-admin voor STL & pakbon:\n{admin_url}\n"
         )
         return await self.send(to_email=target, subject=subject, body=body)

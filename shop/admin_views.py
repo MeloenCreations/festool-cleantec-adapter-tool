@@ -59,8 +59,7 @@ def _esc(val: Any) -> str:
 
 def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
     lang = "en" if order.get("language") == "en" else "nl"
-    cfg = domain.config_from_dict(order["config"])
-    top_desc, bottom_desc = domain.describe_ends_bilingual(cfg, lang=lang)
+    items = domain.order_items(order)
     legal = domain.LEGAL_COPY[lang]
     status = order["status"]
     total_str = domain.format_eur(order["total_cents"], lang)
@@ -73,7 +72,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
             if lang == "nl"
             else f"We received your order and sent a confirmation to {_esc(order['customer_email'])}. {legal['lead_time']}"
         )
-        poll_script = ""
+        poll_script = '<script>try{localStorage.removeItem("vacuum_cart_v1");}catch(e){}</script>'
     elif status == "pending_payment":
         headline = "Betaling wordt bevestigd..." if lang == "nl" else "Confirming your payment..."
         lead = (
@@ -81,7 +80,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
             if lang == "nl"
             else "One moment while we confirm the payment with your bank."
         )
-        poll_script = f"""<script>
+        poll_script = """<script>
           setTimeout(() => location.reload(), 2500);
         </script>"""
     else:
@@ -92,6 +91,38 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
             else "Your payment was canceled, expired, or failed. You can reopen your configuration and try again."
         )
         poll_script = ""
+
+    if len(items) == 1:
+        cfg = domain.config_from_dict(items[0]["config"])
+        top_desc, bottom_desc = domain.describe_ends_bilingual(cfg, lang=lang)
+        items_rows = f"""
+          <tr><th>{"Bovenkant" if lang == "nl" else "Top end"}</th><td>{_esc(top_desc)}</td></tr>
+          <tr><th>{"Onderkant" if lang == "nl" else "Bottom end"}</th><td>{_esc(bottom_desc)}</td></tr>
+          <tr><th>{"Aantal & materiaal" if lang == "nl" else "Quantity & material"}</th><td>{order['quantity']}× PETG</td></tr>
+        """
+        reopen_btn = f'<a class="btn primary" href="{_esc(base)}/{_esc(order["config_url"])}">{"Open configuratie" if lang == "nl" else "Reopen configuration"}</a>'
+    else:
+        item_blocks = []
+        for idx, it in enumerate(items, start=1):
+            it_cfg = domain.config_from_dict(it["config"])
+            t_desc, b_desc = domain.describe_ends_bilingual(it_cfg, lang=lang)
+            it_sub = domain.format_eur(int(it.get("subtotal_cents", 0)), lang)
+            it_link = f"{base}/{it.get('config_url', '')}"
+            item_blocks.append(f"""
+              <div style="padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--well);margin-bottom:8px;">
+                <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px;">
+                  <strong>Adapter #{idx} · {int(it.get('quantity', 1))}× PETG</strong>
+                  <span class="mono" style="font-weight:700;">{_esc(it_sub)}</span>
+                </div>
+                <div style="font-size:13px;color:var(--muted);">{"Boven" if lang == "nl" else "Top"}: {_esc(t_desc)}</div>
+                <div style="font-size:13px;color:var(--muted);">{"Onder" if lang == "nl" else "Bottom"}: {_esc(b_desc)}</div>
+                <div style="margin-top:6px;"><a style="font-size:12.5px;font-weight:600;color:var(--green);" href="{_esc(it_link)}">{"Open deze configuratie →" if lang == "nl" else "Open this configuration →"}</a></div>
+              </div>
+            """)
+        items_rows = f"""
+          <tr><th>{"Adapters" if lang == "nl" else "Adapters"} ({order['quantity']}× PETG)</th><td>{"".join(item_blocks)}</td></tr>
+        """
+        reopen_btn = f'<a class="btn primary" href="{_esc(base)}/?lang={lang}">{"Nieuwe adapter ontwerpen" if lang == "nl" else "Design another adapter"}</a>'
 
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
@@ -135,14 +166,12 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
       <p style="color:var(--muted)">{lead}</p>
       <table>
         <tr><th>{"Bestelnummer" if lang == "nl" else "Order ID"}</th><td class="mono"><strong>{_esc(order['order_id'])}</strong></td></tr>
-        <tr><th>{"Bovenkant" if lang == "nl" else "Top end"}</th><td>{_esc(top_desc)}</td></tr>
-        <tr><th>{"Onderkant" if lang == "nl" else "Bottom end"}</th><td>{_esc(bottom_desc)}</td></tr>
-        <tr><th>{"Aantal & materiaal" if lang == "nl" else "Quantity & material"}</th><td>{order['quantity']}× PETG</td></tr>
+        {items_rows}
         <tr><th>{"Totaal (incl. 21% btw)" if lang == "nl" else "Total (incl. 21% VAT)"}</th><td class="mono"><strong>{_esc(total_str)}</strong></td></tr>
         <tr><th>{"Verzendadres" if lang == "nl" else "Shipping address"}</th><td>{_esc(order['customer_name'])}<br>{_esc(order['street'])} {_esc(order['house_number'])}<br>{_esc(order['postal_code'])} {_esc(order['city'])}</td></tr>
       </table>
       <div class="actions" style="margin-top:16px">
-        <a class="btn primary" href="{_esc(base)}/{_esc(order['config_url'])}">{"Open configuratie" if lang == "nl" else "Reopen configuration"}</a>
+        {reopen_btn}
         <a class="btn" href="{_esc(base)}/retour-en-pasgarantie?lang={lang}">{"Retour & pasgarantie" if lang == "nl" else "Returns & fit guarantee"}</a>
         <a class="btn" href="{_esc(base)}/contact?lang={lang}">Contact</a>
       </div>
@@ -184,18 +213,49 @@ def render_admin_dashboard(
     rows_html = []
     for o in orders:
         oid = o["order_id"]
-        cfg = domain.config_from_dict(o["config"])
-        top_desc, bottom_desc = domain.describe_ends_bilingual(cfg, lang="en")
-        custom_tag = ' <span class="badge pending_payment">Customized</span>' if o["customized"] else ""
+        items = domain.order_items(o)
+        item_count = len(items)
+        first_cfg = domain.config_from_dict(items[0]["config"])
         parent_tag = f' <span class="badge reprint">Reprint of {_esc(o["parent_order_id"])}</span>' if o.get("parent_order_id") else ""
         render_err = f'<div style="color:var(--danger);font-size:12px;margin-top:4px">{_esc(o["render_error"])}</div>' if o.get("render_error") else ""
 
-        file_links = ""
-        if o["render_status"] == "ready":
-            file_links = (
-                f'<a class="btn primary" href="{_esc(base)}/admin/orders/{_esc(oid)}/files/{_esc(oid)}.stl">STL</a>'
-                f'<a class="btn" href="{_esc(base)}/admin/orders/{_esc(oid)}/files/{_esc(oid)}.scad">SCAD</a>'
+        config_blocks = []
+        file_links_parts = []
+        reprint_item_options = []
+        for idx, it in enumerate(items, start=1):
+            it_idx = int(it.get("item_index", idx))
+            it_cfg = domain.config_from_dict(it["config"])
+            top_desc, bottom_desc = domain.describe_ends_bilingual(it_cfg, lang="en")
+            it_custom = ' <span class="badge pending_payment">Customized</span>' if it.get("customized") else ""
+            header_prefix = f'<strong>#{it_idx} ({int(it.get("quantity", 1))}×)</strong> · ' if item_count > 1 else ""
+            sep_style = "padding-top:6px;margin-top:6px;border-top:1px dashed var(--line);" if idx > 1 else ""
+            config_blocks.append(f"""
+              <div style="{sep_style}">
+                <div>{header_prefix}Preset: <span class="mono">{_esc(it.get('preset_id') or 'custom')}</span>{it_custom}</div>
+                <div style="font-size:12.5px">Top: {_esc(top_desc)}</div>
+                <div style="font-size:12.5px">Bottom: {_esc(bottom_desc)}</div>
+                <div style="font-size:12px;color:var(--muted)">Wall {it_cfg.wall_thickness:.1f} mm · Angle {it_cfg.angle:g}° · Stopper {it_cfg.stopper_side} · Qty {int(it.get('quantity', 1))}</div>
+              </div>
+            """)
+            stem = domain.artifact_stem(oid, it_idx, item_count)
+            it_ready = it.get("render_status") == "ready" or o["render_status"] == "ready"
+            if it_ready:
+                lbl_suffix = f" #{it_idx}" if item_count > 1 else ""
+                file_links_parts.append(
+                    f'<a class="btn primary" href="{_esc(base)}/admin/orders/{_esc(oid)}/files/{_esc(stem)}.stl">STL{lbl_suffix}</a>'
+                    f'<a class="btn" href="{_esc(base)}/admin/orders/{_esc(oid)}/files/{_esc(stem)}.scad">SCAD{lbl_suffix}</a>'
+                )
+            reprint_item_options.append(
+                f'<option value="{it_idx}">Adapter #{it_idx} ({int(it.get("quantity", 1))}× · {it_cfg.bottom_diameter or "?"} mm)</option>'
             )
+
+        file_links = "".join(file_links_parts)
+        reprint_item_select = (
+            f'<select name="item_index" style="padding:6px">{"".join(reprint_item_options)}</select>'
+            if item_count > 1
+            else ""
+        )
+        total_summary = f'<div style="font-size:12px;color:var(--muted);margin-top:6px">Total qty {o["quantity"]} · <span class="mono"><strong>{_esc(domain.format_eur(o["total_cents"], "en"))}</strong></span></div>'
 
         rows_html.append(f"""
           <tr>
@@ -210,10 +270,8 @@ def render_admin_dashboard(
               <div style="font-size:12.5px">{_esc(o['street'])} {_esc(o['house_number'])}, {_esc(o['postal_code'])} {_esc(o['city'])}</div>
             </td>
             <td>
-              <div>Preset: <span class="mono">{_esc(o.get('preset_id') or 'custom')}</span>{custom_tag}</div>
-              <div style="font-size:12.5px">Top: {_esc(top_desc)}</div>
-              <div style="font-size:12.5px">Bottom: {_esc(bottom_desc)}</div>
-              <div style="font-size:12px;color:var(--muted)">Wall {cfg.wall_thickness:.1f} mm · Angle {cfg.angle:g}° · Stopper {cfg.stopper_side} · Qty {o['quantity']} · <span class="mono">{_esc(domain.format_eur(o['total_cents'], 'en'))}</span></div>
+              {"".join(config_blocks)}
+              {total_summary}
             </td>
             <td>
               <span class="badge {_esc(o['render_status'])}">{_esc(o['render_status'])}</span>
@@ -241,11 +299,12 @@ def render_admin_dashboard(
               <details style="margin-top:8px">
                 <summary>Create reprint (-R)</summary>
                 <form method="post" action="{_esc(base)}/admin/orders/{_esc(oid)}/reprint" style="margin-top:6px;display:grid;gap:6px;max-width:280px">
+                  {reprint_item_select}
                   <select name="reprint_type" style="padding:6px">
                     <option value="reprint_fit_error">Our fit error (€0 — direct queue)</option>
                     <option value="reprint_measurement_error">Wrong measurement (€9.95 + €6.95 Mollie link)</option>
                   </select>
-                  <input type="number" step="0.1" name="new_bottom_diameter" placeholder="New bottom Ø mm (optional)" value="{cfg.bottom_diameter if cfg.bottom_diameter is not None else ''}">
+                  <input type="number" step="0.1" name="new_bottom_diameter" placeholder="New bottom Ø mm (optional)" value="{first_cfg.bottom_diameter if first_cfg.bottom_diameter is not None else ''}">
                   <button class="btn" type="submit">Create reprint order</button>
                 </form>
               </details>
@@ -304,14 +363,25 @@ def render_admin_dashboard(
 
 def render_packing_slip(order: dict[str, Any], settings: Settings) -> str:
     lang = "en" if order.get("language") == "en" else "nl"
-    cfg = domain.config_from_dict(order["config"])
-    top_nl, bot_nl = domain.describe_ends_bilingual(cfg, lang="nl")
-    top_en, bot_en = domain.describe_ends_bilingual(cfg, lang="en")
+    items = domain.order_items(order)
     seller_lines = [settings.shop_company_name, settings.shop_address]
     if settings.shop_kvk:
         seller_lines.append(f"KvK {settings.shop_kvk}")
     if settings.shop_btw_id:
         seller_lines.append(f"BTW {settings.shop_btw_id}")
+
+    item_rows = []
+    for idx, it in enumerate(items, start=1):
+        it_cfg = domain.config_from_dict(it["config"])
+        top_nl, bot_nl = domain.describe_ends_bilingual(it_cfg, lang="nl")
+        top_en, bot_en = domain.describe_ends_bilingual(it_cfg, lang="en")
+        prefix = f"Adapter #{idx} — " if len(items) > 1 else ""
+        item_rows.append(f"""
+          <tr><th>{prefix}Startpunt / Preset</th><td class="mono">{_esc(it.get('preset_id') or 'custom')} {"(Aangepast / Customized)" if it.get('customized') else "(Standaard preset)"}</td></tr>
+          <tr><th>{prefix}Bovenkant / Top end</th><td>{_esc(top_nl)}<br><span style="color:#555">{_esc(top_en)}</span></td></tr>
+          <tr><th>{prefix}Onderkant / Bottom end</th><td>{_esc(bot_nl)}<br><span style="color:#555">{_esc(bot_en)}</span></td></tr>
+          <tr><th>{prefix}Details</th><td><strong>{int(it.get('quantity', 1))}× PETG</strong> · Wand {it_cfg.wall_thickness:.1f} mm · Hoek {it_cfg.angle:g}° · Uitlijning {it_cfg.alignment} · Stopper {it_cfg.stopper_side} · Printspeling {it_cfg.print_allowance if it_cfg.optimize else 0:.2f} mm</td></tr>
+        """)
 
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
@@ -353,11 +423,8 @@ def render_packing_slip(order: dict[str, Any], settings: Settings) -> str:
 
     <table>
       <tr><th>Verzendadres / Ship to</th><td><strong>{_esc(order['customer_name'])}</strong><br>{_esc(order['street'])} {_esc(order['house_number'])}<br>{_esc(order['postal_code'])} {_esc(order['city'])}, Nederland</td></tr>
-      <tr><th>Startpunt / Preset</th><td class="mono">{_esc(order.get('preset_id') or 'custom')} {"(Aangepast / Customized)" if order['customized'] else "(Standaard preset)"}</td></tr>
-      <tr><th>Bovenkant / Top end</th><td>{_esc(top_nl)}<br><span style="color:#555">{_esc(top_en)}</span></td></tr>
-      <tr><th>Onderkant / Bottom end</th><td>{_esc(bot_nl)}<br><span style="color:#555">{_esc(bot_en)}</span></td></tr>
-      <tr><th>Details</th><td>PETG · {order['quantity']}× · Wand {cfg.wall_thickness:.1f} mm · Hoek {cfg.angle:g}° · Uitlijning {cfg.alignment} · Stopper {cfg.stopper_side} · Printspeling {cfg.print_allowance if cfg.optimize else 0:.2f} mm</td></tr>
-      <tr><th>Totaal / Total</th><td class="mono">{_esc(domain.format_eur(order['total_cents'], lang))} (incl. 21% BTW: {_esc(domain.format_eur(order['vat_cents'], lang))})</td></tr>
+      {"".join(item_rows)}
+      <tr><th>Totaal / Total</th><td class="mono">{order['quantity']}× PETG · {_esc(domain.format_eur(order['total_cents'], lang))} (incl. 21% BTW: {_esc(domain.format_eur(order['vat_cents'], lang))})</td></tr>
     </table>
 
     <div class="rule">

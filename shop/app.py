@@ -28,9 +28,15 @@ security = HTTPBasic()
 logger = logging.getLogger("vacuum_shop")
 
 
-class OrderCreateRequest(BaseModel):
+class OrderItemInput(BaseModel):
     configuration: dict[str, Any]
     quantity: int = 1
+
+
+class OrderCreateRequest(BaseModel):
+    configuration: dict[str, Any] | None = None
+    quantity: int = 1
+    items: list[OrderItemInput] | None = None
     customer_name: str
     customer_email: str
     street: str
@@ -195,6 +201,19 @@ def create_app(
 
     @router.post("/api/evaluate")
     async def api_evaluate(payload: dict[str, Any]) -> JSONResponse:
+        if isinstance(payload.get("items"), list):
+            lang = "en" if str(payload.get("lang", "nl")).lower() == "en" else "nl"
+            raw_items = [
+                (
+                    domain.config_from_dict(it.get("configuration", it)),
+                    int(it.get("quantity", 1)),
+                )
+                for it in payload["items"]
+            ]
+            if raw_items:
+                lang = raw_items[0][0].lang
+            cart_res = domain.evaluate_cart(raw_items, lang=lang)
+            return JSONResponse(cart_res.to_dict())
         quantity = int(payload.get("quantity", 1))
         config = domain.config_from_dict(payload.get("configuration", payload))
         result = domain.evaluate(config, quantity=quantity)
@@ -221,9 +240,16 @@ def create_app(
 
     @router.post("/api/orders")
     async def api_create_order(body: OrderCreateRequest) -> JSONResponse:
-        config = domain.config_from_dict(body.configuration)
-        evaluation = domain.evaluate(config, quantity=body.quantity)
-        errors = list(evaluation.errors)
+        raw_items: list[tuple[domain.Configuration, int]] = []
+        if body.items is not None:
+            for it in body.items:
+                raw_items.append((domain.config_from_dict(it.configuration), int(it.quantity)))
+        elif body.configuration is not None:
+            raw_items.append((domain.config_from_dict(body.configuration), int(body.quantity)))
+
+        lang = raw_items[0][0].lang if raw_items else "nl"
+        cart_eval = domain.evaluate_cart(raw_items, lang=lang)
+        errors = list(cart_eval.errors)
         errors.extend(
             domain.validate_nl_address(
                 body.customer_name,
@@ -232,41 +258,47 @@ def create_app(
                 body.house_number,
                 body.postal_code,
                 body.city,
-                lang=config.lang,
+                lang=lang,
             )
         )
         if errors:
             raise HTTPException(status_code=422, detail=errors)
 
-        p = evaluation.pricing
+        first_item = cart_eval.item_dicts[0]
         order = store.create_order(
-            config_dict=config.to_dict(),
-            config_url=evaluation.url_query,
-            preset_id=evaluation.preset_id,
-            customized=evaluation.customized,
-            quantity=p.quantity,
-            unit_price_cents=p.first_unit_cents,
-            subtotal_cents=p.subtotal_cents,
-            shipping_cents=p.shipping_cents,
-            total_cents=p.total_cents,
-            vat_cents=p.vat_cents,
-            language=config.lang,
+            config_dict=first_item["config"],
+            config_url=first_item["config_url"],
+            preset_id=first_item["preset_id"],
+            customized=any(it["customized"] for it in cart_eval.item_dicts),
+            quantity=cart_eval.total_quantity,
+            unit_price_cents=first_item["unit_price_cents"],
+            subtotal_cents=cart_eval.subtotal_cents,
+            shipping_cents=cart_eval.shipping_cents,
+            total_cents=cart_eval.total_cents,
+            vat_cents=cart_eval.vat_cents,
+            language=lang,
             customer_name=body.customer_name.strip(),
             customer_email=body.customer_email.strip(),
             street=body.street.strip(),
             house_number=body.house_number.strip(),
             postal_code=body.postal_code.strip().upper(),
             city=body.city.strip(),
+            items=cart_eval.item_dicts,
         )
         redirect_url = cfg.absolute_url(f"/orders/{order['order_id']}?token={order['public_token']}")
-        locale = "en_NL" if config.lang == "en" else "nl_NL"
+        locale = "en_NL" if lang == "en" else "nl_NL"
+        desc_suffix = f" ({order['item_count']}x)" if order["item_count"] > 1 else ""
         try:
             payment = await mollie.create_ideal_payment(
                 amount_cents=order["total_cents"],
-                description=f"{cfg.shop_company_name} Adapter {order['order_id']}",
+                description=f"{cfg.shop_company_name} Adapter {order['order_id']}{desc_suffix}",
                 redirect_url=redirect_url,
                 webhook_url=cfg.webhook_url(),
-                metadata={"order_id": order["order_id"], "order_type": "initial"},
+                metadata={
+                    "order_id": order["order_id"],
+                    "order_type": "initial",
+                    "item_count": order["item_count"],
+                },
                 locale=locale,
                 idempotency_key=f"order-{order['order_id']}-{uuid.uuid4().hex[:8]}",
             )
@@ -281,6 +313,8 @@ def create_app(
                 "mollie_payment_id": payment["id"],
                 "checkout_url": payment["checkout_url"],
                 "total_cents": order["total_cents"],
+                "item_count": order["item_count"],
+                "total_quantity": order["quantity"],
             }
         )
 
@@ -373,12 +407,18 @@ def create_app(
         order_id: str,
         reprint_type: str = Form(...),
         new_bottom_diameter: str = Form(default=""),
+        item_index: int = Form(default=1),
         _user: str = Depends(require_admin),
     ) -> JSONResponse:
         parent = store.get_order(order_id)
         if parent is None:
             raise HTTPException(status_code=404, detail="Parent order not found.")
-        cfg_dict = dict(parent["config"])
+        parent_items = domain.order_items(parent)
+        picked = next(
+            (it for it in parent_items if int(it.get("item_index", 1)) == int(item_index)),
+            parent_items[0],
+        )
+        cfg_dict = dict(picked["config"])
         if new_bottom_diameter.strip():
             cfg_dict["bottom_diameter"] = float(new_bottom_diameter.strip())
         new_cfg = domain.config_from_dict(cfg_dict)
@@ -460,7 +500,14 @@ def create_app(
         filename: str,
         _user: str = Depends(require_admin),
     ) -> FileResponse:
+        order = store.get_order(order_id)
+        if order is None:
+            raise HTTPException(status_code=404, detail="Order not found.")
+        items = domain.order_items(order)
         allowed = {f"{order_id}.stl", f"{order_id}.scad", f"{order_id}.json"}
+        for idx, it in enumerate(items, start=1):
+            stem = domain.artifact_stem(order_id, int(it.get("item_index", idx)), len(items))
+            allowed.update({f"{stem}.stl", f"{stem}.scad", f"{stem}.json"})
         if filename not in allowed:
             raise HTTPException(status_code=404, detail="File not found.")
         target = worker.order_artifacts_dir(order_id) / filename
@@ -477,8 +524,23 @@ def create_app(
         orders = store.list_paid_orders(limit=limit)
         items = []
         for o in orders:
-            parsed_cfg = domain.config_from_dict(o["config"])
-            top_nl, bot_nl = domain.describe_ends_bilingual(parsed_cfg, lang="nl")
+            line_items = domain.order_items(o)
+            item_summaries = []
+            for idx, li in enumerate(line_items, start=1):
+                li_cfg = domain.config_from_dict(li["config"])
+                li_top, li_bot = domain.describe_ends_bilingual(li_cfg, lang="nl")
+                item_summaries.append(
+                    {
+                        "item_index": int(li.get("item_index", idx)),
+                        "quantity": int(li.get("quantity", 1)),
+                        "preset_id": li.get("preset_id"),
+                        "customized": bool(li.get("customized", False)),
+                        "top_summary": li_top,
+                        "bottom_summary": li_bot,
+                    }
+                )
+            first_top = item_summaries[0]["top_summary"]
+            first_bot = item_summaries[0]["bottom_summary"]
             items.append(
                 {
                     "order_id": o["order_id"],
@@ -489,11 +551,13 @@ def create_app(
                     "customer_name": o["customer_name"],
                     "city": o["city"],
                     "quantity": o["quantity"],
+                    "item_count": len(item_summaries),
+                    "items": item_summaries,
                     "total_cents": o["total_cents"],
                     "preset_id": o["preset_id"],
                     "customized": o["customized"],
-                    "top_summary": top_nl,
-                    "bottom_summary": bot_nl,
+                    "top_summary": first_top,
+                    "bottom_summary": first_bot,
                     "paid_at": o["paid_at"],
                     "created_at": o["created_at"],
                 }
@@ -503,6 +567,7 @@ def create_app(
     @router.get("/api/worker/render-jobs/next")
     async def worker_next_render_job(
         force_order_id: str = "",
+        item_index: int = 0,
         stale_seconds: int = 45,
         _actor: str = Depends(require_worker),
     ) -> JSONResponse:
@@ -516,17 +581,34 @@ def create_app(
             order = candidates[0] if candidates else None
         if order is None:
             return JSONResponse({"job": None})
-        parsed_cfg = domain.config_from_dict(order["config"])
+
+        line_items = domain.order_items(order)
+        if item_index > 0:
+            picked = next(
+                (li for li in line_items if int(li.get("item_index", 1)) == item_index),
+                line_items[0],
+            )
+        else:
+            picked = next(
+                (li for li in line_items if li.get("render_status") != "ready"),
+                line_items[0],
+            )
+        picked_idx = int(picked.get("item_index", 1))
+        stem = domain.artifact_stem(order["order_id"], picked_idx, len(line_items))
+        parsed_cfg = domain.config_from_dict(picked["config"])
         scad_text = domain.render_scad_source(parsed_cfg)
         return JSONResponse(
             {
                 "job": {
                     "order_id": order["order_id"],
+                    "item_index": picked_idx,
+                    "item_count": len(line_items),
+                    "artifact_stem": stem,
                     "render_status": order["render_status"],
                     "render_error": order["render_error"],
                     "fingerprint": domain.scad_cache_key(parsed_cfg)[:8],
                     "scad_text": scad_text,
-                    "config": order["config"],
+                    "config": picked["config"],
                 }
             }
         )
@@ -535,6 +617,7 @@ def create_app(
     async def worker_upload_stl(
         order_id: str,
         request: Request,
+        item_index: int = 1,
         _actor: str = Depends(require_worker),
     ) -> JSONResponse:
         order = store.get_order(order_id)
@@ -548,26 +631,38 @@ def create_app(
         except RuntimeError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-        parsed_cfg = domain.config_from_dict(order["config"])
+        line_items = domain.order_items(order)
+        picked = next(
+            (li for li in line_items if int(li.get("item_index", 1)) == int(item_index)),
+            None,
+        )
+        if picked is None:
+            raise HTTPException(status_code=404, detail=f"Item {item_index} not found in order.")
+
+        picked_idx = int(picked.get("item_index", 1))
+        stem = domain.artifact_stem(order_id, picked_idx, len(line_items))
+        parsed_cfg = domain.config_from_dict(picked["config"])
         scad_text = domain.render_scad_source(parsed_cfg)
         fp = domain.scad_cache_key(parsed_cfg)[:8]
         watermarked = generate.apply_stl_watermark(
-            raw, source=f"ORD:{order_id}", fingerprint=fp
+            raw, source=f"ORD:{stem}", fingerprint=fp
         )
 
         out_dir = worker.order_artifacts_dir(order_id)
         out_dir.mkdir(parents=True, exist_ok=True)
-        (out_dir / f"{order_id}.scad").write_text(scad_text, encoding="utf-8")
-        (out_dir / f"{order_id}.json").write_text(
+        (out_dir / f"{stem}.scad").write_text(scad_text, encoding="utf-8")
+        (out_dir / f"{stem}.json").write_text(
             json.dumps(
                 {
                     "order_id": order_id,
-                    "preset_id": order["preset_id"],
-                    "customized": order["customized"],
-                    "config": order["config"],
-                    "config_url": order["config_url"],
-                    "material": order["material"],
-                    "quantity": order["quantity"],
+                    "item_index": picked_idx,
+                    "item_count": len(line_items),
+                    "preset_id": picked.get("preset_id"),
+                    "customized": picked.get("customized", False),
+                    "config": picked["config"],
+                    "config_url": picked.get("config_url", ""),
+                    "material": picked.get("material", "PETG"),
+                    "quantity": picked.get("quantity", 1),
                     "language": order["language"],
                     "rendered_by": "home-worker",
                 },
@@ -576,15 +671,24 @@ def create_app(
             ),
             encoding="utf-8",
         )
-        (out_dir / f"{order_id}.stl").write_bytes(watermarked)
-        store.mark_render_ready(order_id)
-        logger.info("Accepted remote-rendered STL for %s (%d triangles)", order_id, triangles)
+        (out_dir / f"{stem}.stl").write_bytes(watermarked)
+        all_ready = store.mark_item_render_ready(order_id, picked_idx)
+        logger.info(
+            "Accepted remote-rendered STL for %s item %d/%d (%d triangles, order_ready=%s)",
+            order_id,
+            picked_idx,
+            len(line_items),
+            triangles,
+            all_ready,
+        )
         return JSONResponse(
             {
                 "ok": True,
                 "order_id": order_id,
+                "item_index": picked_idx,
+                "artifact_stem": stem,
                 "triangles": triangles,
-                "render_status": "ready",
+                "render_status": "ready" if all_ready else "queued",
             }
         )
 
