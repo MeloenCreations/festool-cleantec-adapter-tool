@@ -232,6 +232,12 @@ def _render_shell(
   <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
   <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PLHG9L2K"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){{dataLayer.push(arguments);}}
+    gtag('js', new Date());
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -539,13 +545,14 @@ def render_privacy_page(settings: Settings, raw_lang: str | None = "nl") -> str:
           <tr><th>Adapter configuration &amp; order ID</th><td>To generate your 3D print file and quickly reopen your exact dimensions for reorders or reprints (performance of contract).</td></tr>
           <tr><th>Payment reference &amp; status</th><td>To verify your iDEAL payment and meet statutory accounting obligations (legal obligation).</td></tr>
         </table>
-        <p>We do <strong>not</strong> store bank account numbers or card details; payments are handled directly by Mollie B.V. The configurator does <strong>not</strong> use marketing cookies or third-party tracking pixels.</p>
+        <p>We do <strong>not</strong> store bank account numbers or card details; payments are handled directly by Mollie B.V. We use Google Tag Manager solely to load basic website analytics and improve the configurator.</p>
 
         <h2>3. Service providers we share data with</h2>
         <ul>
           <li><strong>Mollie B.V. (Amsterdam, NL):</strong> Processes your iDEAL payment.</li>
           <li><strong>{carrier} (The Netherlands):</strong> Receives your name and shipping address to deliver your package.</li>
           <li><strong>STRATO AG (EU):</strong> Sends transactional order confirmation and shipping emails.</li>
+          <li><strong>Google Ireland Limited (Google Tag Manager):</strong> Helps measure aggregated visits and configurator usage.</li>
         </ul>
 
         <h2>4. Retention periods</h2>
@@ -573,13 +580,14 @@ def render_privacy_page(settings: Settings, raw_lang: str | None = "nl") -> str:
           <tr><th>Adapterconfiguratie &amp; bestelnummer</th><td>Voor het genereren van het 3D-printbestand en om uw exacte maten terug te vinden bij nabestelling of herdruk (uitvoering overeenkomst).</td></tr>
           <tr><th>Betaalreferentie &amp; betaalstatus</th><td>Voor controle van uw iDEAL-betaling en onze wettelijke administratieplicht (wettelijke verplichting).</td></tr>
         </table>
-        <p>Wij slaan <strong>geen</strong> bankrekeningnummers of betaalgegevens op; betalingen verlopen volledig via Mollie B.V. De configurator plaatst <strong>geen</strong> advertentiecookies of trackingpixels van derden.</p>
+        <p>Wij slaan <strong>geen</strong> bankrekeningnummers of betaalgegevens op; betalingen verlopen volledig via Mollie B.V. Wij gebruiken Google Tag Manager uitsluitend om basis-websitestatistieken bij te houden en de configurator te verbeteren.</p>
 
         <h2>3. Partijen waarmee wij gegevens delen</h2>
         <ul>
           <li><strong>Mollie B.V. (Amsterdam):</strong> Verwerkt uw iDEAL-betaling.</li>
           <li><strong>{carrier}:</strong> Ontvangt uw naam en bezorgadres om het pakket te bezorgen.</li>
           <li><strong>STRATO AG (EU):</strong> Verzorgt het verzenden van onze order- en verzendmails.</li>
+          <li><strong>Google Ireland Limited (Google Tag Manager):</strong> Ondersteunt het meten van geaggregeerde bezoekersstatistieken en gebruik van de configurator.</li>
         </ul>
 
         <h2>4. Bewaartermijnen</h2>

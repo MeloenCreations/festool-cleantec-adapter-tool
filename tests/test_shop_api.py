@@ -393,6 +393,7 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertIn("checkout-summary", root_html)
         self.assertIn("Binnen- / buitendiameter onder", root_html)
         self.assertIn('href="/static/favicon.svg"', root_html)
+        self.assertIn("https://www.googletagmanager.com/gtm.js?id=GTM-PLHG9L2K", root_html)
         for icon_path in ("/favicon.ico", "/apple-touch-icon.png", "/static/favicon.svg", "/static/favicon-32x32.png"):
             ir = self.client.get(f"/vacuum{icon_path}")
             self.assertEqual(ir.status_code, 200, f"{icon_path} failed")
