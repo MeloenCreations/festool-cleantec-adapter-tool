@@ -1,8 +1,9 @@
-"""Bilingual (NL / EN) transactional emails via Resend API (httpx) with SMTP fallback."""
+"""Bilingual (NL / EN) transactional HTML + plain-text emails via Resend API or SMTP."""
 
 from __future__ import annotations
 
 import asyncio
+import html
 import smtplib
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid, parseaddr
@@ -13,25 +14,198 @@ import httpx
 from shop import domain
 from shop.config import Settings
 
+_STOPPER_LABELS = {
+    "nl": {"none": "Geen", "inside": "Binnen", "outside": "Buiten", "both": "Binnen & buiten"},
+    "en": {"none": "None", "inside": "Inside", "outside": "Outside", "both": "Both"},
+}
 
-def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tuple[str, str]:
+
+def _esc(val: Any) -> str:
+    return html.escape("" if val is None else str(val), quote=True)
+
+
+def _preset_display_name(preset_id: str | None, lang: str) -> str:
+    if not preset_id:
+        return "Eigen maten" if lang == "nl" else "Custom measurements"
+    preset = domain.get_preset(preset_id)
+    if preset and isinstance(preset.get("label"), dict):
+        return str(preset["label"].get(lang) or preset_id)
+    return preset_id
+
+
+def _fmt_mm(val: float, lang: str) -> str:
+    s = f"{val:.1f}"
+    return s.replace(".", ",") if lang == "nl" else s
+
+
+def _render_email_shell(
+    *,
+    settings: Settings,
+    lang: str,
+    preheader: str,
+    badge_text: str,
+    badge_bg: str,
+    badge_fg: str,
+    heading: str,
+    lead_html: str,
+    body_html: str,
+    cta_label: str | None = None,
+    cta_url: str | None = None,
+) -> str:
+    logo_url = settings.absolute_url("/apple-touch-icon.png")
+    home_url = settings.absolute_url(f"/?lang={lang}")
+    contact_url = settings.absolute_url(f"/contact?lang={lang}")
+    returns_url = settings.absolute_url(f"/retour-en-pasgarantie?lang={lang}")
+    terms_url = settings.absolute_url(f"/voorwaarden?lang={lang}")
+    privacy_url = settings.absolute_url(f"/privacy?lang={lang}")
+    legal = domain.LEGAL_COPY[lang]
+
+    brand_sub = "Stofzuigeradapters op maat" if lang == "nl" else "Custom vacuum hose adapters"
+    seller_parts = [f"{settings.shop_company_name} ({settings.shop_owner_name})", settings.shop_address]
+    if settings.shop_kvk:
+        seller_parts.append(f"KvK {settings.shop_kvk}")
+    if settings.shop_btw_id:
+        seller_parts.append(f"Btw-id {settings.shop_btw_id}")
+
+    cta_block = ""
+    if cta_label and cta_url:
+        cta_block = f"""
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 8px;">
+            <tr>
+              <td align="center" bgcolor="#1D5FD6" style="border-radius:8px;">
+                <a href="{_esc(cta_url)}" target="_blank" style="display:inline-block;padding:13px 22px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:8px;">{_esc(cta_label)}</a>
+              </td>
+            </tr>
+          </table>
+        """
+
+    links_html = (
+        f'<a href="{_esc(returns_url)}" style="color:#1D5FD6;text-decoration:none;font-weight:600;">{"Retour &amp; pasgarantie" if lang == "nl" else "Returns &amp; fit guarantee"}</a>'
+        f' &nbsp;&middot;&nbsp; '
+        f'<a href="{_esc(contact_url)}" style="color:#1D5FD6;text-decoration:none;font-weight:600;">Contact</a>'
+        f' &nbsp;&middot;&nbsp; '
+        f'<a href="{_esc(terms_url)}" style="color:#1D5FD6;text-decoration:none;font-weight:600;">{"Voorwaarden" if lang == "nl" else "Terms"}</a>'
+        f' &nbsp;&middot;&nbsp; '
+        f'<a href="{_esc(privacy_url)}" style="color:#1D5FD6;text-decoration:none;font-weight:600;">Privacy</a>'
+    )
+
+    return f"""<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{_esc(heading)} — {_esc(settings.shop_company_name)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F2F5F8;color:#131B23;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">{_esc(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F2F5F8;padding:24px 12px 40px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:#FFFFFF;border:1px solid #D8E0E8;border-radius:14px;overflow:hidden;">
+          <!-- Dark Machined Slate Brand Header -->
+          <tr>
+            <td bgcolor="#16202A" style="background-color:#16202A;padding:22px 26px;border-bottom:3px solid #4EE6AE;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td valign="middle" style="width:48px;padding-right:14px;">
+                    <a href="{_esc(home_url)}" target="_blank" style="text-decoration:none;">
+                      <img src="{_esc(logo_url)}" width="42" height="42" alt="{_esc(settings.shop_company_name)}" style="display:block;width:42px;height:42px;border-radius:10px;border:1px solid #2A3948;">
+                    </a>
+                  </td>
+                  <td valign="middle">
+                    <a href="{_esc(home_url)}" target="_blank" style="text-decoration:none;color:#F8FAFC;font-size:18px;font-weight:800;letter-spacing:-0.015em;display:block;line-height:1.2;">{_esc(settings.shop_company_name)}</a>
+                    <span style="color:#9EB0C2;font-size:12.5px;display:block;margin-top:3px;">{_esc(brand_sub)} &middot; vacuumadapter.com</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Main Content -->
+          <tr>
+            <td style="padding:26px 26px 24px;">
+              <div style="margin:0 0 12px;">
+                <span style="display:inline-block;background-color:{badge_bg};color:{badge_fg};font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;font-weight:700;letter-spacing:0.06em;padding:5px 10px;border-radius:6px;">{_esc(badge_text)}</span>
+              </div>
+              <h1 style="margin:0 0 10px;font-size:26px;line-height:1.2;font-weight:800;color:#16202A;letter-spacing:-0.025em;">{_esc(heading)}</h1>
+              <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#3B4A59;">{lead_html}</p>
+              {body_html}
+              {cta_block}
+            </td>
+          </tr>
+
+          <!-- Fit Guarantee Callout -->
+          <tr>
+            <td style="padding:0 26px 24px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#E8F6F0;border-left:4px solid #0F7A52;border-radius:8px;">
+                <tr>
+                  <td style="padding:14px 16px;font-size:13.5px;line-height:1.55;color:#144332;">
+                    <strong style="display:block;margin-bottom:3px;font-size:14px;color:#0F7A52;">{"30 dagen pasgarantie" if lang == "nl" else "30-day fit guarantee"}</strong>
+                    {_esc(legal['reprint'])}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer & Seller Details -->
+          <tr>
+            <td bgcolor="#F7F9FB" style="background-color:#F7F9FB;border-top:1px solid #D8E0E8;padding:18px 26px 22px;">
+              <p style="margin:0 0 10px;font-size:13px;line-height:1.5;color:#131B23;">{links_html}</p>
+              <p style="margin:0 0 8px;font-size:12.5px;line-height:1.55;color:#526170;">
+                {_esc(" · ".join(seller_parts))}<br>
+                {"Vragen? Mail naar" if lang == "nl" else "Questions? Email"} <a href="mailto:{_esc(settings.shop_support_email)}" style="color:#1D5FD6;text-decoration:none;font-weight:600;">{_esc(settings.shop_support_email)}</a>
+                ({"reactie binnen 1 werkdag" if lang == "nl" else "reply within 1 business day"}).
+              </p>
+              <p style="margin:0;font-size:11.5px;line-height:1.5;color:#6C7C8C;">
+                {_esc(legal['safety'])}<br>
+                {_esc(legal['trademark'])}
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
+
+
+def _spec_row(label: str, value_html: str, *, last: bool = False) -> str:
+    border = "" if last else "border-bottom:1px solid #E6ECF2;"
+    return f"""
+      <tr>
+        <td style="padding:10px 0;{border}font-size:12.5px;font-weight:600;color:#526170;width:36%;vertical-align:top;">{_esc(label)}</td>
+        <td style="padding:10px 0 10px 12px;{border}font-size:14px;font-weight:600;color:#131B23;vertical-align:top;">{value_html}</td>
+      </tr>
+    """
+
+
+def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tuple[str, str, str]:
+    """Return (subject, plain_text_body, html_body) for a paid order confirmation email."""
     lang = "en" if order.get("language") == "en" else "nl"
     cfg = domain.config_from_dict(order["config"])
     top_desc, bottom_desc = domain.describe_ends_bilingual(cfg, lang=lang)
     legal = domain.LEGAL_COPY[lang]
     total_str = domain.format_eur(order["total_cents"], lang)
+    subtotal_str = domain.format_eur(order["subtotal_cents"], lang)
     vat_str = domain.format_eur(order["vat_cents"], lang)
     ship_str = (
         ("Gratis" if lang == "nl" else "Free")
         if order["shipping_cents"] == 0
         else domain.format_eur(order["shipping_cents"], lang)
     )
+    preset_label = _preset_display_name(order.get("preset_id"), lang)
     custom_note = (
-        (" (aangepast t.o.v. preset)" if lang == "nl" else " (customized from preset)")
+        (" (aangepast)" if lang == "nl" else " (customized)")
         if order["customized"] and order.get("preset_id")
         else ""
     )
-    seller_bits = [settings.shop_company_name, settings.shop_address]
+    stopper_label = _STOPPER_LABELS[lang].get(cfg.stopper_side, cfg.stopper_side)
+    wall_str = f"{_fmt_mm(cfg.wall_thickness, lang)} mm"
+    order_url = settings.absolute_url(f"/orders/{order['order_id']}?token={order['public_token']}")
+
+    seller_bits = [f"{settings.shop_company_name} ({settings.shop_owner_name})", settings.shop_address]
     if settings.shop_kvk:
         seller_bits.append(f"KvK: {settings.shop_kvk}")
     if settings.shop_btw_id:
@@ -39,21 +213,23 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
 
     if lang == "en":
         subject = f"Order confirmed: {order['order_id']} — {settings.shop_company_name}"
-        body = (
+        plain = (
             f"Hi {order['customer_name']},\n\n"
-            f"Thank you for your order! We have received your payment and queued your PETG adapter for printing.\n\n"
+            f"Thank you for your order! We have received your payment and queued your custom PETG adapter for production.\n\n"
             f"Order ID: {order['order_id']}\n"
-            f"Preset: {order.get('preset_id') or 'Custom measurements'}{custom_note}\n"
+            f"Starting point: {preset_label}{custom_note}\n"
             f"Top end: {top_desc}\n"
             f"Bottom end: {bottom_desc}\n"
-            f"Wall / angle / stopper: {cfg.wall_thickness:.1f} mm / {cfg.angle:g} deg / {cfg.stopper_side}\n"
+            f"Wall / angle / stopper: {wall_str} / {cfg.angle:g}° / {stopper_label}\n"
             f"Material & quantity: PETG, {order['quantity']}x\n"
-            f"Shipping (NL): {ship_str}\n"
+            f"Subtotal: {subtotal_str}\n"
+            f"Shipping ({settings.shop_carrier}, NL): {ship_str}\n"
             f"Total paid: {total_str} (incl. 21% VAT: {vat_str})\n\n"
             f"Shipping address:\n"
             f"{order['customer_name']}\n"
             f"{order['street']} {order['house_number']}\n"
             f"{order['postal_code']} {order['city']}, Netherlands\n\n"
+            f"View your order: {order_url}\n\n"
             f"{legal['lead_time']}\n\n"
             f"{legal['reprint']}\n\n"
             f"{legal['safety']}\n"
@@ -61,23 +237,84 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             f"{' | '.join(seller_bits)}\n"
             f"Questions? Reply to {settings.shop_support_email}\n"
         )
+        rows = "".join([
+            _spec_row("Order number", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F2F5F8;padding:3px 7px;border-radius:5px;color:#16202A;">{_esc(order["order_id"])}</span>'),
+            _spec_row("Configuration", _esc(f"{preset_label}{custom_note}")),
+            _spec_row("Top end", _esc(top_desc)),
+            _spec_row("Bottom end", _esc(bottom_desc)),
+            _spec_row("Wall / bend / stopper", _esc(f"{wall_str} · {cfg.angle:g}° · {stopper_label}")),
+            _spec_row("Quantity & material", _esc(f"{order['quantity']}× industrial PETG")),
+            _spec_row("Subtotal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'),
+            _spec_row(f"Shipping ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True),
+        ])
+        body_html = f"""
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#FFFFFF;margin-bottom:18px;">
+            <tr>
+              <td style="padding:14px 18px 4px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;">Adapter specification</td>
+            </tr>
+            <tr>
+              <td style="padding:2px 18px 6px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{rows}</table>
+              </td>
+            </tr>
+            <tr>
+              <td bgcolor="#F7F9FB" style="background-color:#F7F9FB;border-top:1px solid #D8E0E8;padding:13px 18px;border-radius:0 0 10px 10px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="font-size:14px;font-weight:700;color:#16202A;">Total paid <span style="font-weight:500;color:#526170;font-size:12.5px;">(incl. 21% VAT: {_esc(vat_str)})</span></td>
+                    <td align="right" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:800;color:#1D5FD6;">{_esc(total_str)}</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;">
+            <tr>
+              <td style="padding:14px 18px;">
+                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Shipping address ({_esc(settings.shop_carrier)}, NL)</div>
+                <div style="font-size:14.5px;line-height:1.55;color:#131B23;">
+                  <strong>{_esc(order['customer_name'])}</strong><br>
+                  {_esc(order['street'])} {_esc(order['house_number'])}<br>
+                  {_esc(order['postal_code'])} {_esc(order['city'])}, Netherlands
+                </div>
+                <div style="margin-top:8px;font-size:13px;font-weight:600;color:#0F7A52;">{_esc(legal['lead_time'])}</div>
+              </td>
+            </tr>
+          </table>
+        """
+        html_body = _render_email_shell(
+            settings=settings,
+            lang=lang,
+            preheader=f"Order {order['order_id']} confirmed — custom PETG adapter dispatched within 2 working days via {settings.shop_carrier}.",
+            badge_text="PAYMENT CONFIRMED",
+            badge_bg="#E8F6F0",
+            badge_fg="#0F7A52",
+            heading=f"Thank you, {order['customer_name']}!",
+            lead_html="We have received your iDEAL payment and queued your custom PETG vacuum adapter for production. You will receive another email as soon as your parcel is handed over to PostNL.",
+            body_html=body_html,
+            cta_label="View order & reopen configuration",
+            cta_url=order_url,
+        )
     else:
         subject = f"Bestelling bevestigd: {order['order_id']} — {settings.shop_company_name}"
-        body = (
+        plain = (
             f"Beste {order['customer_name']},\n\n"
-            f"Bedankt voor uw bestelling! Wij hebben uw betaling ontvangen en uw PETG-adapter staat klaar om geprint te worden.\n\n"
+            f"Bedankt voor uw bestelling! Wij hebben uw betaling ontvangen en uw PETG-adapter staat klaar voor productie.\n\n"
             f"Bestelnummer: {order['order_id']}\n"
-            f"Startpunt: {order.get('preset_id') or 'Eigen maten'}{custom_note}\n"
+            f"Uitvoering: {preset_label}{custom_note}\n"
             f"Bovenkant: {top_desc}\n"
             f"Onderkant: {bottom_desc}\n"
-            f"Wand / hoek / stopper: {f'{cfg.wall_thickness:.1f}'.replace('.', ',')} mm / {cfg.angle:g}° / {cfg.stopper_side}\n"
+            f"Wand / hoek / stopper: {wall_str} / {cfg.angle:g}° / {stopper_label}\n"
             f"Materiaal & aantal: PETG, {order['quantity']}x\n"
-            f"Verzending (NL): {ship_str}\n"
+            f"Subtotaal: {subtotal_str}\n"
+            f"Verzending ({settings.shop_carrier}, NL): {ship_str}\n"
             f"Totaal betaald: {total_str} (incl. 21% btw: {vat_str})\n\n"
             f"Verzendadres:\n"
             f"{order['customer_name']}\n"
             f"{order['street']} {order['house_number']}\n"
             f"{order['postal_code']} {order['city']}, Nederland\n\n"
+            f"Bekijk uw bestelling: {order_url}\n\n"
             f"{legal['lead_time']}\n\n"
             f"{legal['reprint']}\n\n"
             f"{legal['safety']}\n"
@@ -85,38 +322,168 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             f"{' | '.join(seller_bits)}\n"
             f"Vragen? Mail naar {settings.shop_support_email}\n"
         )
-    return subject, body
+        rows = "".join([
+            _spec_row("Bestelnummer", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F2F5F8;padding:3px 7px;border-radius:5px;color:#16202A;">{_esc(order["order_id"])}</span>'),
+            _spec_row("Uitvoering", _esc(f"{preset_label}{custom_note}")),
+            _spec_row("Bovenkant", _esc(top_desc)),
+            _spec_row("Onderkant", _esc(bottom_desc)),
+            _spec_row("Wand / hoek / stopper", _esc(f"{wall_str} · {cfg.angle:g}° · {stopper_label}")),
+            _spec_row("Aantal & materiaal", _esc(f"{order['quantity']}× slagvast PETG")),
+            _spec_row("Subtotaal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'),
+            _spec_row(f"Verzending ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True),
+        ])
+        body_html = f"""
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#FFFFFF;margin-bottom:18px;">
+            <tr>
+              <td style="padding:14px 18px 4px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;">Specificaties van uw adapter</td>
+            </tr>
+            <tr>
+              <td style="padding:2px 18px 6px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{rows}</table>
+              </td>
+            </tr>
+            <tr>
+              <td bgcolor="#F7F9FB" style="background-color:#F7F9FB;border-top:1px solid #D8E0E8;padding:13px 18px;border-radius:0 0 10px 10px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="font-size:14px;font-weight:700;color:#16202A;">Totaal betaald <span style="font-weight:500;color:#526170;font-size:12.5px;">(incl. 21% btw: {_esc(vat_str)})</span></td>
+                    <td align="right" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:800;color:#1D5FD6;">{_esc(total_str)}</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;">
+            <tr>
+              <td style="padding:14px 18px;">
+                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Verzendadres ({_esc(settings.shop_carrier)}, NL)</div>
+                <div style="font-size:14.5px;line-height:1.55;color:#131B23;">
+                  <strong>{_esc(order['customer_name'])}</strong><br>
+                  {_esc(order['street'])} {_esc(order['house_number'])}<br>
+                  {_esc(order['postal_code'])} {_esc(order['city'])}, Nederland
+                </div>
+                <div style="margin-top:8px;font-size:13px;font-weight:600;color:#0F7A52;">{_esc(legal['lead_time'])}</div>
+              </td>
+            </tr>
+          </table>
+        """
+        html_body = _render_email_shell(
+            settings=settings,
+            lang=lang,
+            preheader=f"Bestelling {order['order_id']} bevestigd — professioneel op maat gemaakt in PETG en binnen 2 werkdagen verzonden via {settings.shop_carrier}.",
+            badge_text="BETALING ONTVANGEN",
+            badge_bg="#E8F6F0",
+            badge_fg="#0F7A52",
+            heading=f"Bedankt voor uw bestelling, {order['customer_name']}!",
+            lead_html="Wij hebben uw iDEAL-betaling ontvangen en uw op maat gemaakte PETG-stofzuigeradapter staat klaar voor productie. Zodra uw pakket op de post gaat, ontvangt u direct een verzendbericht.",
+            body_html=body_html,
+            cta_label="Bekijk bestelling & open configuratie",
+            cta_url=order_url,
+        )
+    return subject, plain, html_body
 
 
-def render_posted_email(order: dict[str, Any], settings: Settings) -> tuple[str, str]:
+def render_posted_email(order: dict[str, Any], settings: Settings) -> tuple[str, str, str]:
+    """Return (subject, plain_text_body, html_body) for a dispatched order email."""
     lang = "en" if order.get("language") == "en" else "nl"
     legal = domain.LEGAL_COPY[lang]
     tracking = (order.get("tracking_code") or "").strip()
+    order_url = settings.absolute_url(f"/orders/{order['order_id']}?token={order['public_token']}")
+
     if lang == "en":
         subject = f"Your adapter is on the way: {order['order_id']}"
-        track_line = f"Track & trace: {tracking}\n\n" if tracking else ""
-        body = (
+        track_line = f"Track & trace ({settings.shop_carrier}): {tracking}\n\n" if tracking else ""
+        plain = (
             f"Hi {order['customer_name']},\n\n"
-            f"Your custom PETG vacuum adapter ({order['order_id']}) has been posted.\n\n"
+            f"Your custom PETG vacuum adapter ({order['order_id']}) has been dispatched via {settings.shop_carrier}.\n\n"
             f"{track_line}"
             f"Please check the fit on receipt. {legal['reprint']}\n\n"
+            f"View your order: {order_url}\n\n"
             f"{legal['safety']}\n"
             f"{legal['trademark']}\n\n"
             f"{settings.shop_company_name} — {settings.shop_support_email}\n"
+        )
+        track_card = (
+            f"""
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;margin-bottom:14px;">
+              <tr>
+                <td style="padding:14px 18px;">
+                  <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:4px;">{_esc(settings.shop_carrier)} Track &amp; Trace</div>
+                  <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;font-weight:700;color:#16202A;">{_esc(tracking)}</div>
+                </td>
+              </tr>
+            </table>
+            """
+            if tracking
+            else ""
+        )
+        body_html = f"""
+          {track_card}
+          <p style="margin:0;font-size:14.5px;line-height:1.6;color:#3B4A59;">
+            Please test the fit as soon as your parcel arrives. If anything feels too tight or too loose, reply directly to this email with your order number <strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(order['order_id'])}</strong> and we will help you within 1 business day.
+          </p>
+        """
+        html_body = _render_email_shell(
+            settings=settings,
+            lang=lang,
+            preheader=f"Your custom adapter ({order['order_id']}) is on its way via {settings.shop_carrier}.",
+            badge_text=f"SHIPPED · {settings.shop_carrier.upper()}",
+            badge_bg="#EBF2FE",
+            badge_fg="#1D5FD6",
+            heading=f"Your adapter is on the way!",
+            lead_html=f"Hi {_esc(order['customer_name'])}, your custom PETG vacuum adapter (<strong style=\"font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;\">{_esc(order['order_id'])}</strong>) has been handed over to {_esc(settings.shop_carrier)}.",
+            body_html=body_html,
+            cta_label="View order details",
+            cta_url=order_url,
         )
     else:
         subject = f"Uw adapter is verzonden: {order['order_id']}"
-        track_line = f"Track & trace: {tracking}\n\n" if tracking else ""
-        body = (
+        track_line = f"Track & trace ({settings.shop_carrier}): {tracking}\n\n" if tracking else ""
+        plain = (
             f"Beste {order['customer_name']},\n\n"
-            f"Uw op maat geprinte PETG-stofzuigeradapter ({order['order_id']}) is verzonden.\n\n"
+            f"Uw op maat gemaakte PETG-stofzuigeradapter ({order['order_id']}) is verzonden via {settings.shop_carrier}.\n\n"
             f"{track_line}"
             f"Controleer bij ontvangst direct de passing. {legal['reprint']}\n\n"
+            f"Bekijk uw bestelling: {order_url}\n\n"
             f"{legal['safety']}\n"
             f"{legal['trademark']}\n\n"
             f"{settings.shop_company_name} — {settings.shop_support_email}\n"
         )
-    return subject, body
+        track_card = (
+            f"""
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;margin-bottom:14px;">
+              <tr>
+                <td style="padding:14px 18px;">
+                  <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:4px;">{_esc(settings.shop_carrier)} Track &amp; Trace</div>
+                  <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;font-weight:700;color:#16202A;">{_esc(tracking)}</div>
+                </td>
+              </tr>
+            </table>
+            """
+            if tracking
+            else ""
+        )
+        body_html = f"""
+          {track_card}
+          <p style="margin:0;font-size:14.5px;line-height:1.6;color:#3B4A59;">
+            Controleer bij ontvangst gerust direct de passing. Zit de adapter toch te strak of te ruim? Beantwoord deze e-mail met uw bestelnummer <strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(order['order_id'])}</strong>, dan lossen we het binnen 1 werkdag samen op.
+          </p>
+        """
+        html_body = _render_email_shell(
+            settings=settings,
+            lang=lang,
+            preheader=f"Uw op maat gemaakte adapter ({order['order_id']}) is onderweg via {settings.shop_carrier}.",
+            badge_text=f"VERZONDEN · {settings.shop_carrier.upper()}",
+            badge_bg="#EBF2FE",
+            badge_fg="#1D5FD6",
+            heading="Uw adapter is verzonden!",
+            lead_html=f"Beste {_esc(order['customer_name'])}, uw op maat gemaakte PETG-stofzuigeradapter (<strong style=\"font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;\">{_esc(order['order_id'])}</strong>) is aangeboden bij {_esc(settings.shop_carrier)}.",
+            body_html=body_html,
+            cta_label="Bekijk bestelgegevens",
+            cta_url=order_url,
+        )
+    return subject, plain, html_body
 
 
 class Mailer:
@@ -130,19 +497,31 @@ class Mailer:
         self._transport = transport
         self.sent_log: list[dict[str, str]] = []
 
-    async def send(self, *, to_email: str, subject: str, body: str) -> str:
+    async def send(
+        self,
+        *,
+        to_email: str,
+        subject: str,
+        body: str,
+        html_body: str | None = None,
+    ) -> str:
         record = {"to": to_email, "subject": subject, "body": body}
+        if html_body:
+            record["html"] = html_body
         if self.settings.resend_api_key:
+            payload: dict[str, Any] = {
+                "from": self.settings.email_from,
+                "to": [to_email],
+                "subject": subject,
+                "text": body,
+            }
+            if html_body:
+                payload["html"] = html_body
             async with httpx.AsyncClient(timeout=10.0, transport=self._transport) as client:
                 resp = await client.post(
                     "https://api.resend.com/emails",
                     headers={"Authorization": f"Bearer {self.settings.resend_api_key}"},
-                    json={
-                        "from": self.settings.email_from,
-                        "to": [to_email],
-                        "subject": subject,
-                        "text": body,
-                    },
+                    json=payload,
                 )
             if resp.status_code >= 400:
                 raise RuntimeError(f"Resend failed ({resp.status_code}): {resp.text[:200]}")
@@ -151,7 +530,7 @@ class Mailer:
             return "resend"
 
         if self.settings.smtp_host:
-            await asyncio.to_thread(self._send_smtp, to_email, subject, body)
+            await asyncio.to_thread(self._send_smtp, to_email, subject, body, html_body)
             record["provider"] = "smtp"
             self.sent_log.append(record)
             return "smtp"
@@ -160,7 +539,13 @@ class Mailer:
         self.sent_log.append(record)
         return "sink"
 
-    def _send_smtp(self, to_email: str, subject: str, body: str) -> None:
+    def _send_smtp(
+        self,
+        to_email: str,
+        subject: str,
+        body: str,
+        html_body: str | None = None,
+    ) -> None:
         _, from_addr = parseaddr(self.settings.email_from)
         domain_part = from_addr.split("@", 1)[1] if "@" in from_addr else "meloencreations.com"
         msg = EmailMessage()
@@ -172,6 +557,8 @@ class Mailer:
         msg["Date"] = formatdate(localtime=True)
         msg["Message-ID"] = make_msgid(domain=domain_part)
         msg.set_content(body)
+        if html_body:
+            msg.add_alternative(html_body, subtype="html")
         if self.settings.smtp_port == 465:
             with smtplib.SMTP_SSL(self.settings.smtp_host, self.settings.smtp_port, timeout=15) as smtp:
                 if self.settings.smtp_username:
@@ -187,8 +574,13 @@ class Mailer:
                 smtp.send_message(msg)
 
     async def send_order_confirmation(self, order: dict[str, Any]) -> str:
-        subject, body = render_confirmation_email(order, self.settings)
-        return await self.send(to_email=order["customer_email"], subject=subject, body=body)
+        subject, body, html_body = render_confirmation_email(order, self.settings)
+        return await self.send(
+            to_email=order["customer_email"],
+            subject=subject,
+            body=body,
+            html_body=html_body,
+        )
 
     async def send_workshop_new_order_alert(self, order: dict[str, Any]) -> str:
         target = (self.settings.shop_support_email or "").strip()
@@ -212,5 +604,10 @@ class Mailer:
         return await self.send(to_email=target, subject=subject, body=body)
 
     async def send_order_posted(self, order: dict[str, Any]) -> str:
-        subject, body = render_posted_email(order, self.settings)
-        return await self.send(to_email=order["customer_email"], subject=subject, body=body)
+        subject, body, html_body = render_posted_email(order, self.settings)
+        return await self.send(
+            to_email=order["customer_email"],
+            subject=subject,
+            body=body,
+            html_body=html_body,
+        )

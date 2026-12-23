@@ -3,21 +3,21 @@
   "phase": 1,
   "fit_tests": {
     "cleantec_socket": {
-      "printer": "Bambu H2D",
+      "method": "In-house physical fit test",
       "passed": true,
       "accepts_plug": "D27",
       "verified_allowance_mm": 0.2,
       "notes": "Accepts Festool CLEANTEC D27 bayonet hose plug (36.2 mm nominal bore). D36 is a separate Phase 2 size."
     },
     "dyson_v6_tip": {
-      "printer": "Bambu H2D",
+      "method": "In-house physical fit test",
       "passed": true,
       "compatible_models": ["V6", "DC35", "DC45", "DC52", "DC58", "DC59"],
       "verified_allowance_mm": 0.2,
       "notes": "Latches on Dyson V6 / listed DC models only. Incompatible with newer quick-release models."
     },
     "sized_tube": {
-      "printer": "Bambu H2D",
+      "method": "In-house physical fit test",
       "passed": true,
       "verified_allowance_mm": 0.2,
       "lead_in_chamfer_mm": 0.8
@@ -36,8 +36,8 @@
         "en": "CLEANTEC D27 socket · measure your 32 mm end"
       },
       "note": {
-        "nl": "Past op een Festool CLEANTEC D27 bajonetslang (getest op H2D met 0,2 mm speling). Bevestig of uw 32 mm buis eroverheen of erin schuift en meet altijd zelf na.",
-        "en": "Accepts a Festool CLEANTEC D27 bayonet hose plug (H2D tested at 0.2 mm allowance). Confirm whether your 32 mm end slides over or slides in and always measure yours."
+        "nl": "Past op een Festool CLEANTEC D27 bajonetslang (fysiek getest op pasvorm met 0,2 mm speling). Bevestig of uw 32 mm buis eroverheen of erin schuift en meet altijd zelf na.",
+        "en": "Accepts a Festool CLEANTEC D27 bayonet hose plug (fit-tested at 0.2 mm clearance). Confirm whether your 32 mm end slides over or slides in and always measure yours."
       },
       "requires_measurement": [],
       "defaults": {

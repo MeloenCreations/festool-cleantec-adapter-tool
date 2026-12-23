@@ -161,9 +161,21 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertEqual(wh2.status_code, 200)
         # Confirmation email + workshop alert sent exactly ONCE each (idempotent on wh2)
         self.assertEqual(len(self.mailer.sent_log), 2)
-        self.assertIn(order_id, self.mailer.sent_log[0]["subject"])
-        self.assertIn("32,4 mm", self.mailer.sent_log[0]["body"])
-        self.assertIn("NL123456789B01", self.mailer.sent_log[0]["body"])
+        confirm_mail = self.mailer.sent_log[0]
+        self.assertIn(order_id, confirm_mail["subject"])
+        self.assertIn("32,4 mm", confirm_mail["body"])
+        self.assertIn("NL123456789B01", confirm_mail["body"])
+        self.assertIn("html", confirm_mail)
+        self.assertIn("#16202A", confirm_mail["html"])
+        self.assertIn("apple-touch-icon.png", confirm_mail["html"])
+        self.assertIn("#1D5FD6", confirm_mail["html"])
+        self.assertIn(f"/orders/{order_id}?token=", confirm_mail["html"])
+        self.assertIn("32 mm naar 35 mm verloop", confirm_mail["html"])
+        self.assertIn("Geen", confirm_mail["html"])
+        self.assertNotIn("h2d", confirm_mail["body"].lower())
+        self.assertNotIn("bambu", confirm_mail["body"].lower())
+        self.assertNotIn("h2d", confirm_mail["html"].lower())
+        self.assertNotIn("bambu", confirm_mail["html"].lower())
         self.assertEqual(self.mailer.sent_log[1]["to"], "support@meloencreations.com")
         self.assertIn(order_id, self.mailer.sent_log[1]["subject"])
 
@@ -208,7 +220,13 @@ class ShopEndToEndTests(unittest.TestCase):
         )
         self.assertEqual(post_resp.status_code, 303)
         self.assertEqual(len(self.mailer.sent_log), 3)
-        self.assertIn("3SPOSTNL12345", self.mailer.sent_log[2]["body"])
+        posted_mail = self.mailer.sent_log[2]
+        self.assertIn("3SPOSTNL12345", posted_mail["body"])
+        self.assertIn("html", posted_mail)
+        self.assertIn("3SPOSTNL12345", posted_mail["html"])
+        self.assertIn("apple-touch-icon.png", posted_mail["html"])
+        self.assertNotIn("h2d", posted_mail["html"].lower())
+        self.assertNotIn("bambu", posted_mail["html"].lower())
 
     def test_redirect_before_webhook_fallback_recovers_paid_status(self):
         resp = self.client.post("/vacuum/api/orders", json=self._order_payload(lang="en"))
@@ -310,8 +328,10 @@ class ShopEndToEndTests(unittest.TestCase):
         # 3 & 7. V6 label does not say V7/V8/V10/V11/V15; unreleased connectors absent
         page_text = self.client.get("/vacuum/").text
         presets_text = json.dumps(self.client.get("/vacuum/api/presets").json())
-        for forbidden in ("V7", "V8", "V10", "V11", "V15", "V12", "male plug"):
+        for forbidden in ("V7", "V8", "V10", "V11", "V15", "V12", "male plug", "H2D", "Bambu"):
             self.assertNotIn(forbidden, presets_text)
+        self.assertNotIn("h2d", page_text.lower())
+        self.assertNotIn("bambu", page_text.lower())
         # Note: Shark is permitted ONLY inside the legal trademark line, never as a preset!
         self.assertNotIn("shark", presets_text.lower())
         self.assertIn("Compatibel onderdeel.", page_text)
