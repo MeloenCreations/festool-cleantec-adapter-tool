@@ -920,6 +920,14 @@
       font-size: 14.5px;
     }
     .text-input:focus { outline: 2px solid var(--cobalt); border-color: var(--cobalt); }
+    .addr-lookup-status {
+      margin: -4px 0 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+    .addr-lookup-status.ok { color: var(--emerald); font-weight: 600; }
+    .addr-lookup-status[hidden] { display: none; }
 
     /* Free STL maker box (separate & understated below order sheet) */
     .maker-box {
@@ -1632,18 +1640,19 @@
           </div>
           <div class="field-row">
             <div class="field">
-              <label for="c-street" id="t-c-street"></label>
-              <input id="c-street" class="text-input" type="text" autocomplete="address-line1" required>
+              <label for="c-postcode" id="t-c-postcode"></label>
+              <input id="c-postcode" class="text-input" type="text" placeholder="1234 AB" autocomplete="postal-code" required>
             </div>
             <div class="field">
               <label for="c-house" id="t-c-house"></label>
-              <input id="c-house" class="text-input" type="text" required>
+              <input id="c-house" class="text-input" type="text" placeholder="14a" required>
             </div>
           </div>
+          <div class="addr-lookup-status" id="address-lookup-status" role="status" hidden></div>
           <div class="field-row">
             <div class="field">
-              <label for="c-postcode" id="t-c-postcode"></label>
-              <input id="c-postcode" class="text-input" type="text" placeholder="1234 AB" autocomplete="postal-code" required>
+              <label for="c-street" id="t-c-street"></label>
+              <input id="c-street" class="text-input" type="text" autocomplete="address-line1" required>
             </div>
             <div class="field">
               <label for="c-city" id="t-c-city"></label>
@@ -1823,6 +1832,9 @@ ___SELLER_JSON___
         cHouse: "Huisnummer",
         cPostcode: "Postcode",
         cCity: "Woonplaats",
+        addrLookingUp: "Straat en woonplaats opzoeken...",
+        addrFound: (street, city) => `✓ Adres gevonden: ${street}, ${city}`,
+        addrNotFound: "Adres niet automatisch gevonden — vul straat en woonplaats handmatig in.",
         maatwerk: "Maatwerk (art. 6:230p sub f BW): uw adapter wordt speciaal op de opgegeven maten geprint, waardoor het wettelijke 14-dagen herroepingsrecht niet geldt. U heeft wel 30 dagen pasgarantie: gratis herdruk bij onze maatfout, of €9,95 + verzending bij een eigen meetfout.",
         submitOrder: (tot) => `Afrekenen (€${tot}) met iDEAL`,
         submittingOrder: "Betaling voorbereiden bij Mollie...",
@@ -2013,6 +2025,9 @@ ___SELLER_JSON___
         cHouse: "House number",
         cPostcode: "Postal code",
         cCity: "City",
+        addrLookingUp: "Looking up street and city...",
+        addrFound: (street, city) => `✓ Address found: ${street}, ${city}`,
+        addrNotFound: "Address not found automatically — please enter street and city manually.",
         maatwerk: "Custom-made (art. 6:230p(f) BW): printed strictly to your chosen measurements, so the statutory 14-day cooling-off period does not apply. Covered by our 30-day fit guarantee: free reprint on our fit error, or €9.95 + shipping on a measurement error.",
         submitOrder: (tot) => `Pay €${tot} with iDEAL`,
         submittingOrder: "Starting Mollie payment...",
@@ -3476,6 +3491,74 @@ ___SELLER_JSON___
     window.addEventListener("scroll", updateBackToBuilderVisibility, { passive: true });
     window.addEventListener("resize", updateBackToBuilderVisibility, { passive: true });
 
+    let addrLookupTimer = null;
+    let addrLookupSeq = 0;
+    let lastLookedUpKey = "";
+
+    async function lookupNlAddress(immediate) {
+      const pcEl = document.getElementById("c-postcode");
+      const hnEl = document.getElementById("c-house");
+      const statusEl = document.getElementById("address-lookup-status");
+      if (!pcEl || !hnEl || !statusEl) return;
+
+      const compactPc = pcEl.value.replace(/\s+/g, "").toUpperCase();
+      const hn = hnEl.value.trim();
+      if (!/^[1-9]\d{3}[A-Z]{2}$/.test(compactPc) || !/^\d+/.test(hn)) {
+        statusEl.hidden = true;
+        statusEl.textContent = "";
+        statusEl.classList.remove("ok");
+        return;
+      }
+
+      const formattedPc = `${compactPc.slice(0, 4)} ${compactPc.slice(4)}`;
+      if (immediate && pcEl.value.trim() !== formattedPc) {
+        pcEl.value = formattedPc;
+        saveCheckoutDraft();
+      }
+
+      const key = `${compactPc}|${hn.toUpperCase()}`;
+      if (key === lastLookedUpKey) return;
+
+      const seq = ++addrLookupSeq;
+      const c = COPY[appState.lang];
+      statusEl.hidden = false;
+      statusEl.classList.remove("ok");
+      statusEl.textContent = c.addrLookingUp;
+
+      try {
+        const resp = await fetch(
+          `${basePath()}/api/nl-address?postcode=${encodeURIComponent(compactPc)}&house_number=${encodeURIComponent(hn)}`
+        );
+        if (seq !== addrLookupSeq) return;
+        const data = await resp.json();
+        if (data && data.found && data.street && data.city) {
+          lastLookedUpKey = key;
+          document.getElementById("c-street").value = data.street;
+          document.getElementById("c-city").value = data.city;
+          if (data.postcode && document.activeElement !== pcEl) pcEl.value = data.postcode;
+          saveCheckoutDraft();
+          statusEl.hidden = false;
+          statusEl.classList.add("ok");
+          statusEl.textContent = COPY[appState.lang].addrFound(data.street, data.city);
+        } else if (data && data.unavailable) {
+          statusEl.hidden = true;
+        } else {
+          lastLookedUpKey = key;
+          statusEl.hidden = false;
+          statusEl.classList.remove("ok");
+          statusEl.textContent = COPY[appState.lang].addrNotFound;
+        }
+      } catch (e) {
+        if (seq === addrLookupSeq) statusEl.hidden = true;
+      }
+    }
+
+    function scheduleNlAddressLookup(immediate) {
+      if (addrLookupTimer) clearTimeout(addrLookupTimer);
+      if (immediate) lookupNlAddress(true);
+      else addrLookupTimer = setTimeout(() => lookupNlAddress(false), 320);
+    }
+
     for (const [elId] of CHECKOUT_FIELD_MAP) {
       const el = document.getElementById(elId);
       if (el) {
@@ -3483,6 +3566,10 @@ ___SELLER_JSON___
         el.addEventListener("change", saveCheckoutDraft);
       }
     }
+    document.getElementById("c-postcode").addEventListener("input", () => { lastLookedUpKey = ""; scheduleNlAddressLookup(false); });
+    document.getElementById("c-postcode").addEventListener("blur", () => scheduleNlAddressLookup(true));
+    document.getElementById("c-house").addEventListener("input", () => { lastLookedUpKey = ""; scheduleNlAddressLookup(false); });
+    document.getElementById("c-house").addEventListener("blur", () => scheduleNlAddressLookup(true));
 
     loadCart();
     loadCheckoutDraft();

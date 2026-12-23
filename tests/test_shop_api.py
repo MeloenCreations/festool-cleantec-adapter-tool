@@ -41,8 +41,31 @@ class ShopEndToEndTests(unittest.TestCase):
         self.data_dir = Path(self.tmp.name) / "data"
         self.mollie_payments: dict[str, dict] = {}
         self.mollie_create_calls: list[dict] = []
+        self.pdok_calls: list[str] = []
         self.render_calls: list[Path] = []
         self.fail_next_renders = 0
+
+        def pdok_handler(request: httpx.Request) -> httpx.Response:
+            self.pdok_calls.append(str(request.url))
+            q = request.url.params.get("q", "").upper()
+            if "2571AG" in q and "495" in q:
+                return httpx.Response(
+                    200,
+                    json={
+                        "response": {
+                            "docs": [
+                                {
+                                    "straatnaam": "Loosduinseweg",
+                                    "woonplaatsnaam": "'s-Gravenhage",
+                                    "postcode": "2571AG",
+                                    "huisnummer": 495,
+                                    "huisletter": "A",
+                                }
+                            ]
+                        }
+                    },
+                )
+            return httpx.Response(200, json={"response": {"docs": []}})
 
         def mollie_handler(request: httpx.Request) -> httpx.Response:
             if request.method == "POST" and request.url.path == "/v2/payments":
@@ -98,6 +121,7 @@ class ShopEndToEndTests(unittest.TestCase):
             mollie_client=self.mollie,
             mailer=self.mailer,
             stl_renderer=fake_renderer,
+            pdok_transport=httpx.MockTransport(pdok_handler),
         )
         self.client = TestClient(self.app)
 
@@ -676,6 +700,35 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertEqual(up2.status_code, 200)
         self.assertEqual(up2.json()["render_status"], "ready")
         self.assertEqual(self.app.state.store.get_order(oid)["render_status"], "ready")
+
+    def test_nl_address_lookup_via_pdok_bag_and_cache(self):
+        # Valid postcode + house number returns official street & city and caches repeat requests
+        r1 = self.client.get("/vacuum/api/nl-address", params={"postcode": "2571ag", "house_number": "495a"})
+        self.assertEqual(r1.status_code, 200)
+        d1 = r1.json()
+        self.assertTrue(d1["found"])
+        self.assertEqual(d1["postcode"], "2571 AG")
+        self.assertEqual(d1["street"], "Loosduinseweg")
+        self.assertEqual(d1["city"], "'s-Gravenhage")
+        self.assertEqual(len(self.pdok_calls), 1)
+
+        # Second identical lookup hits cache without calling PDOK again
+        r2 = self.client.get("/vacuum/api/nl-address", params={"postcode": "2571 AG", "house_number": "495A"})
+        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(r2.json()["street"], "Loosduinseweg")
+        self.assertEqual(len(self.pdok_calls), 1)
+
+        # Unknown address returns found=False cleanly
+        r3 = self.client.get("/vacuum/api/nl-address", params={"postcode": "2571AG", "house_number": "99999"})
+        self.assertEqual(r3.status_code, 200)
+        self.assertFalse(r3.json()["found"])
+
+        # Invalid postcode short-circuits without hitting upstream
+        calls_before = len(self.pdok_calls)
+        r4 = self.client.get("/vacuum/api/nl-address", params={"postcode": "0000 AA", "house_number": "1"})
+        self.assertEqual(r4.status_code, 200)
+        self.assertFalse(r4.json()["found"])
+        self.assertEqual(len(self.pdok_calls), calls_before)
 
 
 if __name__ == "__main__":

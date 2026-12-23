@@ -5,12 +5,14 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import re
 import shutil
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, Depends, FastAPI, Form, HTTPException, Request, Response, status
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
@@ -51,6 +53,7 @@ def create_app(
     mollie_client: MollieClient | None = None,
     mailer: Mailer | None = None,
     stl_renderer: StlRenderer | None = None,
+    pdok_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     cfg = settings or Settings.from_env()
     store = OrderStore(cfg.db_path)
@@ -58,6 +61,7 @@ def create_app(
     mail = mailer or Mailer(cfg)
     worker = RenderWorker(store, cfg, stl_renderer=stl_renderer)
     public_stl = PublicStlService(cfg, stl_renderer=stl_renderer)
+    nl_address_cache: dict[tuple[str, str], dict[str, Any]] = {}
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -198,6 +202,71 @@ def create_app(
     @router.get("/api/presets")
     async def api_presets() -> JSONResponse:
         return JSONResponse(domain.load_presets_data())
+
+    @router.get("/api/nl-address")
+    async def api_nl_address(postcode: str = "", house_number: str = "") -> JSONResponse:
+        compact_pc = re.sub(r"\s+", "", postcode or "").upper()
+        if not re.fullmatch(r"[1-9][0-9]{3}[A-Z]{2}", compact_pc):
+            return JSONResponse({"found": False, "error": "invalid_postcode"})
+        num_match = re.match(r"^\s*(\d+)\s*([a-zA-Z0-9-]*)", house_number or "")
+        if not num_match:
+            return JSONResponse({"found": False, "error": "invalid_house_number"})
+
+        huisnummer = num_match.group(1)
+        addition = num_match.group(2).strip().upper()
+        cache_key = (compact_pc, f"{huisnummer}{addition}")
+        if cache_key in nl_address_cache:
+            return JSONResponse(nl_address_cache[cache_key])
+
+        formatted_pc = f"{compact_pc[:4]} {compact_pc[4:]}"
+        try:
+            async with httpx.AsyncClient(timeout=3.5, transport=pdok_transport) as client:
+                resp = await client.get(
+                    "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free",
+                    params=[
+                        ("q", f"{compact_pc} {huisnummer} {addition}".strip()),
+                        ("fq", "type:adres"),
+                        ("fq", f"postcode:{compact_pc}"),
+                        ("fq", f"huisnummer:{huisnummer}"),
+                        ("rows", "5"),
+                        ("fl", "straatnaam,woonplaatsnaam,postcode,huisnummer,huisletter,huisnummertoevoeging"),
+                    ],
+                )
+            if resp.status_code != 200:
+                return JSONResponse({"found": False, "unavailable": True})
+            docs = resp.json().get("response", {}).get("docs", [])
+        except Exception:  # noqa: BLE001
+            return JSONResponse({"found": False, "unavailable": True})
+
+        if not docs:
+            result = {"found": False}
+            if len(nl_address_cache) < 1000:
+                nl_address_cache[cache_key] = result
+            return JSONResponse(result)
+
+        picked = docs[0]
+        if addition:
+            for d in docs:
+                d_add = (str(d.get("huisletter") or "") + str(d.get("huisnummertoevoeging") or "")).strip().upper()
+                if d_add == addition:
+                    picked = d
+                    break
+
+        street = str(picked.get("straatnaam") or "").strip()
+        city = str(picked.get("woonplaatsnaam") or "").strip()
+        if not street or not city:
+            return JSONResponse({"found": False})
+
+        result = {
+            "found": True,
+            "postcode": formatted_pc,
+            "house_number": house_number.strip(),
+            "street": street,
+            "city": city,
+        }
+        if len(nl_address_cache) < 1000:
+            nl_address_cache[cache_key] = result
+        return JSONResponse(result)
 
     @router.post("/api/evaluate")
     async def api_evaluate(payload: dict[str, Any]) -> JSONResponse:
