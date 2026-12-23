@@ -199,7 +199,6 @@
     .mobile-pin .mp-info { flex: 1; min-width: 0; }
     .mobile-pin .mp-title { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mobile-pin .mp-dims { font: 500 12px/1.2 var(--font-mono); color: var(--slate-muted); }
-    .mobile-pin .mp-price { font: 600 18px/1 var(--font-mono); color: var(--emerald-line); white-space: nowrap; }
 
     /* =====================================================================
        MAIN CONTAINER & PRESET DIRECTORY
@@ -979,7 +978,6 @@
       <div class="mp-title" id="mp-title"></div>
       <div class="mp-dims" id="mp-dims"></div>
     </div>
-    <div class="mp-price" id="mp-price"></div>
   </div>
 
   <header class="topbar">
@@ -2524,7 +2522,6 @@ ___SELLER_JSON___
       document.getElementById("mp-dims").textContent = Number.isFinite(appState.diameter)
         ? `Ø ${display(appState.diameter)} mm, ${fmtLocal(appState.angle)}°`
         : "—";
-      document.getElementById("mp-price").textContent = "€" + fmtEur(p.subtotal);
       syncUrl();
     }
 
