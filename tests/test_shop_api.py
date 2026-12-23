@@ -392,6 +392,11 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertIn("12345678", root_html)  # test settings KvK injected dynamically
         self.assertIn("checkout-summary", root_html)
         self.assertIn("Binnen- / buitendiameter onder", root_html)
+        self.assertIn('href="/static/favicon.svg"', root_html)
+        for icon_path in ("/favicon.ico", "/apple-touch-icon.png", "/static/favicon.svg", "/static/favicon-32x32.png"):
+            ir = self.client.get(f"/vacuum{icon_path}")
+            self.assertEqual(ir.status_code, 200, f"{icon_path} failed")
+            self.assertGreater(len(ir.content), 200)
 
         for path in ("/contact", "/voorwaarden", "/terms", "/retour-en-pasgarantie", "/returns", "/privacy"):
             for lang in ("nl", "en"):

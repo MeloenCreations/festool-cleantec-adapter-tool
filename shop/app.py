@@ -125,6 +125,20 @@ def create_app(
     async def privacy_page(lang: str = "nl") -> HTMLResponse:
         return HTMLResponse(legal_views.render_privacy_page(cfg, lang))
 
+    @router.get("/favicon.ico", include_in_schema=False)
+    async def favicon_ico() -> FileResponse:
+        target = (ROOT / "static" / "favicon.ico").resolve()
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail="Favicon not found.")
+        return FileResponse(target, media_type="image/x-icon")
+
+    @router.get("/apple-touch-icon.png", include_in_schema=False)
+    async def apple_touch_icon() -> FileResponse:
+        target = (ROOT / "static" / "apple-touch-icon.png").resolve()
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail="Icon not found.")
+        return FileResponse(target, media_type="image/png")
+
     @router.get("/static/{file_path:path}")
     async def static_asset(file_path: str) -> FileResponse:
         static_root = (ROOT / "static").resolve()

@@ -98,7 +98,12 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16202a">
   <title>{_esc(order['order_id'])} — {_esc(settings.shop_company_name)}</title>
+  <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
+  <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -249,7 +254,12 @@ def render_admin_dashboard(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16202a">
   <title>Workshop Admin — {_esc(settings.shop_company_name)}</title>
+  <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
+  <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">

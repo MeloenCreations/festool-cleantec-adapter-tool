@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#16202A"/>
+  <rect x="2" y="2" width="60" height="60" rx="12" stroke="#2B3E50" stroke-width="2"/>
+  <!-- Outer stepped vacuum adapter body -->
+  <path d="M16 12 H48 V26 L40 34 V52 H24 V34 L16 26 Z" fill="#1D5FD6" fill-opacity="0.22" stroke="#4EE6AE" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Inner bore cutout hint -->
+  <path d="M23 12 V23 L29 30 V52 M41 12 V23 L35 30 V52" stroke="#8FB8FF" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
