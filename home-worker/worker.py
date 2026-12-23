@@ -50,7 +50,7 @@ class WorkerConfig:
     mqtt_username: str
     mqtt_password: str
     mqtt_tls: bool
-    sms_to: str
+    sms_recipients: tuple[str, ...]
     poll_interval_seconds: int
     stale_queued_seconds: int
     render_timeout_seconds: int
@@ -71,7 +71,7 @@ class WorkerConfig:
             mqtt_username=os.environ.get("MQTT_USERNAME", "").strip(),
             mqtt_password=os.environ.get("MQTT_PASSWORD", ""),
             mqtt_tls=tls_raw in ("1", "true", "yes", "on") or port == 8883,
-            sms_to=os.environ.get("SMS_TO", "+31642531774").strip(),
+            sms_recipients=parse_recipients(os.environ.get("SMS_TO", "")),
             poll_interval_seconds=max(3, int(os.environ.get("POLL_INTERVAL_SECONDS", "10"))),
             stale_queued_seconds=max(5, int(os.environ.get("STALE_QUEUED_SECONDS", "45"))),
             render_timeout_seconds=max(30, int(os.environ.get("RENDER_TIMEOUT_SECONDS", "300"))),
@@ -156,6 +156,16 @@ class StateStore:
             )
 
 
+def parse_recipients(raw: str) -> tuple[str, ...]:
+    """Parse comma/semicolon-separated phone numbers and normalize whitespace."""
+    out: list[str] = []
+    for part in re.split(r"[,;\n]+", raw or ""):
+        cleaned = re.sub(r"[\s-]+", "", part.strip())
+        if cleaned and cleaned not in out:
+            out.append(cleaned)
+    return tuple(out)
+
+
 def format_eur_nl(cents: int) -> str:
     return "EUR " + f"{cents / 100:.2f}".replace(".", ",")
 
@@ -192,7 +202,7 @@ def send_mqtt_sms(
 
     Matches the exact protocol implemented in chat-gateway/app/sms.py.
     """
-    dest = (to_number or cfg.sms_to).strip()
+    dest = (to_number or (cfg.sms_recipients[0] if cfg.sms_recipients else "")).strip()
     if not dest:
         return SmsResult(ok=False, error="SMS destination number is empty")
     if not cfg.mqtt_host:
@@ -358,6 +368,13 @@ class HomeWorker:
             timeout=30.0,
         )
 
+    def send_sms_all(self, text: str) -> list[tuple[str, SmsResult]]:
+        results: list[tuple[str, SmsResult]] = []
+        for number in self.cfg.sms_recipients:
+            res = self.sms_sender(self.cfg, text, to_number=number)
+            results.append((number, res))
+        return results
+
     def close(self) -> None:
         if self._owns_client:
             self.http.close()
@@ -387,13 +404,17 @@ class HomeWorker:
             if self.store.is_notified(oid):
                 continue
             sms_text = format_order_sms(order, self.cfg.shop_base_url)
-            res = self.sms_sender(self.cfg, sms_text)
-            if res.ok:
-                self.store.mark_notified(oid, res.message_id)
-                logger.info("Sent order SMS for %s (%s)", oid, res.message_id)
+            results = self.send_sms_all(sms_text)
+            ok_ids = []
+            for number, res in results:
+                if res.ok:
+                    ok_ids.append(f"{number}:{res.message_id}")
+                    logger.info("Sent order SMS for %s to %s (%s)", oid, number, res.message_id)
+                else:
+                    logger.error("Failed to send order SMS for %s to %s: %s", oid, number, res.error)
+            if ok_ids:
+                self.store.mark_notified(oid, ",".join(ok_ids))
                 sent_count += 1
-            else:
-                logger.error("Failed to send order SMS for %s: %s", oid, res.error)
         return sent_count
 
     def process_one_remote_render(self, *, force_order_id: str = "") -> str | None:
@@ -448,18 +469,26 @@ class HomeWorker:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="VacuumAdapter.com home SMS & STL offload worker")
     parser.add_argument("--once", action="store_true", help="Run a single poll + render cycle and exit.")
-    parser.add_argument("--test-sms", help="Send a one-off test SMS via MQTT to SMS_TO and exit.")
+    parser.add_argument("--test-sms", help="Send a one-off test SMS via MQTT to all SMS_TO recipients (or --to).")
+    parser.add_argument("--to", help="Optional single recipient override for --test-sms.")
     parser.add_argument("--force-render", help="Force local STL render + upload for a specific order ID.")
     args = parser.parse_args(argv)
 
     cfg = WorkerConfig.from_env()
     if args.test_sms:
-        res = send_mqtt_sms(cfg, args.test_sms)
-        if res.ok:
-            print(f"SMS sent OK ({res.message_id}) to {cfg.sms_to}")
-            return 0
-        print(f"SMS FAILED: {res.error}", file=sys.stderr)
-        return 1
+        targets = parse_recipients(args.to) if args.to else cfg.sms_recipients
+        if not targets:
+            print("SMS FAILED: no recipients configured", file=sys.stderr)
+            return 1
+        all_ok = True
+        for number in targets:
+            res = send_mqtt_sms(cfg, args.test_sms, to_number=number)
+            if res.ok:
+                print(f"SMS sent OK ({res.message_id}) to {number}")
+            else:
+                print(f"SMS FAILED to {number}: {res.error}", file=sys.stderr)
+                all_ok = False
+        return 0 if all_ok else 1
 
     if not cfg.worker_api_token:
         logger.error("WORKER_API_TOKEN is required.")
@@ -484,7 +513,7 @@ def main(argv: list[str] | None = None) -> int:
             cfg.mqtt_host,
             cfg.mqtt_port,
             cfg.mqtt_topic_prefix,
-            cfg.sms_to,
+            ", ".join(cfg.sms_recipients),
             cfg.poll_interval_seconds,
         )
         stop_ev = threading.Event()
