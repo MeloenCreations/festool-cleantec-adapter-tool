@@ -195,7 +195,8 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .mobile-pin svg { width: 52px; height: 44px; flex: none; display: block; }
+    .mobile-pin > svg { width: 52px; height: 44px; flex: none; display: block; }
+    .mp-cart-btn svg { width: 15px; height: 15px; flex: none; display: block; }
     .mobile-pin .mp-info { flex: 1; min-width: 0; }
     .mobile-pin .mp-title { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mobile-pin .mp-dims { font: 500 12px/1.2 var(--font-mono); color: var(--slate-muted); }
@@ -2137,6 +2138,43 @@ ___SELLER_JSON___
     };
 
     const CART_STORAGE_KEY = "vacuum_cart_v1";
+    const CHECKOUT_STORAGE_KEY = "vacuum_checkout_v1";
+    const CHECKOUT_FIELD_MAP = [
+      ["c-name", "customer_name"],
+      ["c-email", "customer_email"],
+      ["c-street", "street"],
+      ["c-house", "house_number"],
+      ["c-postcode", "postal_code"],
+      ["c-city", "city"],
+    ];
+
+    function loadCheckoutDraft() {
+      try {
+        const raw = localStorage.getItem(CHECKOUT_STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== "object") return;
+        for (const [elId, key] of CHECKOUT_FIELD_MAP) {
+          const el = document.getElementById(elId);
+          if (el && typeof data[key] === "string" && data[key]) el.value = data[key];
+        }
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    function saveCheckoutDraft() {
+      try {
+        const data = {};
+        let hasAny = false;
+        for (const [elId, key] of CHECKOUT_FIELD_MAP) {
+          const el = document.getElementById(elId);
+          const v = el ? el.value : "";
+          data[key] = v;
+          if (v.trim()) hasAny = true;
+        }
+        if (hasAny) localStorage.setItem(CHECKOUT_STORAGE_KEY, JSON.stringify(data));
+        else localStorage.removeItem(CHECKOUT_STORAGE_KEY);
+      } catch (e) { /* ignore storage errors */ }
+    }
 
     function loadCart() {
       try {
@@ -2674,6 +2712,7 @@ ___SELLER_JSON___
       if (num("sl") !== null) appState.stopper_length = num("sl");
       if (num("sh") !== null) appState.stopper_height = num("sh");
       if (num("qty") !== null) appState.quantity = Math.max(1, Math.min(20, Math.floor(num("qty"))));
+      if (p.get("checkout") === "1") appState.checkoutOpen = true;
     }
 
     function syncUrl() {
@@ -3263,6 +3302,7 @@ ___SELLER_JSON___
       }
       const errBox = document.getElementById("checkout-error");
       errBox.hidden = true;
+      saveCheckoutDraft();
       appState.orderBusy = true;
       refresh();
       try {
@@ -3436,11 +3476,26 @@ ___SELLER_JSON___
     window.addEventListener("scroll", updateBackToBuilderVisibility, { passive: true });
     window.addEventListener("resize", updateBackToBuilderVisibility, { passive: true });
 
+    for (const [elId] of CHECKOUT_FIELD_MAP) {
+      const el = document.getElementById(elId);
+      if (el) {
+        el.addEventListener("input", saveCheckoutDraft);
+        el.addEventListener("change", saveCheckoutDraft);
+      }
+    }
+
     loadCart();
+    loadCheckoutDraft();
     loadFromUrl();
     renderCopy();
     refresh();
     updateBackToBuilderVisibility();
+    if (appState.checkoutOpen) {
+      setTimeout(() => {
+        const box = document.getElementById("checkout-box");
+        if (box && !box.hidden) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 120);
+    }
   </script>
 </body>
 </html>

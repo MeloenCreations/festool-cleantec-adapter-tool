@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import json
 from typing import Any
 
 from shop import domain
@@ -72,7 +73,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
             if lang == "nl"
             else f"We received your order and sent a confirmation to {_esc(order['customer_email'])}. {legal['lead_time']}"
         )
-        poll_script = '<script>try{localStorage.removeItem("vacuum_cart_v1");}catch(e){}</script>'
+        poll_script = '<script>try{localStorage.removeItem("vacuum_cart_v1");localStorage.removeItem("vacuum_checkout_v1");}catch(e){}</script>'
     elif status == "pending_payment":
         headline = "Betaling wordt bevestigd..." if lang == "nl" else "Confirming your payment..."
         lead = (
@@ -86,12 +87,24 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
     else:
         headline = "Betaling niet voltooid" if lang == "nl" else "Payment not completed"
         lead = (
-            "Uw betaling is geannuleerd, verlopen of mislukt. U kunt uw configuratie opnieuw openen en het opnieuw proberen."
+            "Uw betaling is geannuleerd, verlopen of mislukt. Uw naam, adresgegevens en configuratie zijn bewaard — u kunt het direct opnieuw proberen."
             if lang == "nl"
-            else "Your payment was canceled, expired, or failed. You can reopen your configuration and try again."
+            else "Your payment was canceled, expired, or failed. Your name, address, and configuration have been kept so you can try again right away."
         )
-        poll_script = ""
+        draft_json = json.dumps(
+            {
+                "customer_name": order.get("customer_name", ""),
+                "customer_email": order.get("customer_email", ""),
+                "street": order.get("street", ""),
+                "house_number": order.get("house_number", ""),
+                "postal_code": order.get("postal_code", ""),
+                "city": order.get("city", ""),
+            },
+            ensure_ascii=False,
+        ).replace("<", "\\u003c")
+        poll_script = f'<script>try{{localStorage.setItem("vacuum_checkout_v1",{draft_json});}}catch(e){{}}</script>'
 
+    is_unpaid_retry = status in ("canceled", "expired", "failed")
     if len(items) == 1:
         cfg = domain.config_from_dict(items[0]["config"])
         top_desc, bottom_desc = domain.describe_ends_bilingual(cfg, lang=lang)
@@ -100,7 +113,14 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
           <tr><th>{"Onderkant" if lang == "nl" else "Bottom end"}</th><td>{_esc(bottom_desc)}</td></tr>
           <tr><th>{"Aantal & materiaal" if lang == "nl" else "Quantity & material"}</th><td>{order['quantity']}× PETG</td></tr>
         """
-        reopen_btn = f'<a class="btn primary" href="{_esc(base)}/{_esc(order["config_url"])}">{"Open configuratie" if lang == "nl" else "Reopen configuration"}</a>'
+        retry_sep = "&" if "?" in (order["config_url"] or "") else "?"
+        if is_unpaid_retry:
+            reopen_href = f"{base}/{order['config_url']}{retry_sep}checkout=1"
+            reopen_label = "Opnieuw proberen met iDEAL" if lang == "nl" else "Try payment again"
+        else:
+            reopen_href = f"{base}/{order['config_url']}"
+            reopen_label = "Open configuratie" if lang == "nl" else "Reopen configuration"
+        reopen_btn = f'<a class="btn primary" href="{_esc(reopen_href)}">{reopen_label}</a>'
     else:
         item_blocks = []
         for idx, it in enumerate(items, start=1):
@@ -122,7 +142,10 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
         items_rows = f"""
           <tr><th>{"Adapters" if lang == "nl" else "Adapters"} ({order['quantity']}× PETG)</th><td>{"".join(item_blocks)}</td></tr>
         """
-        reopen_btn = f'<a class="btn primary" href="{_esc(base)}/?lang={lang}">{"Nieuwe adapter ontwerpen" if lang == "nl" else "Design another adapter"}</a>'
+        if is_unpaid_retry:
+            reopen_btn = f'<a class="btn primary" href="{_esc(base)}/?lang={lang}&amp;checkout=1">{"Opnieuw proberen met iDEAL" if lang == "nl" else "Try payment again"}</a>'
+        else:
+            reopen_btn = f'<a class="btn primary" href="{_esc(base)}/?lang={lang}">{"Nieuwe adapter ontwerpen" if lang == "nl" else "Design another adapter"}</a>'
 
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
