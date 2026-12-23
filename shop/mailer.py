@@ -60,7 +60,6 @@ def _render_email_shell(
     privacy_url = settings.absolute_url(f"/privacy?lang={lang}")
     legal = domain.LEGAL_COPY[lang]
 
-    brand_sub = "Stofzuigeradapters op maat" if lang == "nl" else "Custom vacuum hose adapters"
     seller_parts = [f"{settings.shop_company_name} ({settings.shop_owner_name})", settings.shop_address]
     if settings.shop_kvk:
         seller_parts.append(f"KvK {settings.shop_kvk}")
@@ -113,8 +112,8 @@ def _render_email_shell(
                     </a>
                   </td>
                   <td valign="middle">
-                    <a href="{_esc(home_url)}" target="_blank" style="text-decoration:none;color:#F8FAFC;font-size:18px;font-weight:800;letter-spacing:-0.015em;display:block;line-height:1.2;">{_esc(settings.shop_company_name)}</a>
-                    <span style="color:#9EB0C2;font-size:12.5px;display:block;margin-top:3px;">{_esc(brand_sub)} &middot; vacuumadapter.com</span>
+                    <a href="{_esc(home_url)}" target="_blank" style="text-decoration:none;color:#F8FAFC;font-size:20px;font-weight:800;letter-spacing:-0.02em;display:block;line-height:1.15;">vacuumadapter.com</a>
+                    <span style="color:#9EB0C2;font-size:13px;font-weight:500;display:block;margin-top:3px;">by Meloen Creations</span>
                   </td>
                 </tr>
               </table>

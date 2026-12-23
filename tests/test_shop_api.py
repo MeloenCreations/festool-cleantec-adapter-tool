@@ -168,6 +168,8 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertIn("html", confirm_mail)
         self.assertIn("#16202A", confirm_mail["html"])
         self.assertIn("apple-touch-icon.png", confirm_mail["html"])
+        self.assertIn("vacuumadapter.com</a>", confirm_mail["html"])
+        self.assertIn("by Meloen Creations", confirm_mail["html"])
         self.assertIn("#1D5FD6", confirm_mail["html"])
         self.assertIn(f"/orders/{order_id}?token=", confirm_mail["html"])
         self.assertIn("32 mm naar 35 mm verloop", confirm_mail["html"])
