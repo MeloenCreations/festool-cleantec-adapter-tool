@@ -542,6 +542,7 @@ def render_privacy_page(settings: Settings, raw_lang: str | None = "nl") -> str:
           <tr><th>Email address</th><td>To send your order confirmation, dispatch notice, and handle support or fit-guarantee requests (performance of contract).</td></tr>
           <tr><th>Adapter configuration &amp; order ID</th><td>To generate your 3D print file and quickly reopen your exact dimensions for reorders or reprints (performance of contract).</td></tr>
           <tr><th>Payment reference &amp; status</th><td>To verify your iDEAL payment and meet statutory accounting obligations (legal obligation).</td></tr>
+          <tr><th>Technical usage &amp; IP address</th><td>Configurations tested or downloaded as STL, along with your IP address and device type, are logged for abuse prevention (rate limiting), troubleshooting, and product improvement (legitimate interest).</td></tr>
         </table>
         <p>We do <strong>not</strong> store bank account numbers or card details; payments are handled directly by Mollie B.V. We use Google Tag Manager solely to load basic website analytics and improve the configurator.</p>
 
@@ -577,6 +578,7 @@ def render_privacy_page(settings: Settings, raw_lang: str | None = "nl") -> str:
           <tr><th>E-mailadres</th><td>Voor orderbevestiging, verzendbericht en hulp bij pasgarantie of vragen (uitvoering overeenkomst).</td></tr>
           <tr><th>Adapterconfiguratie &amp; bestelnummer</th><td>Voor het genereren van het 3D-printbestand en om uw exacte maten terug te vinden bij nabestelling of herdruk (uitvoering overeenkomst).</td></tr>
           <tr><th>Betaalreferentie &amp; betaalstatus</th><td>Voor controle van uw iDEAL-betaling en onze wettelijke administratieplicht (wettelijke verplichting).</td></tr>
+          <tr><th>Technisch gebruik &amp; IP-adres</th><td>Configuraties die u test of als STL downloadt worden samen met uw IP-adres en apparaattype gelogd voor misbruikpreventie (rate limiting), foutoplossing en productverbetering (gerechtvaardigd belang).</td></tr>
         </table>
         <p>Wij slaan <strong>geen</strong> bankrekeningnummers of betaalgegevens op; betalingen verlopen volledig via Mollie B.V. Wij gebruiken Google Tag Manager uitsluitend om basis-websitestatistieken bij te houden en de configurator te verbeteren.</p>
 

@@ -730,6 +730,120 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertFalse(r4.json()["found"])
         self.assertEqual(len(self.pdok_calls), calls_before)
 
+    def test_market_activity_tracking_grouping_filtering_csv_and_mobile_admin(self):
+        admin_headers = _basic_auth("workshop", "secret-bench-pw")
+        mobile_headers = {
+            "X-Forwarded-For": "82.161.42.99, 172.18.0.1",
+            "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148",
+        }
+        desktop_headers = {
+            "X-Forwarded-For": "145.53.10.22",
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0",
+        }
+
+        # 1) Mobile visitor tries a custom Festool D27 -> 38 mm angled adapter (deduped on repeat)
+        cfg_try = {
+            **domain.config_from_preset("festool-d27-to-32", lang="nl").to_dict(),
+            "bottom_diameter": 38.0,
+            "angle": 30.0,
+        }
+        t1 = self.client.post(
+            "/vacuum/api/telemetry",
+            headers=mobile_headers,
+            json={"event_type": "creator_try", "configuration": cfg_try, "visitor_id": "v_mob1", "session_id": "s_mob1"},
+        )
+        t2 = self.client.post(
+            "/vacuum/api/telemetry",
+            headers=mobile_headers,
+            json={"event_type": "creator_try", "configuration": cfg_try, "visitor_id": "v_mob1", "session_id": "s_mob1"},
+        )
+        self.assertEqual(t1.status_code, 200)
+        self.assertEqual(t2.status_code, 200)
+
+        # Spoofed event_type is rejected silently
+        spoof = self.client.post(
+            "/vacuum/api/telemetry",
+            headers=mobile_headers,
+            json={"event_type": "order_paid", "configuration": cfg_try},
+        )
+        self.assertFalse(spoof.json()["ok"])
+
+        # Same mobile visitor adds to cart
+        c_add = self.client.post(
+            "/vacuum/api/telemetry",
+            headers=mobile_headers,
+            json={"event_type": "cart_add", "configuration": cfg_try, "quantity": 2, "visitor_id": "v_mob1", "session_id": "s_mob1"},
+        )
+        self.assertTrue(c_add.json()["ok"])
+
+        # Desktop visitor downloads a free STL of a Dyson V6 adapter
+        cfg_dyson = {**domain.config_from_preset("dyson-v6-to-32", lang="en").to_dict(), "bottom_diameter": 34.5}
+        stl_dl = self.client.post(
+            "/vacuum/api/stl",
+            headers=desktop_headers,
+            json={"configuration": cfg_dyson, "visitor_id": "v_desk1", "session_id": "s_desk1"},
+        )
+        self.assertEqual(stl_dl.status_code, 200)
+
+        # Mobile visitor places an order -> links identity (name/email) to their earlier IP/visitor events
+        ord_resp = self.client.post(
+            "/vacuum/api/orders",
+            headers=mobile_headers,
+            json={
+                "configuration": cfg_try,
+                "quantity": 2,
+                "customer_name": "Klaas Bakker",
+                "customer_email": "klaas@example.nl",
+                "street": "Kanaalweg",
+                "house_number": "12",
+                "postal_code": "2628 EB",
+                "city": "Delft",
+                "visitor_id": "v_mob1",
+                "session_id": "s_mob1",
+            },
+        )
+        self.assertEqual(ord_resp.status_code, 200)
+        oid = ord_resp.json()["order_id"]
+
+        # Verify activity query counts (creator_try deduped to 1, cart_add=1, stl_download=1, order_created=1)
+        summary = self.app.state.store.query_activity(days=30, group_by="spec")
+        self.assertEqual(summary["kpis"]["creator_try"], 1)
+        self.assertEqual(summary["kpis"]["cart_add"], 1)
+        self.assertEqual(summary["kpis"]["stl_download"], 1)
+        self.assertEqual(summary["kpis"]["order_created"], 1)
+        self.assertEqual(summary["kpis"]["unique_ips"], 2)
+
+        # Mobile admin orders view requires auth, supports search, and shows client IP chip
+        self.assertEqual(self.client.get("/vacuum/admin/activity").status_code, 401)
+        dash = self.client.get("/vacuum/admin", params={"q": "Klaas"}, headers=admin_headers)
+        self.assertEqual(dash.status_code, 200)
+        self.assertIn("order-card", dash.text)
+        self.assertIn(oid, dash.text)
+        self.assertIn("82.161.42.99", dash.text)
+
+        # Every group_by mode & filter renders cleanly
+        for grp in ("spec", "diameter", "preset", "visitor", "day", "none"):
+            act = self.client.get("/vacuum/admin/activity", params={"group_by": grp, "days": 30}, headers=admin_headers)
+            self.assertEqual(act.status_code, 200, f"group_by={grp} failed")
+            self.assertIn("Market &amp; Activity", act.text)
+        filtered = self.client.get(
+            "/vacuum/admin/activity",
+            params={"group_by": "none", "feature": "angled", "device": "mobile", "q": "82.161.42.99"},
+            headers=admin_headers,
+        )
+        self.assertEqual(filtered.status_code, 200)
+        self.assertIn("CLEANTEC D27 → Ø38.0 in (30°)", filtered.text)
+        self.assertIn("Klaas Bakker", filtered.text)
+        self.assertNotIn("145.53.10.22", filtered.text)
+
+        # CSV export includes matching events
+        csv_resp = self.client.get("/vacuum/admin/activity.csv", params={"days": 30}, headers=admin_headers)
+        self.assertEqual(csv_resp.status_code, 200)
+        self.assertIn("text/csv", csv_resp.headers["content-type"])
+        self.assertIn("82.161.42.99", csv_resp.text)
+        self.assertIn("145.53.10.22", csv_resp.text)
+        self.assertIn("stl_download", csv_resp.text)
+
 
 if __name__ == "__main__":
     unittest.main()

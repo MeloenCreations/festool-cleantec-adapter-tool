@@ -55,11 +55,86 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_render_status ON orders(render_status);
 CREATE INDEX IF NOT EXISTS idx_orders_mollie_id ON orders(mollie_payment_id);
+
+CREATE TABLE IF NOT EXISTS adapter_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    visitor_id TEXT NULL,
+    session_id TEXT NULL,
+    ip_address TEXT NOT NULL,
+    user_agent TEXT NULL,
+    device_type TEXT NOT NULL DEFAULT 'desktop',
+    referrer TEXT NULL,
+    language TEXT NOT NULL DEFAULT 'nl',
+    actor_name TEXT NULL,
+    actor_email TEXT NULL,
+    order_id TEXT NULL,
+    preset_id TEXT NULL,
+    customized INTEGER NOT NULL DEFAULT 0,
+    top_style TEXT NOT NULL DEFAULT 'tube',
+    top_diameter REAL NULL,
+    top_measurement TEXT NULL,
+    bottom_diameter REAL NULL,
+    bottom_measurement TEXT NULL,
+    angle REAL NOT NULL DEFAULT 0,
+    alignment TEXT NOT NULL DEFAULT 'center',
+    stopper_side TEXT NOT NULL DEFAULT 'none',
+    wall_thickness REAL NOT NULL DEFAULT 2.5,
+    quantity INTEGER NOT NULL DEFAULT 1,
+    spec_signature TEXT NOT NULL,
+    config_json TEXT NOT NULL,
+    config_url TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_events_created_at ON adapter_events(created_at);
+CREATE INDEX IF NOT EXISTS idx_events_type ON adapter_events(event_type);
+CREATE INDEX IF NOT EXISTS idx_events_ip ON adapter_events(ip_address);
+CREATE INDEX IF NOT EXISTS idx_events_spec ON adapter_events(spec_signature);
+CREATE INDEX IF NOT EXISTS idx_events_order ON adapter_events(order_id);
 """
 
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def build_spec_signature(cfg: dict[str, Any]) -> str:
+    """Build a normalized human-readable market demand key for an adapter configuration."""
+    top_style = str(cfg.get("top_style") or "tube")
+    if top_style == "cleantec":
+        top_part = "CLEANTEC D27"
+    elif top_style == "dyson":
+        top_part = "Dyson V6"
+    else:
+        td = cfg.get("top_diameter")
+        tm = "in" if cfg.get("top_measurement") == "inner" else "out"
+        top_part = f"Ø{float(td):.1f} {tm}" if td is not None else "Tube ?"
+
+    bd = cfg.get("bottom_diameter")
+    bm = "in" if cfg.get("bottom_measurement") == "inner" else "out"
+    bot_part = f"Ø{float(bd):.1f} {bm}" if bd is not None else "Ø?"
+
+    extras: list[str] = []
+    angle = float(cfg.get("angle") or 0)
+    if abs(angle) > 1e-6:
+        extras.append(f"{angle:g}°")
+    if cfg.get("alignment") == "edge":
+        extras.append("edge")
+    stopper = str(cfg.get("stopper_side") or "none")
+    if stopper != "none":
+        extras.append(f"stop:{stopper}")
+    suffix = f" ({', '.join(extras)})" if extras else ""
+    return f"{top_part} → {bot_part}{suffix}"
+
+
+def _opt_float(val: Any) -> float | None:
+    if val is None or val == "":
+        return None
+    try:
+        return float(val)
+    except (TypeError, ValueError):
+        return None
 
 
 class OrderStore:
@@ -91,6 +166,92 @@ class OrderStore:
             cols = {row[1] for row in conn.execute("PRAGMA table_info(orders)").fetchall()}
             if "items_json" not in cols:
                 conn.execute("ALTER TABLE orders ADD COLUMN items_json TEXT NULL")
+            self._backfill_events_if_empty(conn)
+
+    def _backfill_events_if_empty(self, conn: sqlite3.Connection) -> None:
+        """Seed adapter_events from pre-existing orders once so Market Activity is useful immediately."""
+        ev_count = conn.execute("SELECT COUNT(*) FROM adapter_events").fetchone()[0]
+        if ev_count > 0:
+            return
+        rows = conn.execute("SELECT * FROM orders ORDER BY created_at ASC").fetchall()
+        for row in rows:
+            order = self._row_to_dict(row)
+            if not order:
+                continue
+            for it in order["items"]:
+                cfg = it["config"]
+                spec_sig = build_spec_signature(cfg)
+                params = (
+                    order["created_at"],
+                    "order_created",
+                    None,
+                    None,
+                    "(historical)",
+                    None,
+                    "desktop",
+                    None,
+                    order["language"],
+                    order["customer_name"],
+                    order["customer_email"],
+                    order["order_id"],
+                    it.get("preset_id"),
+                    int(bool(it.get("customized", False))),
+                    str(cfg.get("top_style") or "tube"),
+                    _opt_float(cfg.get("top_diameter")) if cfg.get("top_style") == "tube" else None,
+                    str(cfg.get("top_measurement") or "") if cfg.get("top_style") == "tube" else None,
+                    _opt_float(cfg.get("bottom_diameter")),
+                    str(cfg.get("bottom_measurement") or ""),
+                    float(cfg.get("angle") or 0),
+                    str(cfg.get("alignment") or "center"),
+                    str(cfg.get("stopper_side") or "none"),
+                    float(cfg.get("wall_thickness") or 2.5),
+                    int(it.get("quantity", 1)),
+                    spec_sig,
+                    json.dumps(cfg, sort_keys=True),
+                    str(it.get("config_url") or order["config_url"]),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO adapter_events (
+                        created_at, event_type, visitor_id, session_id, ip_address,
+                        user_agent, device_type, referrer, language, actor_name,
+                        actor_email, order_id, preset_id, customized, top_style,
+                        top_diameter, top_measurement, bottom_diameter, bottom_measurement,
+                        angle, alignment, stopper_side, wall_thickness, quantity,
+                        spec_signature, config_json, config_url
+                    ) VALUES (
+                        ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?,
+                        ?, ?, ?, ?, ?,
+                        ?, ?, ?
+                    )
+                    """,
+                    params,
+                )
+                if order["status"] in ("paid", "printing", "posted", "reprint"):
+                    paid_params = (order["paid_at"] or order["created_at"], "order_paid") + params[2:]
+                    conn.execute(
+                        """
+                        INSERT INTO adapter_events (
+                            created_at, event_type, visitor_id, session_id, ip_address,
+                            user_agent, device_type, referrer, language, actor_name,
+                            actor_email, order_id, preset_id, customized, top_style,
+                            top_diameter, top_measurement, bottom_diameter, bottom_measurement,
+                            angle, alignment, stopper_side, wall_thickness, quantity,
+                            spec_signature, config_json, config_url
+                        ) VALUES (
+                            ?, ?, ?, ?, ?,
+                            ?, ?, ?, ?, ?,
+                            ?, ?, ?, ?, ?,
+                            ?, ?, ?, ?,
+                            ?, ?, ?, ?, ?,
+                            ?, ?, ?
+                        )
+                        """,
+                        paid_params,
+                    )
 
     def _row_to_dict(self, row: sqlite3.Row | None) -> dict[str, Any] | None:
         if row is None:
@@ -235,24 +396,48 @@ class OrderStore:
             ).fetchone()
             return self._row_to_dict(row)
 
-    def list_orders(self, status_filter: str | None = None) -> list[dict[str, Any]]:
+    def list_orders(self, status_filter: str | None = None, search_query: str = "") -> list[dict[str, Any]]:
         with self._tx() as conn:
+            clauses: list[str] = []
+            params: list[Any] = []
             if status_filter == "render_failed":
-                rows = conn.execute(
-                    "SELECT * FROM orders WHERE render_status = 'failed' ORDER BY created_at DESC"
-                ).fetchall()
+                clauses.append("render_status = 'failed'")
             elif status_filter == "reprint":
-                rows = conn.execute(
-                    "SELECT * FROM orders WHERE order_type != 'initial' OR status = 'reprint' ORDER BY created_at DESC"
-                ).fetchall()
+                clauses.append("(order_type != 'initial' OR status = 'reprint')")
             elif status_filter and status_filter != "all":
-                rows = conn.execute(
-                    "SELECT * FROM orders WHERE status = ? ORDER BY created_at DESC",
-                    (status_filter,),
+                clauses.append("status = ?")
+                params.append(status_filter)
+            q = (search_query or "").strip()
+            if q:
+                like = f"%{q}%"
+                clauses.append(
+                    "(order_id LIKE ? OR customer_name LIKE ? OR customer_email LIKE ? "
+                    "OR city LIKE ? OR postal_code LIKE ? OR COALESCE(preset_id, '') LIKE ? "
+                    "OR config_json LIKE ? OR COALESCE(items_json, '') LIKE ?)"
+                )
+                params.extend([like] * 8)
+            where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+            rows = conn.execute(
+                f"SELECT * FROM orders {where} ORDER BY created_at DESC",
+                params,
+            ).fetchall()
+            orders = [self._row_to_dict(r) for r in rows]  # type: ignore[misc]
+            if orders:
+                oids = [o["order_id"] for o in orders]
+                placeholders = ",".join("?" for _ in oids)
+                ip_rows = conn.execute(
+                    f"SELECT order_id, ip_address FROM adapter_events "
+                    f"WHERE order_id IN ({placeholders}) AND ip_address != '(historical)' "
+                    f"ORDER BY id DESC",
+                    oids,
                 ).fetchall()
-            else:
-                rows = conn.execute("SELECT * FROM orders ORDER BY created_at DESC").fetchall()
-            return [self._row_to_dict(r) for r in rows]  # type: ignore[misc]
+                ip_map: dict[str, str] = {}
+                for ir in ip_rows:
+                    if ir["order_id"] not in ip_map:
+                        ip_map[ir["order_id"]] = ir["ip_address"]
+                for o in orders:
+                    o["client_ip"] = ip_map.get(o["order_id"])
+            return orders
 
     def mark_paid_idempotent(self, mollie_payment_id: str, paid_at: str | None = None) -> tuple[bool, dict[str, Any] | None]:
         """Atomically transition an order to paid & queue its Production File render.
@@ -507,6 +692,390 @@ class OrderStore:
                 "UPDATE orders SET render_status = ?, render_error = ?, updated_at = ? WHERE order_id = ?",
                 (next_state, error[:2000], _now_iso(), order_id),
             )
+
+    def record_event(
+        self,
+        *,
+        event_type: str,
+        config_dict: dict[str, Any],
+        config_url: str,
+        ip_address: str,
+        visitor_id: str | None = None,
+        session_id: str | None = None,
+        user_agent: str | None = None,
+        device_type: str = "desktop",
+        referrer: str | None = None,
+        language: str = "nl",
+        actor_name: str | None = None,
+        actor_email: str | None = None,
+        order_id: str | None = None,
+        preset_id: str | None = None,
+        customized: bool = False,
+        quantity: int = 1,
+        dedupe_window_seconds: int = 0,
+    ) -> int | None:
+        """Record a creator try, cart add, STL download, or order event."""
+        now = _now_iso()
+        spec_sig = build_spec_signature(config_dict)
+        top_style = str(config_dict.get("top_style") or "tube")
+        top_d = _opt_float(config_dict.get("top_diameter")) if top_style == "tube" else None
+        top_m = str(config_dict.get("top_measurement") or "") if top_style == "tube" else None
+        bot_d = _opt_float(config_dict.get("bottom_diameter"))
+        bot_m = str(config_dict.get("bottom_measurement") or "")
+        angle = float(config_dict.get("angle") or 0)
+        alignment = str(config_dict.get("alignment") or "center")
+        stopper_side = str(config_dict.get("stopper_side") or "none")
+        wall = float(config_dict.get("wall_thickness") or 2.5)
+
+        with self._tx() as conn:
+            if dedupe_window_seconds > 0:
+                cutoff = (
+                    datetime.now(timezone.utc) - timedelta(seconds=dedupe_window_seconds)
+                ).isoformat(timespec="seconds")
+                if session_id:
+                    dup = conn.execute(
+                        "SELECT id FROM adapter_events WHERE event_type = ? AND session_id = ? "
+                        "AND spec_signature = ? AND created_at >= ? LIMIT 1",
+                        (event_type, session_id, spec_sig, cutoff),
+                    ).fetchone()
+                else:
+                    dup = conn.execute(
+                        "SELECT id FROM adapter_events WHERE event_type = ? AND ip_address = ? "
+                        "AND spec_signature = ? AND created_at >= ? LIMIT 1",
+                        (event_type, ip_address, spec_sig, cutoff),
+                    ).fetchone()
+                if dup is not None:
+                    return None
+
+            cur = conn.execute(
+                """
+                INSERT INTO adapter_events (
+                    created_at, event_type, visitor_id, session_id, ip_address,
+                    user_agent, device_type, referrer, language, actor_name,
+                    actor_email, order_id, preset_id, customized, top_style,
+                    top_diameter, top_measurement, bottom_diameter, bottom_measurement,
+                    angle, alignment, stopper_side, wall_thickness, quantity,
+                    spec_signature, config_json, config_url
+                ) VALUES (
+                    ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?,
+                    ?, ?, ?
+                )
+                """,
+                (
+                    now,
+                    event_type,
+                    (visitor_id or "").strip()[:64] or None,
+                    (session_id or "").strip()[:64] or None,
+                    (ip_address or "unknown").strip()[:64],
+                    (user_agent or "").strip()[:300] or None,
+                    device_type if device_type in ("mobile", "desktop", "bot") else "desktop",
+                    (referrer or "").strip()[:300] or None,
+                    "en" if language == "en" else "nl",
+                    (actor_name or "").strip()[:120] or None,
+                    (actor_email or "").strip()[:160] or None,
+                    order_id,
+                    preset_id,
+                    int(bool(customized)),
+                    top_style,
+                    top_d,
+                    top_m,
+                    bot_d,
+                    bot_m,
+                    angle,
+                    alignment,
+                    stopper_side,
+                    wall,
+                    max(1, min(99, int(quantity or 1))),
+                    spec_sig,
+                    json.dumps(config_dict, sort_keys=True),
+                    config_url[:500],
+                ),
+            )
+            return int(cur.lastrowid)
+
+    def query_activity(
+        self,
+        *,
+        days: int = 30,
+        event_type: str = "all",
+        top_style: str = "all",
+        custom_filter: str = "all",
+        preset_id: str = "",
+        feature: str = "all",
+        device: str = "all",
+        search_query: str = "",
+        group_by: str = "spec",
+        limit: int = 200,
+    ) -> dict[str, Any]:
+        """Query filtered adapter activity with market-demand grouping and KPIs."""
+        clauses: list[str] = []
+        params: list[Any] = []
+        if days > 0:
+            cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
+            clauses.append("created_at >= ?")
+            params.append(cutoff)
+        if event_type and event_type != "all":
+            clauses.append("event_type = ?")
+            params.append(event_type)
+        if top_style and top_style != "all":
+            clauses.append("top_style = ?")
+            params.append(top_style)
+        if custom_filter == "custom":
+            clauses.append("(customized = 1 OR preset_id IS NULL)")
+        elif custom_filter == "preset":
+            clauses.append("(customized = 0 AND preset_id IS NOT NULL)")
+        if preset_id:
+            if preset_id == "__custom__":
+                clauses.append("preset_id IS NULL")
+            else:
+                clauses.append("preset_id = ?")
+                params.append(preset_id)
+        if feature == "angled":
+            clauses.append("ABS(angle) > 0.001")
+        elif feature == "stopper":
+            clauses.append("stopper_side != 'none'")
+        elif feature == "edge":
+            clauses.append("alignment = 'edge'")
+        if device in ("mobile", "desktop", "bot"):
+            clauses.append("device_type = ?")
+            params.append(device)
+        q = (search_query or "").strip()
+        if q:
+            like = f"%{q}%"
+            clauses.append(
+                "(ip_address LIKE ? OR COALESCE(actor_name, '') LIKE ? "
+                "OR COALESCE(actor_email, '') LIKE ? OR COALESCE(order_id, '') LIKE ? "
+                "OR COALESCE(preset_id, '') LIKE ? OR spec_signature LIKE ? "
+                "OR COALESCE(referrer, '') LIKE ? OR COALESCE(visitor_id, '') LIKE ?)"
+            )
+            params.extend([like] * 8)
+
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        with self._tx() as conn:
+            rows = conn.execute(
+                f"SELECT * FROM adapter_events {where} ORDER BY created_at DESC, id DESC",
+                params,
+            ).fetchall()
+            # Build identity lookup from any known actor_name/actor_email by visitor_id or ip_address
+            id_rows = conn.execute(
+                "SELECT visitor_id, ip_address, actor_name, actor_email "
+                "FROM adapter_events WHERE actor_email IS NOT NULL ORDER BY id DESC"
+            ).fetchall()
+            presets_rows = conn.execute(
+                "SELECT DISTINCT preset_id FROM adapter_events WHERE preset_id IS NOT NULL ORDER BY preset_id"
+            ).fetchall()
+
+        vid_identity: dict[str, tuple[str | None, str | None]] = {}
+        ip_identity: dict[str, tuple[str | None, str | None]] = {}
+        for ir in id_rows:
+            if ir["visitor_id"] and ir["visitor_id"] not in vid_identity:
+                vid_identity[ir["visitor_id"]] = (ir["actor_name"], ir["actor_email"])
+            if ir["ip_address"] and ir["ip_address"] not in ("(historical)", "unknown") and ir["ip_address"] not in ip_identity:
+                ip_identity[ir["ip_address"]] = (ir["actor_name"], ir["actor_email"])
+
+        all_events: list[dict[str, Any]] = []
+        kpis = {
+            "total_events": 0,
+            "creator_try": 0,
+            "cart_add": 0,
+            "stl_download": 0,
+            "order_created": 0,
+            "order_paid": 0,
+            "unique_ips": 0,
+            "unique_visitors": 0,
+        }
+        ip_set: set[str] = set()
+        visitor_set: set[str] = set()
+
+        for r in rows:
+            ev = dict(r)
+            ev["customized"] = bool(ev["customized"])
+            ev["config"] = json.loads(ev["config_json"])
+            # Enrich anonymous events if same visitor or IP has a known order identity
+            if not ev["actor_email"]:
+                matched = None
+                if ev["visitor_id"] and ev["visitor_id"] in vid_identity:
+                    matched = vid_identity[ev["visitor_id"]]
+                elif ev["ip_address"] in ip_identity:
+                    matched = ip_identity[ev["ip_address"]]
+                if matched:
+                    ev["known_name"], ev["known_email"] = matched
+                else:
+                    ev["known_name"], ev["known_email"] = None, None
+            else:
+                ev["known_name"] = ev["actor_name"]
+                ev["known_email"] = ev["actor_email"]
+
+            all_events.append(ev)
+            kpis["total_events"] += 1
+            et = ev["event_type"]
+            if et in kpis:
+                kpis[et] += 1
+            if ev["ip_address"] and ev["ip_address"] != "(historical)":
+                ip_set.add(ev["ip_address"])
+            visitor_set.add(ev["known_email"] or ev["visitor_id"] or ev["ip_address"])
+
+        kpis["unique_ips"] = len(ip_set)
+        kpis["unique_visitors"] = len(visitor_set)
+
+        groups: list[dict[str, Any]] = []
+        if group_by != "none":
+            buckets: dict[str, dict[str, Any]] = {}
+
+            def add_to_bucket(
+                key: str,
+                label: str,
+                ev: dict[str, Any],
+                *,
+                subtitle: str = "",
+                filter_param: tuple[str, str] | None = None,
+            ) -> None:
+                b = buckets.get(key)
+                if b is None:
+                    b = {
+                        "key": key,
+                        "label": label,
+                        "subtitle": subtitle,
+                        "total": 0,
+                        "creator_try": 0,
+                        "cart_add": 0,
+                        "stl_download": 0,
+                        "order_created": 0,
+                        "order_paid": 0,
+                        "total_qty": 0,
+                        "ips": set(),
+                        "last_seen": ev["created_at"],
+                        "sample_config_url": ev["config_url"],
+                        "filter_param": filter_param,
+                        "top_specs": {},
+                    }
+                    buckets[key] = b
+                b["total"] += 1
+                et = ev["event_type"]
+                if et in b:
+                    b[et] += 1
+                if et in ("cart_add", "order_created", "order_paid"):
+                    b["total_qty"] += int(ev["quantity"] or 1)
+                b["ips"].add(ev["known_email"] or ev["visitor_id"] or ev["ip_address"])
+                if ev["created_at"] > b["last_seen"]:
+                    b["last_seen"] = ev["created_at"]
+                    b["sample_config_url"] = ev["config_url"]
+                sig = ev["spec_signature"]
+                b["top_specs"][sig] = b["top_specs"].get(sig, 0) + 1
+
+            for ev in all_events:
+                if group_by == "spec":
+                    sub = ev["preset_id"] or "Custom"
+                    if ev["customized"] and ev["preset_id"]:
+                        sub += " (customized)"
+                    add_to_bucket(
+                        ev["spec_signature"],
+                        ev["spec_signature"],
+                        ev,
+                        subtitle=sub,
+                        filter_param=("q", ev["spec_signature"]),
+                    )
+                elif group_by == "diameter":
+                    # Group by rounded 0.5 mm bottom diameter (and top tube diameter if custom tube)
+                    bd = ev["bottom_diameter"]
+                    if bd is not None:
+                        rounded = round(float(bd) * 2) / 2
+                        bm = "inner (slides over)" if ev["bottom_measurement"] == "inner" else "outer (slides in)"
+                        k = f"bottom:{rounded:.1f}:{ev['bottom_measurement']}"
+                        add_to_bucket(
+                            k,
+                            f"Ø {rounded:.1f} mm {bm}",
+                            ev,
+                            subtitle="Bottom end",
+                            filter_param=("q", f"Ø{rounded:.1f}"),
+                        )
+                    if ev["top_style"] == "tube" and ev["top_diameter"] is not None:
+                        td = round(float(ev["top_diameter"]) * 2) / 2
+                        tm = "inner (slides over)" if ev["top_measurement"] == "inner" else "outer (slides in)"
+                        k2 = f"top:{td:.1f}:{ev['top_measurement']}"
+                        add_to_bucket(
+                            k2,
+                            f"Ø {td:.1f} mm {tm}",
+                            ev,
+                            subtitle="Top tube end",
+                            filter_param=("q", f"Ø{td:.1f}"),
+                        )
+                    elif ev["top_style"] in ("cleantec", "dyson"):
+                        lbl = "Festool CLEANTEC D27" if ev["top_style"] == "cleantec" else "Dyson V6"
+                        add_to_bucket(
+                            f"top:{ev['top_style']}",
+                            lbl,
+                            ev,
+                            subtitle="Named top connector",
+                            filter_param=("top_style", ev["top_style"]),
+                        )
+                elif group_by == "preset":
+                    pid = ev["preset_id"] or "__custom__"
+                    lbl = ev["preset_id"] or "Custom from scratch"
+                    if ev["preset_id"] and ev["customized"]:
+                        k = f"{pid}:custom"
+                        lbl = f"{ev['preset_id']} (customized)"
+                    else:
+                        k = pid
+                    add_to_bucket(
+                        k,
+                        lbl,
+                        ev,
+                        subtitle=ev["top_style"],
+                        filter_param=("preset_id", pid),
+                    )
+                elif group_by == "visitor":
+                    v_key = ev["known_email"] or ev["ip_address"]
+                    if ev["known_name"] and ev["known_email"]:
+                        lbl = f"{ev['known_name']} ({ev['known_email']})"
+                        sub = f"IP {ev['ip_address']} · {ev['device_type']}"
+                    else:
+                        lbl = ev["ip_address"]
+                        sub = f"{ev['device_type']} · {ev['language'].upper()}"
+                    add_to_bucket(
+                        v_key,
+                        lbl,
+                        ev,
+                        subtitle=sub,
+                        filter_param=("q", ev["known_email"] or ev["ip_address"]),
+                    )
+                elif group_by == "day":
+                    day = ev["created_at"][:10]
+                    add_to_bucket(day, day, ev, subtitle="UTC date")
+
+            for b in buckets.values():
+                b["unique_visitors"] = len(b["ips"])
+                del b["ips"]
+                top_sorted = sorted(b["top_specs"].items(), key=lambda x: -x[1])[:3]
+                b["top_specs_list"] = [s for s, _ in top_sorted]
+                del b["top_specs"]
+                groups.append(b)
+
+            if group_by == "day":
+                groups.sort(key=lambda x: x["key"], reverse=True)
+            else:
+                groups.sort(
+                    key=lambda x: (
+                        x["order_paid"],
+                        x["order_created"] + x["stl_download"] + x["cart_add"],
+                        x["unique_visitors"],
+                        x["total"],
+                        x["last_seen"],
+                    ),
+                    reverse=True,
+                )
+
+        return {
+            "kpis": kpis,
+            "groups": groups[:100],
+            "events": all_events[:limit],
+            "total_matching_events": len(all_events),
+            "presets_seen": [r[0] for r in presets_rows],
+        }
 
     def ping(self) -> bool:
         with self._tx() as conn:

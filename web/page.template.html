@@ -2154,6 +2154,67 @@ ___SELLER_JSON___
 
     const CART_STORAGE_KEY = "vacuum_cart_v1";
     const CHECKOUT_STORAGE_KEY = "vacuum_checkout_v1";
+    const VISITOR_STORAGE_KEY = "vacuum_vid_v1";
+    const SESSION_STORAGE_KEY = "vacuum_sid_v1";
+
+    function randomToken(prefix) {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return prefix + "_" + window.crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+      }
+      return prefix + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    }
+
+    function getVisitorIds() {
+      let vid = "";
+      let sid = "";
+      try {
+        vid = localStorage.getItem(VISITOR_STORAGE_KEY) || "";
+        if (!vid) { vid = randomToken("v"); localStorage.setItem(VISITOR_STORAGE_KEY, vid); }
+      } catch (e) { /* ignore */ }
+      try {
+        sid = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
+        if (!sid) { sid = randomToken("s"); sessionStorage.setItem(SESSION_STORAGE_KEY, sid); }
+      } catch (e) { /* ignore */ }
+      return { visitor_id: vid, session_id: sid, referrer: document.referrer || "" };
+    }
+
+    let telemetryTimer = null;
+    let lastTryFp = "";
+    let userInteracted = false;
+
+    function sendTelemetry(eventType, cfg, qty) {
+      if (location.protocol === "file:") return;
+      try {
+        const ids = getVisitorIds();
+        fetch(`${basePath()}/api/telemetry`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          keepalive: true,
+          body: JSON.stringify({
+            event_type: eventType,
+            configuration: cfg,
+            quantity: qty || 1,
+            visitor_id: ids.visitor_id,
+            session_id: ids.session_id,
+            referrer: ids.referrer,
+          }),
+        }).catch(() => {});
+      } catch (e) { /* silent */ }
+    }
+
+    function markUserInteraction() {
+      userInteracted = true;
+      if (telemetryTimer) clearTimeout(telemetryTimer);
+      telemetryTimer = setTimeout(() => {
+        const spec = describe();
+        if (spec.error) return;
+        const cfg = configPayload();
+        const fp = configFingerprint(cfg);
+        if (fp === lastTryFp) return;
+        lastTryFp = fp;
+        sendTelemetry("creator_try", cfg, appState.quantity);
+      }, 3500);
+    }
     const CHECKOUT_FIELD_MAP = [
       ["c-name", "customer_name"],
       ["c-email", "customer_email"],
@@ -3089,6 +3150,7 @@ ___SELLER_JSON___
         }
       }
       saveCart();
+      sendTelemetry("cart_add", cfg, qty);
       const fb = document.getElementById("cart-feedback");
       document.getElementById("cart-feedback-text").textContent = COPY[appState.lang].cartAddedMsg;
       fb.hidden = false;
@@ -3283,10 +3345,16 @@ ___SELLER_JSON___
       refresh();
       try {
         const endpoint = `${basePath()}/api/stl`;
+        const ids = getVisitorIds();
         const resp = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(configPayload()),
+          body: JSON.stringify({
+            configuration: configPayload(),
+            visitor_id: ids.visitor_id,
+            session_id: ids.session_id,
+            referrer: ids.referrer,
+          }),
         });
         if (!resp.ok) {
           const detail = (await resp.text()).trim();
@@ -3321,6 +3389,7 @@ ___SELLER_JSON___
       appState.orderBusy = true;
       refresh();
       try {
+        const ids = getVisitorIds();
         const orderBody = {
           customer_name: document.getElementById("c-name").value.trim(),
           customer_email: document.getElementById("c-email").value.trim(),
@@ -3328,6 +3397,9 @@ ___SELLER_JSON___
           house_number: document.getElementById("c-house").value.trim(),
           postal_code: document.getElementById("c-postcode").value.trim(),
           city: document.getElementById("c-city").value.trim(),
+          visitor_id: ids.visitor_id,
+          session_id: ids.session_id,
+          referrer: ids.referrer,
         };
         if (usingCart) {
           orderBody.items = appState.cart.map((it) => ({
@@ -3359,7 +3431,7 @@ ___SELLER_JSON___
 
     document.getElementById("lang-nl").addEventListener("click", () => { appState.lang = "nl"; renderCopy(); refresh(); });
     document.getElementById("lang-en").addEventListener("click", () => { appState.lang = "en"; renderCopy(); refresh(); });
-    document.getElementById("btn-custom-start").addEventListener("click", () => { applyPreset(null); refresh(); });
+    document.getElementById("btn-custom-start").addEventListener("click", () => { applyPreset(null); markUserInteraction(); refresh(); });
     document.getElementById("btn-add-to-cart").addEventListener("click", addCurrentToCart);
     document.getElementById("btn-cancel-edit").addEventListener("click", () => { appState.editingCartId = null; refresh(); });
     document.getElementById("btn-top-cart").addEventListener("click", scrollToCart);
@@ -3431,18 +3503,19 @@ ___SELLER_JSON___
       const catBtn = e.target.closest("button[data-cat]");
       if (catBtn) { appState.cat = catBtn.dataset.cat; refresh(); return; }
       const presetBtn = e.target.closest("button[data-preset]");
-      if (presetBtn) { applyPreset(presetBtn.dataset.preset); refresh(); return; }
+      if (presetBtn) { applyPreset(presetBtn.dataset.preset); markUserInteraction(); refresh(); return; }
       const radioBtn = e.target.closest("button[data-radio]");
       if (radioBtn) {
         appState[radioBtn.dataset.radio] = radioBtn.dataset.val;
         if (radioBtn.dataset.radio === "top_style" && radioBtn.dataset.val === "tube" && !Number.isFinite(appState.top_diameter)) {
           appState.top_diameter = 35.0;
         }
+        markUserInteraction();
         refresh();
         return;
       }
       const qBtn = e.target.closest("button[data-quick-field]");
-      if (qBtn) { appState[qBtn.dataset.quickField] = Number(qBtn.dataset.quickVal); refresh(); return; }
+      if (qBtn) { appState[qBtn.dataset.quickField] = Number(qBtn.dataset.quickVal); markUserInteraction(); refresh(); return; }
       const nBtn = e.target.closest("button[data-nudge]");
       if (nBtn) {
         const field = nBtn.dataset.nudge;
@@ -3455,6 +3528,7 @@ ___SELLER_JSON___
           print_allowance: [0.0, 0.6], stopper_length: [1, 40], stopper_height: [0.5, 20],
         }[field] || [-999, 999];
         appState[field] = Math.max(bounds[0], Math.min(bounds[1], Math.round((cur + delta) * 100) / 100));
+        markUserInteraction();
         refresh();
       }
     });
@@ -3464,11 +3538,12 @@ ___SELLER_JSON___
       document.getElementById(id).addEventListener("input", (e) => {
         const raw = e.target.value.trim();
         appState[id] = raw === "" ? null : Number(raw);
+        markUserInteraction();
         refresh();
       });
     });
-    document.getElementById("angle-range").addEventListener("input", (e) => { appState.angle = Number(e.target.value); refresh(); });
-    document.getElementById("optimize").addEventListener("change", (e) => { appState.optimize = e.target.checked; refresh(); });
+    document.getElementById("angle-range").addEventListener("input", (e) => { appState.angle = Number(e.target.value); markUserInteraction(); refresh(); });
+    document.getElementById("optimize").addEventListener("change", (e) => { appState.optimize = e.target.checked; markUserInteraction(); refresh(); });
 
     function scrollBackToBuilder() {
       const target = document.getElementById("adapter-form") || document.body;

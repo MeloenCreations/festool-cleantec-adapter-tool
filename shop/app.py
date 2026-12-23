@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import base64
+import csv
+import io
 import json
 import logging
 import re
 import shutil
+import time
 import uuid
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -30,6 +34,35 @@ security = HTTPBasic()
 logger = logging.getLogger("vacuum_shop")
 
 
+def extract_client_ip(request: Request) -> str:
+    """Extract the real visitor IP behind Caddy / reverse proxies."""
+    cf_ip = (request.headers.get("cf-connecting-ip") or "").strip()
+    if cf_ip:
+        return cf_ip[:64]
+    xff = (request.headers.get("x-forwarded-for") or "").strip()
+    if xff:
+        first = xff.split(",")[0].strip()
+        if first:
+            return first[:64]
+    xri = (request.headers.get("x-real-ip") or "").strip()
+    if xri:
+        return xri[:64]
+    if request.client and request.client.host:
+        return str(request.client.host)[:64]
+    return "unknown"
+
+
+def classify_device(user_agent: str) -> str:
+    ua = (user_agent or "").lower()
+    if not ua:
+        return "desktop"
+    if any(tok in ua for tok in ("bot", "crawler", "spider", "slurp", "headless", "curl/", "wget/", "python-httpx")):
+        return "bot"
+    if any(tok in ua for tok in ("iphone", "ipad", "ipod", "android", "mobile", "webos", "blackberry")):
+        return "mobile"
+    return "desktop"
+
+
 class OrderItemInput(BaseModel):
     configuration: dict[str, Any]
     quantity: int = 1
@@ -45,6 +78,9 @@ class OrderCreateRequest(BaseModel):
     house_number: str
     postal_code: str
     city: str
+    visitor_id: str | None = None
+    session_id: str | None = None
+    referrer: str | None = None
 
 
 def create_app(
@@ -62,6 +98,7 @@ def create_app(
     worker = RenderWorker(store, cfg, stl_renderer=stl_renderer)
     public_stl = PublicStlService(cfg, stl_renderer=stl_renderer)
     nl_address_cache: dict[tuple[str, str], dict[str, Any]] = {}
+    telemetry_hits: dict[str, deque[float]] = defaultdict(deque)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -125,6 +162,30 @@ def create_app(
             )
             if transitioned and order is not None:
                 worker.notify()
+                try:
+                    # Record order_paid event(s) linked to the same order & original client IP if known
+                    orig_ip = "unknown"
+                    existing_evs = store.query_activity(days=0, search_query=order["order_id"], group_by="none", limit=10)["events"]
+                    for ev in existing_evs:
+                        if ev.get("order_id") == order["order_id"] and ev.get("ip_address"):
+                            orig_ip = ev["ip_address"]
+                            break
+                    for it in domain.order_items(order):
+                        store.record_event(
+                            event_type="order_paid",
+                            config_dict=it["config"],
+                            config_url=it.get("config_url") or order["config_url"],
+                            ip_address=orig_ip,
+                            language=order["language"],
+                            actor_name=order["customer_name"],
+                            actor_email=order["customer_email"],
+                            order_id=order["order_id"],
+                            preset_id=it.get("preset_id"),
+                            customized=bool(it.get("customized", False)),
+                            quantity=int(it.get("quantity", 1)),
+                        )
+                except Exception:  # noqa: BLE001
+                    logger.exception("Failed to record order_paid activity for %s", order["order_id"])
                 try:
                     provider = await mail.send_order_confirmation(order)
                     logger.info("Sent confirmation email for %s via %s", order["order_id"], provider)
@@ -288,11 +349,58 @@ def create_app(
         result = domain.evaluate(config, quantity=quantity)
         return JSONResponse(result.to_dict())
 
+    @router.post("/api/telemetry")
+    async def api_telemetry(request: Request) -> JSONResponse:
+        try:
+            payload = await request.json()
+        except Exception:  # noqa: BLE001
+            return JSONResponse({"ok": False})
+        if not isinstance(payload, dict):
+            return JSONResponse({"ok": False})
+        event_type = str(payload.get("event_type") or "").strip()
+        if event_type not in ("creator_try", "cart_add"):
+            return JSONResponse({"ok": False})
+
+        client_ip = extract_client_ip(request)
+        now_m = time.monotonic()
+        dq = telemetry_hits[client_ip]
+        while dq and now_m - dq[0] > 3600.0:
+            dq.popleft()
+        if len(dq) >= 180:
+            return JSONResponse({"ok": True, "throttled": True})
+        dq.append(now_m)
+
+        raw_cfg = payload.get("configuration")
+        if not isinstance(raw_cfg, dict):
+            return JSONResponse({"ok": False})
+        config = domain.config_from_dict(raw_cfg)
+        qty = max(1, min(20, int(payload.get("quantity") or 1)))
+        ev = domain.evaluate(config, quantity=qty)
+        ua = request.headers.get("user-agent") or ""
+        ref = str(payload.get("referrer") or request.headers.get("referer") or "").strip()
+        store.record_event(
+            event_type=event_type,
+            config_dict=config.to_dict(),
+            config_url=ev.url_query,
+            ip_address=client_ip,
+            visitor_id=str(payload.get("visitor_id") or ""),
+            session_id=str(payload.get("session_id") or ""),
+            user_agent=ua,
+            device_type=classify_device(ua),
+            referrer=ref,
+            language=config.lang,
+            preset_id=ev.preset_id,
+            customized=ev.customized,
+            quantity=qty,
+            dedupe_window_seconds=600 if event_type == "creator_try" else 0,
+        )
+        return JSONResponse({"ok": True})
+
     @router.post("/api/stl")
     async def api_free_stl(request: Request) -> Response:
         payload = await request.json()
         config = domain.config_from_dict(payload.get("configuration", payload))
-        client_ip = request.client.host if request.client else "unknown"
+        client_ip = extract_client_ip(request)
         try:
             stl_bytes = await public_stl.render_or_cached(config, client_ip=client_ip)
         except ValueError as exc:
@@ -301,6 +409,26 @@ def create_app(
             raise HTTPException(status_code=429, detail=str(exc)) from exc
         except RuntimeError as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
+        try:
+            ev = domain.evaluate(config, quantity=1)
+            ua = request.headers.get("user-agent") or ""
+            store.record_event(
+                event_type="stl_download",
+                config_dict=config.to_dict(),
+                config_url=ev.url_query,
+                ip_address=client_ip,
+                visitor_id=str(payload.get("visitor_id") or request.headers.get("x-visitor-id") or ""),
+                session_id=str(payload.get("session_id") or request.headers.get("x-session-id") or ""),
+                user_agent=ua,
+                device_type=classify_device(ua),
+                referrer=str(payload.get("referrer") or request.headers.get("referer") or ""),
+                language=config.lang,
+                preset_id=ev.preset_id,
+                customized=ev.customized,
+                quantity=1,
+            )
+        except Exception:  # noqa: BLE001
+            logger.exception("Failed to log stl_download activity event")
         return Response(
             content=stl_bytes,
             media_type="model/stl",
@@ -308,7 +436,7 @@ def create_app(
         )
 
     @router.post("/api/orders")
-    async def api_create_order(body: OrderCreateRequest) -> JSONResponse:
+    async def api_create_order(body: OrderCreateRequest, request: Request) -> JSONResponse:
         raw_items: list[tuple[domain.Configuration, int]] = []
         if body.items is not None:
             for it in body.items:
@@ -375,6 +503,31 @@ def create_app(
             raise HTTPException(status_code=502, detail=str(exc)) from exc
 
         store.set_mollie_payment_id(order["order_id"], payment["id"])
+        try:
+            client_ip = extract_client_ip(request)
+            ua = request.headers.get("user-agent") or ""
+            ref = str(body.referrer or request.headers.get("referer") or "")
+            for it in domain.order_items(order):
+                store.record_event(
+                    event_type="order_created",
+                    config_dict=it["config"],
+                    config_url=it.get("config_url") or order["config_url"],
+                    ip_address=client_ip,
+                    visitor_id=body.visitor_id or "",
+                    session_id=body.session_id or "",
+                    user_agent=ua,
+                    device_type=classify_device(ua),
+                    referrer=ref,
+                    language=lang,
+                    actor_name=order["customer_name"],
+                    actor_email=order["customer_email"],
+                    order_id=order["order_id"],
+                    preset_id=it.get("preset_id"),
+                    customized=bool(it.get("customized", False)),
+                    quantity=int(it.get("quantity", 1)),
+                )
+        except Exception:  # noqa: BLE001
+            logger.exception("Failed to log order_created activity for %s", order["order_id"])
         return JSONResponse(
             {
                 "order_id": order["order_id"],
@@ -432,11 +585,102 @@ def create_app(
     @router.get("/admin", response_class=HTMLResponse)
     async def admin_dashboard(
         status: str = "all",
+        q: str = "",
         flash: str = "",
         _user: str = Depends(require_admin),
     ) -> HTMLResponse:
-        orders = store.list_orders(status_filter=status)
-        return HTMLResponse(admin_views.render_admin_dashboard(orders, status, cfg, flash=flash))
+        orders = store.list_orders(status_filter=status, search_query=q)
+        return HTMLResponse(
+            admin_views.render_admin_dashboard(orders, status, cfg, flash=flash, search_query=q)
+        )
+
+    @router.get("/admin/activity", response_class=HTMLResponse)
+    async def admin_activity(
+        days: int = 30,
+        event_type: str = "all",
+        top_style: str = "all",
+        custom_filter: str = "all",
+        preset_id: str = "",
+        feature: str = "all",
+        device: str = "all",
+        q: str = "",
+        group_by: str = "spec",
+        _user: str = Depends(require_admin),
+    ) -> HTMLResponse:
+        filters = {
+            "days": days if days in (0, 1, 7, 30, 90) else 30,
+            "event_type": event_type,
+            "top_style": top_style,
+            "custom_filter": custom_filter,
+            "preset_id": preset_id,
+            "feature": feature,
+            "device": device,
+            "q": q,
+            "group_by": group_by if group_by in ("spec", "diameter", "preset", "visitor", "day", "none") else "spec",
+        }
+        data = store.query_activity(
+            days=filters["days"],
+            event_type=filters["event_type"],
+            top_style=filters["top_style"],
+            custom_filter=filters["custom_filter"],
+            preset_id=filters["preset_id"],
+            feature=filters["feature"],
+            device=filters["device"],
+            search_query=filters["q"],
+            group_by=filters["group_by"],
+            limit=150,
+        )
+        return HTMLResponse(admin_views.render_activity_dashboard(data, filters, cfg))
+
+    @router.get("/admin/activity.csv")
+    async def admin_activity_csv(
+        days: int = 30,
+        event_type: str = "all",
+        top_style: str = "all",
+        custom_filter: str = "all",
+        preset_id: str = "",
+        feature: str = "all",
+        device: str = "all",
+        q: str = "",
+        _user: str = Depends(require_admin),
+    ) -> Response:
+        data = store.query_activity(
+            days=days if days in (0, 1, 7, 30, 90) else 30,
+            event_type=event_type,
+            top_style=top_style,
+            custom_filter=custom_filter,
+            preset_id=preset_id,
+            feature=feature,
+            device=device,
+            search_query=q,
+            group_by="none",
+            limit=2000,
+        )
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow([
+            "timestamp_utc", "event_type", "who_name", "who_email", "ip_address",
+            "device", "language", "order_id", "preset_id", "customized",
+            "spec_signature", "top_style", "top_diameter", "top_measurement",
+            "bottom_diameter", "bottom_measurement", "angle", "alignment",
+            "stopper_side", "wall_thickness", "quantity", "referrer",
+        ])
+        for ev in data["events"]:
+            writer.writerow([
+                ev["created_at"], ev["event_type"], ev.get("known_name") or "",
+                ev.get("known_email") or "", ev["ip_address"], ev["device_type"],
+                ev["language"], ev.get("order_id") or "", ev.get("preset_id") or "custom",
+                "yes" if ev["customized"] else "no", ev["spec_signature"],
+                ev["top_style"], ev.get("top_diameter") or "", ev.get("top_measurement") or "",
+                ev.get("bottom_diameter") or "", ev.get("bottom_measurement") or "",
+                ev["angle"], ev["alignment"], ev["stopper_side"], ev["wall_thickness"],
+                ev["quantity"], ev.get("referrer") or "",
+            ])
+        return Response(
+            content=buf.getvalue().encode("utf-8"),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="vacuumadapter-activity.csv"'},
+        )
 
     @router.post("/admin/orders/{order_id}/status")
     async def admin_update_status(

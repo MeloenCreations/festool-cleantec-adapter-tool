@@ -1,10 +1,12 @@
-"""Server-rendered HTML views for Order Return Page, /vacuum/admin, and Packing Slip."""
+"""Server-rendered mobile-first HTML views for Order Return Page, /admin, /admin/activity, and Packing Slip."""
 
 from __future__ import annotations
 
 import html
 import json
+from datetime import datetime
 from typing import Any
+from urllib.parse import urlencode, urlparse
 
 from shop import domain
 from shop.config import Settings
@@ -15,47 +17,173 @@ BASE_STYLE = """
     --paper: #f2f5f8; --card: #ffffff; --well: #f7f9fb;
     --slate: #16202a; --green: #1d5fd6; --green-dark: #154ab0; --green-tint: #ebf2fe;
     --emerald: #0f7a52; --emerald-tint: #e8f6f0;
+    --purple: #6941c6; --purple-bg: #f4f0ff;
     --warn: #b85d14; --warn-bg: #fdf3e7; --danger: #b42318; --danger-bg: #fef3f2;
   }
   * { box-sizing: border-box; }
+  html, body { max-width: 100%; overflow-x: hidden; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  main { max-width: 1160px; margin: 0 auto; padding: 24px 20px 60px; }
+  main { max-width: 1160px; margin: 0 auto; padding: 18px 16px 64px; }
   h1, h2, h3 { margin: 0 0 8px; color: var(--slate); letter-spacing: -0.02em; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  a { color: var(--green); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
   .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
-  .badge { display: inline-block; padding: 4px 8px; border-radius: 5px; font: 600 11.5px/1 "IBM Plex Mono", ui-monospace, Menlo, monospace; text-transform: uppercase; }
-  .badge.paid, .badge.ready, .badge.posted { background: var(--emerald-tint); color: var(--emerald); }
-  .badge.pending_payment, .badge.queued, .badge.rendering, .badge.printing { background: var(--warn-bg); color: var(--warn); }
+  .badge { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 5px; font: 700 11px/1.1 "IBM Plex Mono", ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
+  .badge.paid, .badge.ready, .badge.posted, .badge.order_paid { background: var(--emerald-tint); color: var(--emerald); }
+  .badge.pending_payment, .badge.queued, .badge.rendering, .badge.printing, .badge.order_created { background: var(--warn-bg); color: var(--warn); }
   .badge.failed, .badge.canceled, .badge.expired { background: var(--danger-bg); color: var(--danger); }
-  .badge.reprint { background: var(--green-tint); color: var(--green-dark); }
+  .badge.reprint, .badge.stl_download { background: var(--green-tint); color: var(--green-dark); }
+  .badge.cart_add { background: var(--purple-bg); color: var(--purple); }
+  .badge.creator_try { background: #eef2f6; color: #334155; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: var(--well); border: 1px solid var(--line); font-size: 12px; color: var(--muted); text-decoration: none; }
+  a.chip:hover { border-color: var(--green); color: var(--green); }
   a.btn, button.btn {
-    display: inline-block; padding: 8px 12px; border-radius: 7px; border: 1px solid var(--line);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 38px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line);
     background: var(--card); color: var(--ink); text-decoration: none; cursor: pointer; font: 600 13px/1.2 inherit;
   }
   a.btn.primary, button.btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
   a.btn:hover, button.btn:hover { border-color: var(--green); }
+  a.btn.sm, button.btn.sm { min-height: 32px; padding: 5px 10px; font-size: 12.5px; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 11px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 13.5px; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 13.5px; }
   th { font-size: 12px; font-weight: 700; color: var(--muted); }
-  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-  .tabs a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 13px; }
-  .tabs a.active { background: var(--slate); color: #fff; border-color: var(--slate); }
-  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  input[type="text"], input[type="number"] { padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-  .topbar { background: var(--slate); color: #f8fafc; border-bottom: 1px solid #243342; }
-  .topbar-inner { max-width: 1160px; margin: 0 auto; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  input[type="text"], input[type="search"], input[type="number"], select {
+    padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 14px;
+    background: #fff; color: var(--ink); min-height: 38px; max-width: 100%;
+  }
+  .topbar { background: var(--slate); color: #f8fafc; border-bottom: 2px solid #4ee6ae; }
+  .topbar-inner { max-width: 1160px; margin: 0 auto; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
   .topbar-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #f8fafc; }
-  .topbar-mark { width: 26px; height: 26px; border-radius: 6px; background: var(--green); display: inline-flex; align-items: center; justify-content: center; font: 700 12px/1 "IBM Plex Mono", monospace; }
-  .topbar-name { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+  .topbar-mark { width: 30px; height: 30px; border-radius: 7px; background: var(--green); display: inline-flex; align-items: center; justify-content: center; font: 700 12px/1 "IBM Plex Mono", monospace; flex: none; }
+  .topbar-name { font-weight: 700; font-size: 14.5px; letter-spacing: -0.01em; line-height: 1.2; }
   .topbar-sub { font-size: 12px; color: #94a3b8; }
-  .topbar a.btn { background: transparent; border-color: rgba(255,255,255,0.22); color: #f8fafc; }
-  .topbar a.btn:hover { border-color: #fff; background: rgba(255,255,255,0.08); }
-  details summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--green-dark); }
+  .topbar-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .topbar-nav a {
+    display: inline-flex; align-items: center; min-height: 34px; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.2); color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600;
+  }
+  .topbar-nav a:hover { border-color: #fff; background: rgba(255,255,255,0.08); }
+  .topbar-nav a.active { background: #4ee6ae; color: #0c261d; border-color: #4ee6ae; font-weight: 700; }
+
+  /* Filter tabs & KPIs */
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; -webkit-overflow-scrolling: touch; }
+  .tabs a { flex: none; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .tabs a.active { background: var(--slate); color: #fff; border-color: var(--slate); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .kpi-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .kpi-val { font: 800 22px/1.2 "IBM Plex Mono", ui-monospace, monospace; color: var(--slate); margin-top: 4px; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Mobile-first Order Cards */
+  .order-list { display: grid; gap: 14px; }
+  .order-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .order-card-head {
+    background: var(--well); border-bottom: 1px solid var(--line); padding: 12px 14px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;
+  }
+  .order-head-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .order-id { font: 800 15.5px/1.2 "IBM Plex Mono", ui-monospace, monospace; color: var(--slate); }
+  .order-head-right { text-align: right; }
+  .order-total { font: 800 16px/1.2 "IBM Plex Mono", ui-monospace, monospace; color: var(--green); }
+  .order-date { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .order-card-body { padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 14px; }
+  .order-section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+  .customer-box { background: var(--well); border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; font-size: 13.5px; }
+  .customer-box a { word-break: break-all; }
+  .item-stack { display: grid; gap: 8px; }
+  .item-box { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; background: #fff; }
+  .item-box-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .item-meta { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  .item-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .order-card-foot { border-top: 1px solid var(--line); padding: 12px 14px; background: #fafcfe; display: grid; gap: 10px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .post-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .post-form input[type="text"] { flex: 1 1 180px; }
+  details summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--green-dark); padding: 4px 0; }
+
+  /* Activity Filters & Demand Cards */
+  .search-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .search-bar input { flex: 1 1 220px; }
+  .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+  .filter-field label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .filter-field select, .filter-field input { width: 100%; }
+  .filter-field.full { grid-column: 1 / -1; }
+
+  .group-list, .event-list { display: grid; gap: 10px; }
+  .demand-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .demand-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  .demand-title { font-weight: 700; font-size: 14.5px; color: var(--slate); word-break: break-word; }
+  .demand-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .bar-track { height: 6px; border-radius: 999px; background: #e8eef4; overflow: hidden; margin: 8px 0; }
+  .bar-fill { height: 100%; background: var(--green); border-radius: 999px; }
+  .stat-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .stat-pill { font: 600 12px/1.2 "IBM Plex Mono", ui-monospace, monospace; padding: 4px 8px; border-radius: 6px; background: var(--well); border: 1px solid var(--line); color: var(--ink); }
+  .stat-pill.paid { background: var(--emerald-tint); border-color: #b7e4d1; color: var(--emerald); }
+  .stat-pill.stl { background: var(--green-tint); border-color: #c7dafa; color: var(--green-dark); }
+  .stat-pill.cart { background: var(--purple-bg); border-color: #ddd6fe; color: var(--purple); }
+  .stat-pill.ord { background: var(--warn-bg); border-color: #f7d9b4; color: var(--warn); }
+
+  @media (max-width: 760px) {
+    main { padding: 14px 12px 56px; }
+    .order-card-body { grid-template-columns: 1fr; }
+    .order-head-right { text-align: left; width: 100%; display: flex; justify-content: space-between; align-items: baseline; border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 2px; }
+    .topbar-sub { display: none; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .post-form button { width: 100%; }
+  }
 """
 
 
 def _esc(val: Any) -> str:
     return html.escape("" if val is None else str(val), quote=True)
+
+
+def _fmt_ts(iso_str: str | None) -> str:
+    if not iso_str:
+        return "—"
+    try:
+        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
+        return dt.strftime("%d %b %H:%M UTC")
+    except ValueError:
+        return str(iso_str)[:16]
+
+
+def _short_ref(ref: str | None) -> str:
+    if not ref:
+        return ""
+    try:
+        parsed = urlparse(ref)
+        host = (parsed.netloc or "").lower()
+        if not host or "vacuumadapter.com" in host or "meloencreations.com" in host:
+            return ""
+        return host
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _render_admin_topbar(settings: Settings, active: str) -> str:
+    base = settings.external_path_prefix
+    return f"""
+      <header class="topbar">
+        <div class="topbar-inner">
+          <a class="topbar-brand" href="{_esc(base)}/admin">
+            <span class="topbar-mark">VA</span>
+            <div>
+              <div class="topbar-name">Workshop Admin — {_esc(settings.shop_company_name)}</div>
+              <div class="topbar-sub">Orders, STL/SCAD production files &amp; market demand insights</div>
+            </div>
+          </a>
+          <nav class="topbar-nav">
+            <a href="{_esc(base)}/admin" class="{"active" if active == "orders" else ""}">Orders</a>
+            <a href="{_esc(base)}/admin/activity" class="{"active" if active == "activity" else ""}">Market &amp; Activity</a>
+            <a href="{_esc(base)}/">← Shop</a>
+          </nav>
+        </div>
+      </header>
+    """
 
 
 def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
@@ -173,13 +301,15 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
   <header class="topbar">
     <div class="topbar-inner" style="max-width:740px">
       <a class="topbar-brand" href="{_esc(base)}/">
-        <span class="topbar-mark">MC</span>
+        <span class="topbar-mark">VA</span>
         <span>
-          <span class="topbar-name">{_esc(settings.shop_company_name)}</span>
+          <span class="topbar-name">vacuumadapter.com</span>
           <span class="topbar-sub"> · {"Bestelstatus" if lang == "nl" else "Order status"}</span>
         </span>
       </a>
-      <a class="btn" href="{_esc(base)}/">← {"Configurator" if lang == "nl" else "Configurator"}</a>
+      <nav class="topbar-nav">
+        <a href="{_esc(base)}/">← Configurator</a>
+      </nav>
     </div>
   </header>
   <main style="max-width:740px">
@@ -217,6 +347,7 @@ def render_admin_dashboard(
     status_filter: str,
     settings: Settings,
     flash: str = "",
+    search_query: str = "",
 ) -> str:
     base = settings.external_path_prefix
     filters = [
@@ -226,104 +357,131 @@ def render_admin_dashboard(
         ("posted", "Posted"),
         ("reprint", "Reprints"),
         ("render_failed", "Render Failed"),
-        ("pending_payment", "Pending Payment"),
+        ("pending_payment", "Pending"),
     ]
+    q_suffix = f"&q={_esc(search_query)}" if search_query else ""
     tabs_html = "".join(
-        f'<a href="{_esc(base)}/admin?status={f}" class="{"active" if f == status_filter else ""}">{lbl}</a>'
+        f'<a href="{_esc(base)}/admin?status={f}{q_suffix}" class="{"active" if f == status_filter else ""}">{lbl}</a>'
         for f, lbl in filters
     )
 
-    rows_html = []
+    paid_orders = [o for o in orders if o["status"] in ("paid", "printing", "posted", "reprint")]
+    paid_revenue = sum(int(o["total_cents"]) for o in paid_orders)
+    to_print = sum(1 for o in orders if o["status"] in ("paid", "printing"))
+    total_units = sum(int(o["quantity"]) for o in paid_orders)
+
+    cards_html = []
     for o in orders:
         oid = o["order_id"]
         items = domain.order_items(o)
         item_count = len(items)
         first_cfg = domain.config_from_dict(items[0]["config"])
-        parent_tag = f' <span class="badge reprint">Reprint of {_esc(o["parent_order_id"])}</span>' if o.get("parent_order_id") else ""
-        render_err = f'<div style="color:var(--danger);font-size:12px;margin-top:4px">{_esc(o["render_error"])}</div>' if o.get("render_error") else ""
+        parent_tag = f'<span class="badge reprint">Reprint of {_esc(o["parent_order_id"])}</span>' if o.get("parent_order_id") else ""
+        render_err = f'<div style="color:var(--danger);font-size:12px;margin-top:6px">Render error: {_esc(o["render_error"])}</div>' if o.get("render_error") else ""
+        ip_chip = (
+            f'<div style="margin-top:6px"><a class="chip mono" href="{_esc(base)}/admin/activity?days=0&amp;q={_esc(o["client_ip"])}">IP {_esc(o["client_ip"])} →</a></div>'
+            if o.get("client_ip")
+            else ""
+        )
 
-        config_blocks = []
-        file_links_parts = []
+        item_boxes = []
         reprint_item_options = []
         for idx, it in enumerate(items, start=1):
             it_idx = int(it.get("item_index", idx))
             it_cfg = domain.config_from_dict(it["config"])
             top_desc, bottom_desc = domain.describe_ends_bilingual(it_cfg, lang="en")
-            it_custom = ' <span class="badge pending_payment">Customized</span>' if it.get("customized") else ""
-            header_prefix = f'<strong>#{it_idx} ({int(it.get("quantity", 1))}×)</strong> · ' if item_count > 1 else ""
-            sep_style = "padding-top:6px;margin-top:6px;border-top:1px dashed var(--line);" if idx > 1 else ""
-            config_blocks.append(f"""
-              <div style="{sep_style}">
-                <div>{header_prefix}Preset: <span class="mono">{_esc(it.get('preset_id') or 'custom')}</span>{it_custom}</div>
-                <div style="font-size:12.5px">Top: {_esc(top_desc)}</div>
-                <div style="font-size:12.5px">Bottom: {_esc(bottom_desc)}</div>
-                <div style="font-size:12px;color:var(--muted)">Wall {it_cfg.wall_thickness:.1f} mm · Angle {it_cfg.angle:g}° · Stopper {it_cfg.stopper_side} · Qty {int(it.get('quantity', 1))}</div>
-              </div>
-            """)
+            it_custom = '<span class="badge pending_payment">Customized</span>' if it.get("customized") else ""
             stem = domain.artifact_stem(oid, it_idx, item_count)
             it_ready = it.get("render_status") == "ready" or o["render_status"] == "ready"
+            lbl_suffix = f" #{it_idx}" if item_count > 1 else ""
+            files_html = ""
             if it_ready:
-                lbl_suffix = f" #{it_idx}" if item_count > 1 else ""
-                file_links_parts.append(
-                    f'<a class="btn primary" href="{_esc(base)}/admin/orders/{_esc(oid)}/files/{_esc(stem)}.stl">STL{lbl_suffix}</a>'
-                    f'<a class="btn" href="{_esc(base)}/admin/orders/{_esc(oid)}/files/{_esc(stem)}.scad">SCAD{lbl_suffix}</a>'
+                files_html = (
+                    f'<a class="btn sm primary" href="{_esc(base)}/admin/orders/{_esc(oid)}/files/{_esc(stem)}.stl">STL{lbl_suffix}</a>'
+                    f'<a class="btn sm" href="{_esc(base)}/admin/orders/{_esc(oid)}/files/{_esc(stem)}.scad">SCAD{lbl_suffix}</a>'
                 )
+            it_cfg_url = it.get("config_url") or o["config_url"]
+            item_boxes.append(f"""
+              <div class="item-box">
+                <div class="item-box-top">
+                  <div><strong>{"#" + str(it_idx) + " · " if item_count > 1 else ""}{int(it.get("quantity", 1))}× PETG</strong> · <span class="mono" style="font-size:12.5px">{_esc(it.get("preset_id") or "custom")}</span></div>
+                  {it_custom}
+                </div>
+                <div class="item-meta">
+                  <div><strong>Top:</strong> {_esc(top_desc)}</div>
+                  <div><strong>Bottom:</strong> {_esc(bottom_desc)}</div>
+                  <div>Wall {it_cfg.wall_thickness:.1f} mm · Angle {it_cfg.angle:g}° · Stopper {it_cfg.stopper_side}</div>
+                </div>
+                <div class="item-files">
+                  {files_html}
+                  <a class="btn sm" href="{_esc(base)}/{_esc(it_cfg_url)}" target="_blank">Open builder</a>
+                </div>
+              </div>
+            """)
             reprint_item_options.append(
                 f'<option value="{it_idx}">Adapter #{it_idx} ({int(it.get("quantity", 1))}× · {it_cfg.bottom_diameter or "?"} mm)</option>'
             )
 
-        file_links = "".join(file_links_parts)
         reprint_item_select = (
-            f'<select name="item_index" style="padding:6px">{"".join(reprint_item_options)}</select>'
+            f'<select name="item_index">{"".join(reprint_item_options)}</select>'
             if item_count > 1
             else ""
         )
-        total_summary = f'<div style="font-size:12px;color:var(--muted);margin-top:6px">Total qty {o["quantity"]} · <span class="mono"><strong>{_esc(domain.format_eur(o["total_cents"], "en"))}</strong></span></div>'
 
-        rows_html.append(f"""
-          <tr>
-            <td>
-              <div class="mono"><strong>{_esc(oid)}</strong></div>
-              <div style="margin-top:4px"><span class="badge {_esc(o['status'])}">{_esc(o['status'])}</span>{parent_tag}</div>
-              <div style="font-size:12px;color:var(--muted);margin-top:4px">{_esc(o['created_at'])} · {_esc(o['language'].upper())}</div>
-            </td>
-            <td>
-              <div><strong>{_esc(o['customer_name'])}</strong></div>
-              <div style="font-size:12.5px;color:var(--muted)">{_esc(o['customer_email'])}</div>
-              <div style="font-size:12.5px">{_esc(o['street'])} {_esc(o['house_number'])}, {_esc(o['postal_code'])} {_esc(o['city'])}</div>
-            </td>
-            <td>
-              {"".join(config_blocks)}
-              {total_summary}
-            </td>
-            <td>
-              <span class="badge {_esc(o['render_status'])}">{_esc(o['render_status'])}</span>
-              <div style="font-size:12px;color:var(--muted)">Attempts: {o['render_attempts']}</div>
-              {render_err}
-            </td>
-            <td>
+        cards_html.append(f"""
+          <article class="order-card">
+            <div class="order-card-head">
+              <div class="order-head-left">
+                <span class="order-id">{_esc(oid)}</span>
+                <span class="badge {_esc(o['status'])}">{_esc(o['status'])}</span>
+                <span class="badge {_esc(o['render_status'])}">STL: {_esc(o['render_status'])}</span>
+                {parent_tag}
+              </div>
+              <div class="order-head-right">
+                <div class="order-total">{_esc(domain.format_eur(o['total_cents'], 'en'))} <span style="font-size:12px;font-weight:600;color:var(--muted)">({o['quantity']}×)</span></div>
+                <div class="order-date">{_esc(_fmt_ts(o['created_at']))} · {_esc(o['language'].upper())}</div>
+              </div>
+            </div>
+
+            <div class="order-card-body">
+              <div>
+                <div class="order-section-label">Customer &amp; NL Shipping</div>
+                <div class="customer-box">
+                  <div><strong>{_esc(o['customer_name'])}</strong></div>
+                  <div style="font-size:13px"><a href="mailto:{_esc(o['customer_email'])}">{_esc(o['customer_email'])}</a></div>
+                  <div style="margin-top:4px">{_esc(o['street'])} {_esc(o['house_number'])}<br>{_esc(o['postal_code'])} {_esc(o['city'])}</div>
+                  {ip_chip}
+                  <div style="margin-top:6px"><a class="chip" href="{_esc(base)}/admin/activity?days=0&amp;q={_esc(o['customer_email'])}">View customer activity →</a></div>
+                </div>
+                {render_err}
+              </div>
+              <div>
+                <div class="order-section-label">Adapter{"" if item_count == 1 else f"s ({item_count} designs · {o['quantity']}× total)"}</div>
+                <div class="item-stack">{"".join(item_boxes)}</div>
+              </div>
+            </div>
+
+            <div class="order-card-foot">
               <div class="actions">
-                {file_links}
-                <a class="btn" href="{_esc(base)}/{_esc(o['config_url'])}" target="_blank">Open configurator</a>
-                <a class="btn" href="{_esc(base)}/admin/orders/{_esc(oid)}/packing-slip" target="_blank">Packing slip</a>
-                <form method="post" action="{_esc(base)}/admin/orders/{_esc(oid)}/retry-render" style="display:inline">
-                  <button class="btn" type="submit">Retry render</button>
-                </form>
+                <a class="btn sm" href="{_esc(base)}/admin/orders/{_esc(oid)}/packing-slip" target="_blank">Packing slip</a>
                 <form method="post" action="{_esc(base)}/admin/orders/{_esc(oid)}/status" style="display:inline">
                   <input type="hidden" name="status" value="printing">
-                  <button class="btn" type="submit">Mark printing</button>
+                  <button class="btn sm" type="submit">Mark printing</button>
+                </form>
+                <form method="post" action="{_esc(base)}/admin/orders/{_esc(oid)}/retry-render" style="display:inline">
+                  <button class="btn sm" type="submit">Retry STL</button>
                 </form>
               </div>
-              <form method="post" action="{_esc(base)}/admin/orders/{_esc(oid)}/status" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap" onsubmit="return confirm('Mark {_esc(oid)} as POSTED and email the customer?')">
+              <form class="post-form" method="post" action="{_esc(base)}/admin/orders/{_esc(oid)}/status" onsubmit="return confirm('Mark {_esc(oid)} as POSTED and email the customer?')">
                 <input type="hidden" name="status" value="posted">
-                <input type="text" name="tracking_code" placeholder="Track &amp; trace (optional)" value="{_esc(o.get('tracking_code') or '')}" style="width:170px">
+                <input type="text" name="tracking_code" placeholder="PostNL Track &amp; Trace (optional)" value="{_esc(o.get('tracking_code') or '')}">
                 <button class="btn primary" type="submit">Mark posted + email</button>
               </form>
-              <details style="margin-top:8px">
+              <details>
                 <summary>Create reprint (-R)</summary>
-                <form method="post" action="{_esc(base)}/admin/orders/{_esc(oid)}/reprint" style="margin-top:6px;display:grid;gap:6px;max-width:280px">
+                <form method="post" action="{_esc(base)}/admin/orders/{_esc(oid)}/reprint" style="margin-top:8px;display:grid;gap:8px;max-width:340px">
                   {reprint_item_select}
-                  <select name="reprint_type" style="padding:6px">
+                  <select name="reprint_type">
                     <option value="reprint_fit_error">Our fit error (€0 — direct queue)</option>
                     <option value="reprint_measurement_error">Wrong measurement (€9.95 + €6.95 Mollie link)</option>
                   </select>
@@ -331,12 +489,12 @@ def render_admin_dashboard(
                   <button class="btn" type="submit">Create reprint order</button>
                 </form>
               </details>
-            </td>
-          </tr>
+            </div>
+          </article>
         """)
 
     flash_html = f'<div class="card" style="background:var(--green-tint);border-color:var(--green)">{_esc(flash)}</div>' if flash else ""
-    empty_html = '<tr><td colspan="5" style="color:var(--muted)">No orders match this filter.</td></tr>'
+    empty_html = '<div class="card" style="color:var(--muted)">No orders match this filter.</div>'
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -354,30 +512,323 @@ def render_admin_dashboard(
   <style>{BASE_STYLE}</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="topbar-brand">
-        <span class="topbar-mark">MC</span>
-        <div>
-          <div class="topbar-name">Workshop Admin — {_esc(settings.shop_company_name)}</div>
-          <div class="topbar-sub">Production STL/SCAD files, packing slips, status transitions &amp; reprints</div>
-        </div>
-      </div>
-      <a class="btn" href="{_esc(base)}/">← Back to configurator</a>
-    </div>
-  </header>
+  {_render_admin_topbar(settings, active="orders")}
   <main>
     {flash_html}
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Shown Orders</div>
+        <div class="kpi-val">{len(orders)}</div>
+        <div class="kpi-sub">{len(paid_orders)} paid/active</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">To Print / Post</div>
+        <div class="kpi-val">{to_print}</div>
+        <div class="kpi-sub">paid + printing</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Paid Adapters</div>
+        <div class="kpi-val">{total_units}</div>
+        <div class="kpi-sub">PETG units</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Paid Revenue</div>
+        <div class="kpi-val">{_esc(domain.format_eur(paid_revenue, "en"))}</div>
+        <div class="kpi-sub">incl. VAT &amp; post</div>
+      </div>
+    </div>
+
+    <form class="search-bar" method="get" action="{_esc(base)}/admin">
+      <input type="hidden" name="status" value="{_esc(status_filter)}">
+      <input type="search" name="q" placeholder="Search order ID, name, email, city, preset, Ø..." value="{_esc(search_query)}">
+      <button class="btn primary" type="submit">Search</button>
+      {f'<a class="btn" href="{_esc(base)}/admin?status={_esc(status_filter)}">Clear</a>' if search_query else ''}
+    </form>
+
     <nav class="tabs">{tabs_html}</nav>
-    <div class="card" style="overflow-x:auto">
-      <table>
-        <thead>
-          <tr><th>Order</th><th>Customer &amp; NL Address</th><th>Configuration</th><th>Render</th><th>Workshop Actions</th></tr>
-        </thead>
-        <tbody>
-          {"".join(rows_html) if rows_html else empty_html}
-        </tbody>
-      </table>
+    <div class="order-list">
+      {"".join(cards_html) if cards_html else empty_html}
+    </div>
+  </main>
+</body>
+</html>"""
+
+
+def render_activity_dashboard(
+    data: dict[str, Any],
+    filters: dict[str, Any],
+    settings: Settings,
+) -> str:
+    base = settings.external_path_prefix
+    kpis = data["kpis"]
+    groups = data["groups"]
+    events = data["events"]
+    group_by = filters["group_by"]
+
+    def build_url(**overrides: Any) -> str:
+        merged = {**filters, **overrides}
+        cleaned = {k: v for k, v in merged.items() if v not in ("", None)}
+        return f"{base}/admin/activity?{urlencode(cleaned)}"
+
+    csv_params = {k: v for k, v in filters.items() if k != "group_by" and v not in ("", None)}
+    csv_url = f"{base}/admin/activity.csv?{urlencode(csv_params)}"
+
+    group_tabs = [
+        ("spec", "Most Requested Adapters"),
+        ("diameter", "Popular Diameters"),
+        ("preset", "Presets vs Custom"),
+        ("visitor", "By Person / IP"),
+        ("day", "Daily Trend"),
+        ("none", "Raw Event Log"),
+    ]
+    group_tabs_html = "".join(
+        f'<a href="{_esc(build_url(group_by=g))}" class="{"active" if g == group_by else ""}">{lbl}</a>'
+        for g, lbl in group_tabs
+    )
+
+    day_tabs = [(1, "24h"), (7, "7 days"), (30, "30 days"), (90, "90 days"), (0, "All time")]
+    day_tabs_html = "".join(
+        f'<a href="{_esc(build_url(days=d))}" class="{"active" if int(filters["days"]) == d else ""}">{lbl}</a>'
+        for d, lbl in day_tabs
+    )
+
+    def _opt(cur: str, val: str, label: str) -> str:
+        sel = ' selected' if str(cur) == str(val) else ''
+        return f'<option value="{_esc(val)}"{sel}>{_esc(label)}</option>'
+
+    preset_options = [_opt(filters["preset_id"], "", "All presets"), _opt(filters["preset_id"], "__custom__", "Custom from scratch")]
+    for pid in data.get("presets_seen", []):
+        preset_options.append(_opt(filters["preset_id"], pid, pid))
+
+    groups_section = ""
+    if group_by != "none":
+        max_total = max((g["total"] for g in groups), default=1) or 1
+        g_cards = []
+        for g in groups:
+            pct = max(4, int(round(100 * g["total"] / max_total)))
+            drill_btn = ""
+            if g.get("filter_param"):
+                fk, fv = g["filter_param"]
+                drill_url = build_url(group_by="none", **{fk: fv})
+                drill_btn = f'<a class="btn sm" href="{_esc(drill_url)}">Inspect events</a>'
+            open_btn = (
+                f'<a class="btn sm" href="{_esc(base)}/{_esc(g["sample_config_url"])}" target="_blank">Open in builder</a>'
+                if g.get("sample_config_url")
+                else ""
+            )
+            extra_specs = ""
+            if group_by in ("visitor", "diameter", "day") and g.get("top_specs_list"):
+                chips = "".join(f'<span class="chip">{_esc(s)}</span>' for s in g["top_specs_list"])
+                extra_specs = f'<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">{chips}</div>'
+            g_cards.append(f"""
+              <div class="demand-card">
+                <div class="demand-top">
+                  <div>
+                    <div class="demand-title">{_esc(g['label'])}</div>
+                    <div class="demand-sub">{_esc(g['subtitle'])} · {g['unique_visitors']} unique · Last: {_esc(_fmt_ts(g['last_seen']))}</div>
+                  </div>
+                  <div class="mono" style="font-weight:800;font-size:15px;color:var(--slate)">{g['total']} ev</div>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:{pct}%"></div></div>
+                <div class="stat-pills">
+                  <span class="stat-pill">Tries: {g['creator_try']}</span>
+                  <span class="stat-pill cart">Cart: {g['cart_add']}</span>
+                  <span class="stat-pill stl">STL: {g['stl_download']}</span>
+                  <span class="stat-pill ord">Orders: {g['order_created']}</span>
+                  <span class="stat-pill paid">Paid: {g['order_paid']}</span>
+                </div>
+                {extra_specs}
+                <div class="actions" style="margin-top:8px">
+                  {drill_btn}
+                  {open_btn}
+                </div>
+              </div>
+            """)
+        groups_section = f"""
+          <h2 style="font-size:17px;margin:6px 0 10px">Grouped Market Demand ({len(groups)})</h2>
+          <div class="group-list" style="margin-bottom:20px">
+            {"".join(g_cards) if g_cards else '<div class="card" style="color:var(--muted)">No matching adapter activity yet for these filters.</div>'}
+          </div>
+        """
+
+    event_labels = {
+        "creator_try": "Creator Try",
+        "cart_add": "Cart Add",
+        "stl_download": "STL Download",
+        "order_created": "Order Created",
+        "order_paid": "Order Paid",
+    }
+    ev_limit_show = 150 if group_by == "none" else 30
+    ev_cards = []
+    for ev in events[:ev_limit_show]:
+        et = ev["event_type"]
+        who_html = ""
+        if ev.get("known_name") or ev.get("known_email"):
+            who_str = f"{ev.get('known_name') or ''} ({ev.get('known_email') or ''})".strip()
+            who_html = f'<strong>{_esc(who_str)}</strong> · '
+        ip_url = build_url(group_by="none", q=ev["ip_address"])
+        ref_host = _short_ref(ev.get("referrer"))
+        ref_chip = f'<span class="chip">from {_esc(ref_host)}</span>' if ref_host else ""
+        order_chip = (
+            f'<a class="chip mono" href="{_esc(base)}/admin?q={_esc(ev["order_id"])}">{_esc(ev["order_id"])}</a>'
+            if ev.get("order_id")
+            else ""
+        )
+        custom_chip = '<span class="chip">customized</span>' if ev["customized"] else f'<span class="chip">{_esc(ev.get("preset_id") or "custom")}</span>'
+        qty_chip = f'<span class="chip mono">{ev["quantity"]}×</span>' if int(ev["quantity"] or 1) > 1 else ""
+        ev_cards.append(f"""
+          <div class="demand-card">
+            <div class="demand-top">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span class="badge {_esc(et)}">{_esc(event_labels.get(et, et))}</span>
+                <span class="mono" style="font-size:12px;color:var(--muted)">{_esc(_fmt_ts(ev['created_at']))}</span>
+                {order_chip}
+              </div>
+              <a class="btn sm" href="{_esc(base)}/{_esc(ev['config_url'])}" target="_blank">Open ↗</a>
+            </div>
+            <div class="demand-title" style="margin-top:6px">{_esc(ev['spec_signature'])}</div>
+            <div class="demand-sub" style="margin-top:4px">
+              {who_html}<a class="chip mono" href="{_esc(ip_url)}">IP {_esc(ev['ip_address'])}</a>
+              <span class="chip">{_esc(ev['device_type'])} · {_esc(ev['language'].upper())}</span>
+              {custom_chip}
+              {qty_chip}
+              {ref_chip}
+            </div>
+          </div>
+        """)
+
+    events_heading = (
+        f"Matching Events ({data['total_matching_events']} total)"
+        if group_by == "none"
+        else f"Recent Individual Activity (latest {min(ev_limit_show, len(events))} of {data['total_matching_events']})"
+    )
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16202a">
+  <title>Market Demand &amp; Activity — {_esc(settings.shop_company_name)}</title>
+  <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
+  <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>{BASE_STYLE}</style>
+</head>
+<body>
+  {_render_admin_topbar(settings, active="activity")}
+  <main>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Creator Tries</div>
+        <div class="kpi-val">{kpis['creator_try']}</div>
+        <div class="kpi-sub">unique configs tried</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Cart Adds</div>
+        <div class="kpi-val">{kpis['cart_add']}</div>
+        <div class="kpi-sub">buying intent</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">STL Downloads</div>
+        <div class="kpi-val">{kpis['stl_download']}</div>
+        <div class="kpi-sub">free 3D prints</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Orders Paid</div>
+        <div class="kpi-val">{kpis['order_paid']} <span style="font-size:13px;color:var(--muted)">/ {kpis['order_created']}</span></div>
+        <div class="kpi-sub">paid / created</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Unique Visitors</div>
+        <div class="kpi-val">{kpis['unique_visitors']}</div>
+        <div class="kpi-sub">{kpis['unique_ips']} unique IPs</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="order-section-label">Group By</div>
+      <nav class="tabs" style="margin-bottom:10px">{group_tabs_html}</nav>
+      <div class="order-section-label">Timeframe</div>
+      <nav class="tabs" style="margin-bottom:12px">{day_tabs_html}</nav>
+
+      <form method="get" action="{_esc(base)}/admin/activity">
+        <input type="hidden" name="group_by" value="{_esc(group_by)}">
+        <input type="hidden" name="days" value="{_esc(filters['days'])}">
+        <div class="filter-grid">
+          <div class="filter-field">
+            <label for="f-event">Event Type</label>
+            <select id="f-event" name="event_type">
+              {_opt(filters['event_type'], 'all', 'All events')}
+              {_opt(filters['event_type'], 'creator_try', 'Creator Try')}
+              {_opt(filters['event_type'], 'cart_add', 'Cart Add')}
+              {_opt(filters['event_type'], 'stl_download', 'STL Download')}
+              {_opt(filters['event_type'], 'order_created', 'Order Created')}
+              {_opt(filters['event_type'], 'order_paid', 'Order Paid')}
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="f-top">Top Connector</label>
+            <select id="f-top" name="top_style">
+              {_opt(filters['top_style'], 'all', 'All connectors')}
+              {_opt(filters['top_style'], 'cleantec', 'Festool CLEANTEC D27')}
+              {_opt(filters['top_style'], 'dyson', 'Dyson V6')}
+              {_opt(filters['top_style'], 'tube', 'Custom Round Tube')}
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="f-custom">Preset vs Custom</label>
+            <select id="f-custom" name="custom_filter">
+              {_opt(filters['custom_filter'], 'all', 'All')}
+              {_opt(filters['custom_filter'], 'custom', 'Custom / modified only')}
+              {_opt(filters['custom_filter'], 'preset', 'Unmodified presets only')}
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="f-preset">Starting Preset</label>
+            <select id="f-preset" name="preset_id">
+              {"".join(preset_options)}
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="f-feat">Special Feature</label>
+            <select id="f-feat" name="feature">
+              {_opt(filters['feature'], 'all', 'Any feature')}
+              {_opt(filters['feature'], 'angled', 'Angled bend (> 0°)')}
+              {_opt(filters['feature'], 'stopper', 'Has stopper ridge')}
+              {_opt(filters['feature'], 'edge', 'Flush edge alignment')}
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="f-dev">Device</label>
+            <select id="f-dev" name="device">
+              {_opt(filters['device'], 'all', 'All devices')}
+              {_opt(filters['device'], 'mobile', 'Mobile')}
+              {_opt(filters['device'], 'desktop', 'Desktop')}
+            </select>
+          </div>
+          <div class="filter-field full">
+            <label for="f-q">Search IP, Person, Diameter, Preset, Order</label>
+            <input id="f-q" type="search" name="q" placeholder="e.g. 38.0, dyson, 82.161., jeroen..." value="{_esc(filters['q'])}">
+          </div>
+        </div>
+        <div class="actions" style="margin-top:12px">
+          <button class="btn primary" type="submit">Apply filters</button>
+          <a class="btn" href="{_esc(base)}/admin/activity">Reset</a>
+          <a class="btn" href="{_esc(csv_url)}">Export CSV ↓</a>
+        </div>
+      </form>
+    </div>
+
+    {groups_section}
+
+    <h2 style="font-size:17px;margin:6px 0 10px">{_esc(events_heading)}</h2>
+    <div class="event-list">
+      {"".join(ev_cards) if ev_cards else '<div class="card" style="color:var(--muted)">No events recorded for this filter yet.</div>'}
     </div>
   </main>
 </body>
