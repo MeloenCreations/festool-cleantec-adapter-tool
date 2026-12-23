@@ -1,0 +1,14 @@
+services:
+  vacuum-home-worker:
+    build: .
+    image: vacuum-home-worker:local
+    container_name: vacuum-home-worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data
+    tmpfs:
+      - /tmp:size=512m
+    security_opt:
+      - no-new-privileges:true

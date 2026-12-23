@@ -6,7 +6,7 @@ import json
 import secrets
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -360,6 +360,41 @@ class OrderStore:
                 "UPDATE orders SET render_status = 'ready', render_error = NULL, updated_at = ? WHERE order_id = ?",
                 (_now_iso(), order_id),
             )
+
+    def list_paid_orders(self, limit: int = 50) -> list[dict[str, Any]]:
+        safe_limit = max(1, min(int(limit), 200))
+        with self._tx() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM orders
+                WHERE status IN ('paid', 'printing', 'posted', 'reprint')
+                ORDER BY COALESCE(paid_at, created_at) DESC
+                LIMIT ?
+                """,
+                (safe_limit,),
+            ).fetchall()
+            return [self._row_to_dict(r) for r in rows]  # type: ignore[misc]
+
+    def list_remote_render_candidates(self, stale_queued_seconds: int = 45) -> list[dict[str, Any]]:
+        """Return paid orders whose STL failed on the live server or stayed queued too long."""
+        cutoff = (datetime.now(timezone.utc) - timedelta(seconds=stale_queued_seconds)).replace(
+            microsecond=0
+        ).isoformat()
+        with self._tx() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM orders
+                WHERE status IN ('paid', 'printing', 'reprint')
+                  AND (
+                    render_status = 'failed'
+                    OR (render_status = 'queued' AND updated_at <= ?)
+                  )
+                ORDER BY COALESCE(paid_at, created_at) ASC
+                LIMIT 10
+                """,
+                (cutoff,),
+            ).fetchall()
+            return [self._row_to_dict(r) for r in rows]  # type: ignore[misc]
 
     def mark_render_failed(self, order_id: str, error: str, max_retries: int = 3) -> None:
         with self._tx() as conn:

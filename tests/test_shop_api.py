@@ -82,6 +82,7 @@ class ShopEndToEndTests(unittest.TestCase):
             mollie_api_key="test_fakekey",
             admin_username="workshop",
             admin_password_hash=pw_hash,
+            worker_api_token="test-worker-secret",
             shop_company_name="MeloenCreations",
             shop_kvk="12345678",
             shop_btw_id="NL123456789B01",
@@ -409,6 +410,73 @@ class ShopEndToEndTests(unittest.TestCase):
                 self.assertIn("MeloenCreations", resp.text)
                 self.assertIn("support@meloencreations.com", resp.text)
                 self.assertIn("12345678", resp.text)
+
+    def test_worker_api_bearer_auth_sms_polling_and_remote_stl_rescue(self):
+        import generate
+
+        # Unauthenticated worker endpoints reject with 401
+        self.assertEqual(self.client.get("/vacuum/api/worker/orders").status_code, 401)
+        self.assertEqual(
+            self.client.get("/vacuum/api/worker/orders", headers={"Authorization": "Bearer wrong"}).status_code,
+            401,
+        )
+
+        # Create a paid order whose live VPS render fails all retries
+        created = self.client.post("/vacuum/api/orders", json=self._order_payload()).json()
+        oid = created["order_id"]
+        pid = created["mollie_payment_id"]
+        self.mollie_payments[pid]["status"] = "paid"
+        self.client.post("/vacuum/api/webhooks/mollie", data={"id": pid})
+
+        self.fail_next_renders = 3
+        for _ in range(3):
+            asyncio.run(self.app.state.worker.process_one_job())
+        self.assertEqual(self.app.state.store.get_order(oid)["render_status"], "failed")
+
+        worker_headers = {"Authorization": "Bearer test-worker-secret"}
+
+        # 1) Worker lists paid orders for SMS notifications
+        orders_resp = self.client.get("/vacuum/api/worker/orders", headers=worker_headers)
+        self.assertEqual(orders_resp.status_code, 200)
+        orders_list = orders_resp.json()["orders"]
+        self.assertEqual(len(orders_list), 1)
+        self.assertEqual(orders_list[0]["order_id"], oid)
+        self.assertEqual(orders_list[0]["render_status"], "failed")
+
+        # 2) Worker pulls the failed order as a remote STL render job
+        job_resp = self.client.get("/vacuum/api/worker/render-jobs/next", headers=worker_headers)
+        self.assertEqual(job_resp.status_code, 200)
+        job = job_resp.json()["job"]
+        self.assertIsNotNone(job)
+        self.assertEqual(job["order_id"], oid)
+        self.assertIn("diameter = 32;", job["scad_text"])
+
+        # 3) Worker uploads the locally rendered binary STL back to the live shop
+        raw_stl = _fake_binary_stl(120)
+        up_resp = self.client.post(
+            f"/vacuum/api/worker/render-jobs/{oid}/upload",
+            headers={**worker_headers, "Content-Type": "model/stl"},
+            content=raw_stl,
+        )
+        self.assertEqual(up_resp.status_code, 200)
+        self.assertEqual(up_resp.json()["render_status"], "ready")
+        self.assertEqual(up_resp.json()["triangles"], 120)
+
+        # Order is now ready and carries the ORD:<order_id> watermark
+        self.assertEqual(self.app.state.store.get_order(oid)["render_status"], "ready")
+        stl_dl = self.client.get(
+            f"/vacuum/admin/orders/{oid}/files/{oid}.stl",
+            headers=_basic_auth("workshop", "secret-bench-pw"),
+        )
+        self.assertEqual(stl_dl.status_code, 200)
+        wm = generate.read_stl_watermark(stl_dl.content)
+        self.assertTrue(wm["verified"])
+        self.assertIn(f"ORD:{oid}", wm["header"])
+
+        # No more failed render jobs pending
+        self.assertIsNone(
+            self.client.get("/vacuum/api/worker/render-jobs/next", headers=worker_headers).json()["job"]
+        )
 
 
 if __name__ == "__main__":

@@ -29,6 +29,7 @@ class Settings:
     admin_username: str = "admin"
     admin_password_hash: str = ""
     admin_password_plain: str = ""
+    worker_api_token: str = ""
     resend_api_key: str = ""
     email_from: str = "MeloenCreations <orders@meloencreations.com>"
     smtp_host: str = ""
@@ -94,6 +95,11 @@ class Settings:
             "fit_window_days": self.shop_fit_window_days,
         }
 
+    def verify_worker_token(self, token: str) -> bool:
+        if not self.worker_api_token or not token:
+            return False
+        return hmac.compare_digest(token.strip(), self.worker_api_token)
+
     def verify_admin_credentials(self, username: str, password: str) -> bool:
         if not hmac.compare_digest(username, self.admin_username):
             return False
@@ -124,6 +130,7 @@ class Settings:
             admin_username=os.environ.get("ADMIN_USERNAME", "admin").strip(),
             admin_password_hash=os.environ.get("ADMIN_PASSWORD_HASH", "").strip(),
             admin_password_plain=os.environ.get("ADMIN_PASSWORD", "").strip(),
+            worker_api_token=os.environ.get("WORKER_API_TOKEN", "").strip(),
             resend_api_key=os.environ.get("RESEND_API_KEY", "").strip(),
             email_from=os.environ.get("EMAIL_FROM", "MeloenCreations <orders@meloencreations.com>").strip(),
             smtp_host=os.environ.get("SMTP_HOST", "").strip(),
@@ -144,4 +151,6 @@ class Settings:
             render_timeout_seconds=int(os.environ.get("RENDER_TIMEOUT_SECONDS", "60")),
             render_max_retries=int(os.environ.get("RENDER_MAX_RETRIES", "3")),
             stl_rate_limit_per_hour=int(os.environ.get("STL_RATE_LIMIT_PER_HOUR", "20")),
+            start_background_worker=os.environ.get("START_BACKGROUND_WORKER", "true").strip().lower()
+            not in ("0", "false", "no", "off"),
         )

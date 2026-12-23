@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import logging
 import shutil
 import uuid
@@ -81,6 +83,26 @@ def create_app(
                 headers={"WWW-Authenticate": "Basic"},
             )
         return credentials.username
+
+    def require_worker(request: Request) -> str:
+        auth = (request.headers.get("Authorization") or "").strip()
+        if auth.lower().startswith("bearer "):
+            token = auth[7:].strip()
+            if cfg.verify_worker_token(token):
+                return "worker-token"
+        if auth.lower().startswith("basic "):
+            try:
+                decoded = base64.b64decode(auth[6:].strip()).decode("utf-8")
+                user, pw = decoded.split(":", 1)
+                if cfg.verify_admin_credentials(user, pw):
+                    return user
+            except Exception:  # noqa: BLE001
+                pass
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid worker or admin credentials.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     async def sync_payment_state(payment_id: str) -> dict[str, Any] | None:
         payment = await mollie.get_payment(payment_id)
@@ -446,6 +468,125 @@ def create_app(
             raise HTTPException(status_code=404, detail="Production file not yet rendered.")
         media = "model/stl" if filename.endswith(".stl") else "text/plain; charset=utf-8"
         return FileResponse(target, media_type=media, filename=filename)
+
+    @router.get("/api/worker/orders")
+    async def worker_list_orders(
+        limit: int = 50,
+        _actor: str = Depends(require_worker),
+    ) -> JSONResponse:
+        orders = store.list_paid_orders(limit=limit)
+        items = []
+        for o in orders:
+            parsed_cfg = domain.config_from_dict(o["config"])
+            top_nl, bot_nl = domain.describe_ends_bilingual(parsed_cfg, lang="nl")
+            items.append(
+                {
+                    "order_id": o["order_id"],
+                    "status": o["status"],
+                    "order_type": o["order_type"],
+                    "render_status": o["render_status"],
+                    "render_error": o["render_error"],
+                    "customer_name": o["customer_name"],
+                    "city": o["city"],
+                    "quantity": o["quantity"],
+                    "total_cents": o["total_cents"],
+                    "preset_id": o["preset_id"],
+                    "customized": o["customized"],
+                    "top_summary": top_nl,
+                    "bottom_summary": bot_nl,
+                    "paid_at": o["paid_at"],
+                    "created_at": o["created_at"],
+                }
+            )
+        return JSONResponse({"orders": items})
+
+    @router.get("/api/worker/render-jobs/next")
+    async def worker_next_render_job(
+        force_order_id: str = "",
+        stale_seconds: int = 45,
+        _actor: str = Depends(require_worker),
+    ) -> JSONResponse:
+        order: dict[str, Any] | None = None
+        if force_order_id.strip():
+            order = store.get_order(force_order_id.strip())
+        else:
+            candidates = store.list_remote_render_candidates(
+                stale_queued_seconds=max(0, min(stale_seconds, 3600))
+            )
+            order = candidates[0] if candidates else None
+        if order is None:
+            return JSONResponse({"job": None})
+        parsed_cfg = domain.config_from_dict(order["config"])
+        scad_text = domain.render_scad_source(parsed_cfg)
+        return JSONResponse(
+            {
+                "job": {
+                    "order_id": order["order_id"],
+                    "render_status": order["render_status"],
+                    "render_error": order["render_error"],
+                    "fingerprint": domain.scad_cache_key(parsed_cfg)[:8],
+                    "scad_text": scad_text,
+                    "config": order["config"],
+                }
+            }
+        )
+
+    @router.post("/api/worker/render-jobs/{order_id}/upload")
+    async def worker_upload_stl(
+        order_id: str,
+        request: Request,
+        _actor: str = Depends(require_worker),
+    ) -> JSONResponse:
+        order = store.get_order(order_id)
+        if order is None:
+            raise HTTPException(status_code=404, detail="Order not found.")
+        raw = await request.body()
+        if not raw or len(raw) > 50_000_000:
+            raise HTTPException(status_code=400, detail="Invalid STL payload size.")
+        try:
+            triangles = generate.verify_binary_stl(raw)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+        parsed_cfg = domain.config_from_dict(order["config"])
+        scad_text = domain.render_scad_source(parsed_cfg)
+        fp = domain.scad_cache_key(parsed_cfg)[:8]
+        watermarked = generate.apply_stl_watermark(
+            raw, source=f"ORD:{order_id}", fingerprint=fp
+        )
+
+        out_dir = worker.order_artifacts_dir(order_id)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / f"{order_id}.scad").write_text(scad_text, encoding="utf-8")
+        (out_dir / f"{order_id}.json").write_text(
+            json.dumps(
+                {
+                    "order_id": order_id,
+                    "preset_id": order["preset_id"],
+                    "customized": order["customized"],
+                    "config": order["config"],
+                    "config_url": order["config_url"],
+                    "material": order["material"],
+                    "quantity": order["quantity"],
+                    "language": order["language"],
+                    "rendered_by": "home-worker",
+                },
+                indent=2,
+                sort_keys=True,
+            ),
+            encoding="utf-8",
+        )
+        (out_dir / f"{order_id}.stl").write_bytes(watermarked)
+        store.mark_render_ready(order_id)
+        logger.info("Accepted remote-rendered STL for %s (%d triangles)", order_id, triangles)
+        return JSONResponse(
+            {
+                "ok": True,
+                "order_id": order_id,
+                "triangles": triangles,
+                "render_status": "ready",
+            }
+        )
 
     app.include_router(router)
     return app
