@@ -29,8 +29,8 @@ BASE_STYLE = """
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
   .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
   .badge { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 5px; font: 700 11px/1.1 "IBM Plex Mono", ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
-  .badge.paid, .badge.ready, .badge.posted, .badge.order_paid { background: var(--emerald-tint); color: var(--emerald); }
-  .badge.pending_payment, .badge.queued, .badge.rendering, .badge.printing, .badge.order_created { background: var(--warn-bg); color: var(--warn); }
+  .badge.paid, .badge.ready, .badge.posted, .badge.order_paid, .badge.success { background: var(--emerald-tint); color: var(--emerald); }
+  .badge.pending_payment, .badge.queued, .badge.rendering, .badge.printing, .badge.order_created, .badge.blocked { background: var(--warn-bg); color: var(--warn); }
   .badge.failed, .badge.canceled, .badge.expired { background: var(--danger-bg); color: var(--danger); }
   .badge.reprint, .badge.stl_download { background: var(--green-tint); color: var(--green-dark); }
   .badge.cart_add { background: var(--purple-bg); color: var(--purple); }
@@ -179,6 +179,7 @@ def _render_admin_topbar(settings: Settings, active: str) -> str:
           <nav class="topbar-nav">
             <a href="{_esc(base)}/admin" class="{"active" if active == "orders" else ""}">Orders</a>
             <a href="{_esc(base)}/admin/activity" class="{"active" if active == "activity" else ""}">Market &amp; Activity</a>
+            <a href="{_esc(base)}/admin/security" class="{"active" if active == "security" else ""}">Security</a>
             <a href="{_esc(base)}/">← Shop</a>
           </nav>
         </div>
@@ -829,6 +830,166 @@ def render_activity_dashboard(
     <h2 style="font-size:17px;margin:6px 0 10px">{_esc(events_heading)}</h2>
     <div class="event-list">
       {"".join(ev_cards) if ev_cards else '<div class="card" style="color:var(--muted)">No events recorded for this filter yet.</div>'}
+    </div>
+  </main>
+</body>
+</html>"""
+
+
+def render_security_dashboard(
+    data: dict[str, Any],
+    filters: dict[str, Any],
+    settings: Settings,
+    flash: str = "",
+) -> str:
+    base = settings.external_path_prefix
+    kpis = data["kpis"]
+    active_blocks = data["active_blocks"]
+    attempts = data["attempts"]
+
+    def build_url(**overrides: Any) -> str:
+        merged = {**filters, **overrides}
+        cleaned = {k: v for k, v in merged.items() if v not in ("", None)}
+        return f"{base}/admin/security?{urlencode(cleaned)}"
+
+    outcome_tabs = [("all", "All attempts"), ("failed", "Failed"), ("blocked", "Blocked (429)"), ("success", "Success")]
+    outcome_tabs_html = "".join(
+        f'<a href="{_esc(build_url(outcome=o))}" class="{"active" if filters["outcome"] == o else ""}">{lbl}</a>'
+        for o, lbl in outcome_tabs
+    )
+    day_tabs = [(1, "24h"), (7, "7 days"), (30, "30 days"), (90, "90 days"), (0, "All time")]
+    day_tabs_html = "".join(
+        f'<a href="{_esc(build_url(days=d))}" class="{"active" if int(filters["days"]) == d else ""}">{lbl}</a>'
+        for d, lbl in day_tabs
+    )
+
+    blocks_html = ""
+    if active_blocks:
+        b_cards = []
+        for b in active_blocks:
+            b_cards.append(f"""
+              <div class="demand-card" style="border-color:#f5c2c0;background:#fff8f7">
+                <div class="demand-top">
+                  <div>
+                    <div class="demand-title mono">{_esc(b['ip_address'])}</div>
+                    <div class="demand-sub">
+                      {b['failed_count']} failed attempts · Last user: <span class="mono">{_esc(b.get('last_username') or '—')}</span><br>
+                      Blocked until <strong>{_esc(_fmt_ts(b['blocked_until']))}</strong>
+                    </div>
+                  </div>
+                  <div class="actions">
+                    <a class="btn sm" href="{_esc(build_url(q=b['ip_address'], outcome='all'))}">Filter IP</a>
+                    <form method="post" action="{_esc(base)}/admin/security/unblock" style="display:inline">
+                      <input type="hidden" name="ip_address" value="{_esc(b['ip_address'])}">
+                      <button class="btn sm primary" type="submit">Unblock IP</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            """)
+        blocks_html = f"""
+          <h2 style="font-size:17px;margin:4px 0 10px;color:var(--danger)">Active 5-Hour IP Lockouts ({len(active_blocks)})</h2>
+          <div class="group-list" style="margin-bottom:18px">{"".join(b_cards)}</div>
+        """
+
+    attempt_cards = []
+    for a in attempts:
+        out = a["outcome"]
+        ip_filter_url = build_url(q=a["ip_address"], outcome="all")
+        act_url = f"{base}/admin/activity?days=0&q={a['ip_address']}"
+        lock_note = ""
+        if out == "failed" and a.get("locked_until"):
+            lock_note = f'<div style="margin-top:6px"><span class="badge failed">Triggered 5h lockout until {_esc(_fmt_ts(a["locked_until"]))}</span></div>'
+        elif out == "blocked" and a.get("locked_until"):
+            lock_note = f'<div style="margin-top:6px;font-size:12px;color:var(--warn)">Locked until {_esc(_fmt_ts(a["locked_until"]))}</div>'
+        ua_short = (a.get("user_agent") or "")[:95]
+        attempt_cards.append(f"""
+          <div class="demand-card">
+            <div class="demand-top">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span class="badge {_esc(out)}">{_esc(out)}</span>
+                <span class="mono" style="font-size:12px;color:var(--muted)">{_esc(_fmt_ts(a['created_at']))}</span>
+              </div>
+              <a class="chip mono" href="{_esc(ip_filter_url)}">IP {_esc(a['ip_address'])}</a>
+            </div>
+            <div class="demand-sub" style="margin-top:6px">
+              Username: <strong class="mono">{_esc(a.get('username') or '(none)')}</strong>
+              · Path: <span class="mono">{_esc(a['path'])}</span>
+              · <span class="chip">{_esc(a['device_type'])}</span>
+              <a class="chip" href="{_esc(act_url)}">Market activity →</a>
+            </div>
+            {f'<div style="margin-top:4px;font-size:11.5px;color:var(--muted);word-break:break-word">{_esc(ua_short)}</div>' if ua_short else ''}
+            {lock_note}
+          </div>
+        """)
+
+    flash_html = f'<div class="card" style="background:var(--green-tint);border-color:var(--green)">{_esc(flash)}</div>' if flash else ""
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16202a">
+  <title>Admin Security &amp; Login History — {_esc(settings.shop_company_name)}</title>
+  <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
+  <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>{BASE_STYLE}</style>
+</head>
+<body>
+  {_render_admin_topbar(settings, active="security")}
+  <main>
+    {flash_html}
+    <div class="card" style="background:var(--well);font-size:13.5px;color:var(--muted)">
+      <strong style="color:var(--slate)">Lockout Policy:</strong> Any IP address submitting wrong admin credentials more than <strong>3 times</strong> within 5 hours is automatically blocked for <strong>5 hours</strong> (HTTP 429). Passwords are never stored in logs.
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Active IP Blocks</div>
+        <div class="kpi-val" style="color:{"var(--danger)" if kpis["active_blocks"] else "var(--emerald)"}">{kpis['active_blocks']}</div>
+        <div class="kpi-sub">currently locked 5h</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Failed Logins</div>
+        <div class="kpi-val">{kpis['failed']}</div>
+        <div class="kpi-sub">wrong credentials</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Blocked Hits</div>
+        <div class="kpi-val">{kpis['blocked']}</div>
+        <div class="kpi-sub">rejected while locked</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Successful Logins</div>
+        <div class="kpi-val">{kpis['success']}</div>
+        <div class="kpi-sub">unique IPs: {kpis['unique_ips']}</div>
+      </div>
+    </div>
+
+    {blocks_html}
+
+    <div class="card">
+      <div class="order-section-label">Outcome</div>
+      <nav class="tabs" style="margin-bottom:10px">{outcome_tabs_html}</nav>
+      <div class="order-section-label">Timeframe</div>
+      <nav class="tabs" style="margin-bottom:12px">{day_tabs_html}</nav>
+      <form class="search-bar" style="margin-bottom:0" method="get" action="{_esc(base)}/admin/security">
+        <input type="hidden" name="days" value="{_esc(filters['days'])}">
+        <input type="hidden" name="outcome" value="{_esc(filters['outcome'])}">
+        <input type="search" name="q" placeholder="Filter by IP address, username, or path..." value="{_esc(filters['q'])}">
+        <button class="btn primary" type="submit">Filter</button>
+        {f'<a class="btn" href="{_esc(base)}/admin/security">Reset</a>' if filters['q'] or filters['outcome'] != 'all' else ''}
+      </form>
+    </div>
+
+    <h2 style="font-size:17px;margin:6px 0 10px">Login Attempt History ({len(attempts)})</h2>
+    <div class="event-list">
+      {"".join(attempt_cards) if attempt_cards else '<div class="card" style="color:var(--muted)">No login attempts match this filter.</div>'}
     </div>
   </main>
 </body>

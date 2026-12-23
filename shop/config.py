@@ -104,6 +104,15 @@ class Settings:
         if not hmac.compare_digest(username, self.admin_username):
             return False
         if self.admin_password_hash:
+            if self.admin_password_hash.startswith("pbkdf2_sha256:"):
+                parts = self.admin_password_hash.split(":")
+                if len(parts) == 4:
+                    iters = int(parts[1])
+                    salt = parts[2].encode("utf-8")
+                    expected = parts[3].strip().lower()
+                    actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iters).hex()
+                    return hmac.compare_digest(actual, expected)
+                return False
             if self.admin_password_hash.startswith("sha256:"):
                 expected = self.admin_password_hash.split(":", 1)[1].strip().lower()
                 actual = hashlib.sha256(password.encode("utf-8")).hexdigest().lower()

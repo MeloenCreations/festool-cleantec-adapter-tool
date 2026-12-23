@@ -92,6 +92,30 @@ CREATE INDEX IF NOT EXISTS idx_events_type ON adapter_events(event_type);
 CREATE INDEX IF NOT EXISTS idx_events_ip ON adapter_events(ip_address);
 CREATE INDEX IF NOT EXISTS idx_events_spec ON adapter_events(spec_signature);
 CREATE INDEX IF NOT EXISTS idx_events_order ON adapter_events(order_id);
+
+CREATE TABLE IF NOT EXISTS admin_login_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    ip_address TEXT NOT NULL,
+    username TEXT NULL,
+    outcome TEXT NOT NULL,
+    path TEXT NOT NULL,
+    user_agent TEXT NULL,
+    device_type TEXT NOT NULL DEFAULT 'desktop',
+    locked_until TEXT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_login_attempts_created ON admin_login_attempts(created_at);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_ip ON admin_login_attempts(ip_address);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_outcome ON admin_login_attempts(outcome);
+
+CREATE TABLE IF NOT EXISTS admin_ip_blocks (
+    ip_address TEXT PRIMARY KEY,
+    failed_count INTEGER NOT NULL,
+    blocked_at TEXT NOT NULL,
+    blocked_until TEXT NOT NULL,
+    last_username TEXT NULL
+);
 """
 
 
@@ -1075,6 +1099,203 @@ class OrderStore:
             "events": all_events[:limit],
             "total_matching_events": len(all_events),
             "presets_seen": [r[0] for r in presets_rows],
+        }
+
+    def get_active_ip_block(self, ip_address: str) -> dict[str, Any] | None:
+        """Return active IP lockout record if this IP is currently blocked, else None."""
+        now = _now_iso()
+        with self._tx() as conn:
+            row = conn.execute(
+                "SELECT * FROM admin_ip_blocks WHERE ip_address = ?", (ip_address,)
+            ).fetchone()
+            if row is None:
+                return None
+            if row["blocked_until"] <= now:
+                conn.execute("DELETE FROM admin_ip_blocks WHERE ip_address = ?", (ip_address,))
+                return None
+            return dict(row)
+
+    def record_admin_login_attempt(
+        self,
+        *,
+        ip_address: str,
+        username: str | None,
+        outcome: str,
+        path: str,
+        user_agent: str | None = None,
+        device_type: str = "desktop",
+        max_allowed_failures: int = 3,
+        lockout_hours: int = 5,
+    ) -> dict[str, Any] | None:
+        """Log an admin auth attempt and enforce 5-hour IP lockout after > max_allowed_failures.
+
+        Returns the active lockout dict if this attempt triggered a lockout, else None.
+        Never stores passwords.
+        """
+        now_dt = datetime.now(timezone.utc)
+        now = now_dt.isoformat(timespec="seconds")
+        clean_ip = (ip_address or "unknown").strip()[:64]
+        clean_user = (username or "").strip()[:120] or None
+        clean_path = (path or "/admin").strip()[:200]
+        clean_ua = (user_agent or "").strip()[:300] or None
+        clean_dev = device_type if device_type in ("mobile", "desktop", "bot") else "desktop"
+
+        with self._tx() as conn:
+            if outcome == "success":
+                # Deduplicate repeated Basic-Auth requests from the same IP+user within 30 minutes
+                cutoff = (now_dt - timedelta(minutes=30)).isoformat(timespec="seconds")
+                recent = conn.execute(
+                    "SELECT id FROM admin_login_attempts "
+                    "WHERE ip_address = ? AND COALESCE(username, '') = ? AND outcome = 'success' "
+                    "AND created_at >= ? LIMIT 1",
+                    (clean_ip, clean_user or "", cutoff),
+                ).fetchone()
+                conn.execute("DELETE FROM admin_ip_blocks WHERE ip_address = ?", (clean_ip,))
+                if recent is None:
+                    conn.execute(
+                        "INSERT INTO admin_login_attempts "
+                        "(created_at, ip_address, username, outcome, path, user_agent, device_type, locked_until) "
+                        "VALUES (?, ?, ?, 'success', ?, ?, ?, NULL)",
+                        (now, clean_ip, clean_user, clean_path, clean_ua, clean_dev),
+                    )
+                return None
+
+            if outcome == "blocked":
+                # Avoid DB bloat if a bot hammers while already locked: log at most 1 blocked row / 5 min
+                cutoff = (now_dt - timedelta(minutes=5)).isoformat(timespec="seconds")
+                recent = conn.execute(
+                    "SELECT id FROM admin_login_attempts "
+                    "WHERE ip_address = ? AND outcome = 'blocked' AND created_at >= ? LIMIT 1",
+                    (clean_ip, cutoff),
+                ).fetchone()
+                block = conn.execute(
+                    "SELECT * FROM admin_ip_blocks WHERE ip_address = ?", (clean_ip,)
+                ).fetchone()
+                locked_until = block["blocked_until"] if block else None
+                if recent is None:
+                    conn.execute(
+                        "INSERT INTO admin_login_attempts "
+                        "(created_at, ip_address, username, outcome, path, user_agent, device_type, locked_until) "
+                        "VALUES (?, ?, ?, 'blocked', ?, ?, ?, ?)",
+                        (now, clean_ip, clean_user, clean_path, clean_ua, clean_dev, locked_until),
+                    )
+                return dict(block) if block else None
+
+            # outcome == "failed"
+            # Count consecutive failures for this IP within the lockout window since last success
+            window_cutoff = (now_dt - timedelta(hours=lockout_hours)).isoformat(timespec="seconds")
+            last_ok = conn.execute(
+                "SELECT MAX(created_at) FROM admin_login_attempts "
+                "WHERE ip_address = ? AND outcome = 'success'",
+                (clean_ip,),
+            ).fetchone()[0]
+            since = max(window_cutoff, last_ok) if last_ok else window_cutoff
+            prior_fails = conn.execute(
+                "SELECT COUNT(*) FROM admin_login_attempts "
+                "WHERE ip_address = ? AND outcome = 'failed' AND created_at >= ?",
+                (clean_ip, since),
+            ).fetchone()[0]
+            total_fails = int(prior_fails) + 1
+
+            block_record: dict[str, Any] | None = None
+            locked_until: str | None = None
+            if total_fails > max_allowed_failures:
+                locked_until = (now_dt + timedelta(hours=lockout_hours)).isoformat(timespec="seconds")
+                conn.execute(
+                    """
+                    INSERT INTO admin_ip_blocks (ip_address, failed_count, blocked_at, blocked_until, last_username)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(ip_address) DO UPDATE SET
+                        failed_count = excluded.failed_count,
+                        blocked_at = excluded.blocked_at,
+                        blocked_until = excluded.blocked_until,
+                        last_username = excluded.last_username
+                    """,
+                    (clean_ip, total_fails, now, locked_until, clean_user),
+                )
+                block_record = {
+                    "ip_address": clean_ip,
+                    "failed_count": total_fails,
+                    "blocked_at": now,
+                    "blocked_until": locked_until,
+                    "last_username": clean_user,
+                }
+
+            conn.execute(
+                "INSERT INTO admin_login_attempts "
+                "(created_at, ip_address, username, outcome, path, user_agent, device_type, locked_until) "
+                "VALUES (?, ?, ?, 'failed', ?, ?, ?, ?)",
+                (now, clean_ip, clean_user, clean_path, clean_ua, clean_dev, locked_until),
+            )
+            return block_record
+
+    def unblock_ip(self, ip_address: str) -> bool:
+        with self._tx() as conn:
+            cur = conn.execute("DELETE FROM admin_ip_blocks WHERE ip_address = ?", (ip_address.strip(),))
+            return cur.rowcount > 0
+
+    def query_login_history(
+        self,
+        *,
+        days: int = 30,
+        outcome: str = "all",
+        search_query: str = "",
+        limit: int = 200,
+    ) -> dict[str, Any]:
+        now = _now_iso()
+        clauses: list[str] = []
+        params: list[Any] = []
+        if days > 0:
+            cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
+            clauses.append("created_at >= ?")
+            params.append(cutoff)
+        if outcome in ("success", "failed", "blocked"):
+            clauses.append("outcome = ?")
+            params.append(outcome)
+        q = (search_query or "").strip()
+        if q:
+            like = f"%{q}%"
+            clauses.append("(ip_address LIKE ? OR COALESCE(username, '') LIKE ? OR path LIKE ?)")
+            params.extend([like, like, like])
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+
+        with self._tx() as conn:
+            # Prune expired blocks first
+            conn.execute("DELETE FROM admin_ip_blocks WHERE blocked_until <= ?", (now,))
+            active_blocks = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT * FROM admin_ip_blocks ORDER BY blocked_until DESC"
+                ).fetchall()
+            ]
+            rows = conn.execute(
+                f"SELECT * FROM admin_login_attempts {where} ORDER BY created_at DESC, id DESC LIMIT ?",
+                (*params, limit),
+            ).fetchall()
+            counts_rows = conn.execute(
+                f"SELECT outcome, COUNT(*) AS cnt FROM admin_login_attempts {where} GROUP BY outcome",
+                params,
+            ).fetchall()
+            unique_ips = conn.execute(
+                f"SELECT COUNT(DISTINCT ip_address) FROM admin_login_attempts {where}",
+                params,
+            ).fetchone()[0]
+
+        counts = {"success": 0, "failed": 0, "blocked": 0}
+        for cr in counts_rows:
+            if cr["outcome"] in counts:
+                counts[cr["outcome"]] = int(cr["cnt"])
+
+        return {
+            "active_blocks": active_blocks,
+            "attempts": [dict(r) for r in rows],
+            "kpis": {
+                "active_blocks": len(active_blocks),
+                "failed": counts["failed"],
+                "blocked": counts["blocked"],
+                "success": counts["success"],
+                "unique_ips": int(unique_ips or 0),
+            },
         }
 
     def ping(self) -> bool:

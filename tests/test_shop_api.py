@@ -844,6 +844,57 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertIn("145.53.10.22", csv_resp.text)
         self.assertIn("stl_download", csv_resp.text)
 
+    def test_admin_five_hour_ip_lockout_anti_spoof_and_login_history(self):
+        attacker_ip = "82.161.42.55"
+        admin_ip = "145.53.10.10"
+        bad_auth = _basic_auth("hacker", "wrong-secret-pw")
+        good_auth = _basic_auth("workshop", "secret-bench-pw")
+
+        # 1) Unauthenticated browser prompt (no Authorization header) must NOT count as a failure
+        for _ in range(5):
+            r_prompt = self.client.get("/vacuum/admin", headers={"X-Forwarded-For": attacker_ip})
+            self.assertEqual(r_prompt.status_code, 401)
+
+        # 2) First 3 wrong credential attempts return 401
+        for attempt in range(3):
+            r = self.client.get("/vacuum/admin", headers={**bad_auth, "X-Forwarded-For": attacker_ip})
+            self.assertEqual(r.status_code, 401, f"Attempt {attempt + 1} should still be 401")
+
+        # 3) 4th wrong attempt (> 3) triggers 5-hour IP block (429 Too Many Requests)
+        r4 = self.client.get("/vacuum/admin", headers={**bad_auth, "X-Forwarded-For": attacker_ip})
+        self.assertEqual(r4.status_code, 429)
+        self.assertGreaterEqual(int(r4.headers.get("Retry-After", "0")), 17900)
+
+        # 4) Blocked IP cannot log in even with VALID credentials, nor by spoofing leftmost X-Forwarded-For
+        r_valid_while_blocked = self.client.get("/vacuum/admin", headers={**good_auth, "X-Forwarded-For": attacker_ip})
+        self.assertEqual(r_valid_while_blocked.status_code, 429)
+        r_spoof = self.client.get(
+            "/vacuum/admin",
+            headers={**good_auth, "X-Forwarded-For": f"1.2.3.4, {attacker_ip}"},
+        )
+        self.assertEqual(r_spoof.status_code, 429)
+
+        # 5) Different legitimate IP logs in cleanly, sees active lockout & login history (no passwords stored)
+        sec = self.client.get("/vacuum/admin/security", headers={**good_auth, "X-Forwarded-For": admin_ip})
+        self.assertEqual(sec.status_code, 200)
+        self.assertIn("Active 5-Hour IP Lockouts (1)", sec.text)
+        self.assertIn(attacker_ip, sec.text)
+        self.assertIn(admin_ip, sec.text)
+        self.assertIn("hacker", sec.text)
+        self.assertNotIn("wrong-secret-pw", sec.text)
+        self.assertNotIn("secret-bench-pw", sec.text)
+
+        # 6) Admin unblocks the IP -> attacker IP can now authenticate with valid credentials
+        unblock = self.client.post(
+            "/vacuum/admin/security/unblock",
+            headers={**good_auth, "X-Forwarded-For": admin_ip},
+            data={"ip_address": attacker_ip},
+            follow_redirects=False,
+        )
+        self.assertEqual(unblock.status_code, 303)
+        r_after = self.client.get("/vacuum/admin", headers={**good_auth, "X-Forwarded-For": attacker_ip})
+        self.assertEqual(r_after.status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

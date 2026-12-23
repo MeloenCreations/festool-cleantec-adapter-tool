@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import csv
 import io
+import ipaddress
 import json
 import logging
 import re
@@ -13,6 +14,7 @@ import time
 import uuid
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -30,26 +32,50 @@ from shop.mailer import Mailer
 from shop.mollie import MollieClient, MollieError
 from shop.worker import PublicStlService, RateLimitExceeded, RenderWorker, StlRenderer
 
-security = HTTPBasic()
+security = HTTPBasic(auto_error=False)
 logger = logging.getLogger("vacuum_shop")
 
 
+def _is_non_public_ip(ip_str: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(ip_str)
+        return addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved
+    except ValueError:
+        return True
+
+
 def extract_client_ip(request: Request) -> str:
-    """Extract the real visitor IP behind Caddy / reverse proxies."""
+    """Extract the real visitor IP behind Caddy / reverse proxies.
+
+    Uses the rightmost non-private IP in X-Forwarded-For so a client cannot bypass
+    IP lockouts by prepending a forged X-Forwarded-For value.
+    """
     cf_ip = (request.headers.get("cf-connecting-ip") or "").strip()
     if cf_ip:
         return cf_ip[:64]
     xff = (request.headers.get("x-forwarded-for") or "").strip()
     if xff:
-        first = xff.split(",")[0].strip()
-        if first:
-            return first[:64]
+        parts = [p.strip() for p in xff.split(",") if p.strip()]
+        for part in reversed(parts):
+            if not _is_non_public_ip(part):
+                return part[:64]
+        if parts:
+            return parts[-1][:64]
     xri = (request.headers.get("x-real-ip") or "").strip()
     if xri:
         return xri[:64]
     if request.client and request.client.host:
         return str(request.client.host)[:64]
     return "unknown"
+
+
+def _retry_after_seconds(blocked_until_iso: str) -> int:
+    try:
+        dt = datetime.fromisoformat(blocked_until_iso.replace("Z", "+00:00"))
+        secs = int((dt - datetime.now(timezone.utc)).total_seconds())
+        return max(60, secs)
+    except ValueError:
+        return 18000
 
 
 def classify_device(user_agent: str) -> str:
@@ -122,13 +148,76 @@ def create_app(
 
     router = APIRouter(prefix=cfg.base_path)
 
-    def require_admin(credentials: HTTPBasicCredentials = Depends(security)) -> str:
+    def _raise_ip_locked(block: dict[str, Any]) -> None:
+        retry_secs = _retry_after_seconds(block["blocked_until"])
+        hrs, rem = divmod(retry_secs, 3600)
+        mins = max(1, (rem + 59) // 60) if hrs == 0 else rem // 60
+        wait_str = f"{hrs}h {mins}m" if hrs else f"{mins}m"
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many failed login attempts. This IP is blocked for {wait_str}.",
+            headers={"Retry-After": str(retry_secs)},
+        )
+
+    def require_admin(
+        request: Request,
+        credentials: HTTPBasicCredentials | None = Depends(security),
+    ) -> str:
+        client_ip = extract_client_ip(request)
+        ua = request.headers.get("user-agent") or ""
+        dev = classify_device(ua)
+        active_block = store.get_active_ip_block(client_ip)
+        if active_block is not None:
+            store.record_admin_login_attempt(
+                ip_address=client_ip,
+                username=credentials.username if credentials else None,
+                outcome="blocked",
+                path=request.url.path,
+                user_agent=ua,
+                device_type=dev,
+            )
+            _raise_ip_locked(active_block)
+
+        if credentials is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required.",
+                headers={"WWW-Authenticate": "Basic"},
+            )
+
         if not cfg.verify_admin_credentials(credentials.username, credentials.password):
+            triggered_block = store.record_admin_login_attempt(
+                ip_address=client_ip,
+                username=credentials.username,
+                outcome="failed",
+                path=request.url.path,
+                user_agent=ua,
+                device_type=dev,
+                max_allowed_failures=3,
+                lockout_hours=5,
+            )
+            if triggered_block is not None:
+                logger.warning(
+                    "Admin IP lockout triggered for %s after %d failed attempts (until %s)",
+                    client_ip,
+                    triggered_block["failed_count"],
+                    triggered_block["blocked_until"],
+                )
+                _raise_ip_locked(triggered_block)
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid workshop admin credentials.",
                 headers={"WWW-Authenticate": "Basic"},
             )
+
+        store.record_admin_login_attempt(
+            ip_address=client_ip,
+            username=credentials.username,
+            outcome="success",
+            path=request.url.path,
+            user_agent=ua,
+            device_type=dev,
+        )
         return credentials.username
 
     def require_worker(request: Request) -> str:
@@ -138,11 +227,47 @@ def create_app(
             if cfg.verify_worker_token(token):
                 return "worker-token"
         if auth.lower().startswith("basic "):
+            client_ip = extract_client_ip(request)
+            ua = request.headers.get("user-agent") or ""
+            dev = classify_device(ua)
+            active_block = store.get_active_ip_block(client_ip)
+            if active_block is not None:
+                store.record_admin_login_attempt(
+                    ip_address=client_ip,
+                    username=None,
+                    outcome="blocked",
+                    path=request.url.path,
+                    user_agent=ua,
+                    device_type=dev,
+                )
+                _raise_ip_locked(active_block)
             try:
                 decoded = base64.b64decode(auth[6:].strip()).decode("utf-8")
                 user, pw = decoded.split(":", 1)
                 if cfg.verify_admin_credentials(user, pw):
+                    store.record_admin_login_attempt(
+                        ip_address=client_ip,
+                        username=user,
+                        outcome="success",
+                        path=request.url.path,
+                        user_agent=ua,
+                        device_type=dev,
+                    )
                     return user
+                triggered = store.record_admin_login_attempt(
+                    ip_address=client_ip,
+                    username=user,
+                    outcome="failed",
+                    path=request.url.path,
+                    user_agent=ua,
+                    device_type=dev,
+                    max_allowed_failures=3,
+                    lockout_hours=5,
+                )
+                if triggered is not None:
+                    _raise_ip_locked(triggered)
+            except HTTPException:
+                raise
             except Exception:  # noqa: BLE001
                 pass
         raise HTTPException(
@@ -592,6 +717,41 @@ def create_app(
         orders = store.list_orders(status_filter=status, search_query=q)
         return HTMLResponse(
             admin_views.render_admin_dashboard(orders, status, cfg, flash=flash, search_query=q)
+        )
+
+    @router.get("/admin/security", response_class=HTMLResponse)
+    async def admin_security(
+        days: int = 30,
+        outcome: str = "all",
+        q: str = "",
+        flash: str = "",
+        _user: str = Depends(require_admin),
+    ) -> HTMLResponse:
+        filters = {
+            "days": days if days in (0, 1, 7, 30, 90) else 30,
+            "outcome": outcome if outcome in ("all", "failed", "blocked", "success") else "all",
+            "q": q,
+        }
+        data = store.query_login_history(
+            days=filters["days"],
+            outcome=filters["outcome"],
+            search_query=filters["q"],
+            limit=200,
+        )
+        return HTMLResponse(
+            admin_views.render_security_dashboard(data, filters, cfg, flash=flash)
+        )
+
+    @router.post("/admin/security/unblock")
+    async def admin_unblock_ip(
+        ip_address: str = Form(...),
+        _user: str = Depends(require_admin),
+    ) -> RedirectResponse:
+        cleaned = ip_address.strip()
+        store.unblock_ip(cleaned)
+        return RedirectResponse(
+            url=f"{cfg.external_path_prefix}/admin/security?flash=Unblocked+{cleaned}",
+            status_code=303,
         )
 
     @router.get("/admin/activity", response_class=HTMLResponse)
