@@ -158,11 +158,13 @@ class ShopEndToEndTests(unittest.TestCase):
         wh2 = self.client.post("/vacuum/api/webhooks/mollie", data={"id": pid})
         self.assertEqual(wh1.status_code, 200)
         self.assertEqual(wh2.status_code, 200)
-        # Confirmation email sent exactly ONCE
-        self.assertEqual(len(self.mailer.sent_log), 1)
+        # Confirmation email + workshop alert sent exactly ONCE each (idempotent on wh2)
+        self.assertEqual(len(self.mailer.sent_log), 2)
         self.assertIn(order_id, self.mailer.sent_log[0]["subject"])
-        self.assertIn("32.4 mm", self.mailer.sent_log[0]["body"])
+        self.assertIn("32,4 mm", self.mailer.sent_log[0]["body"])
         self.assertIn("NL123456789B01", self.mailer.sent_log[0]["body"])
+        self.assertEqual(self.mailer.sent_log[1]["to"], "support@meloencreations.com")
+        self.assertIn(order_id, self.mailer.sent_log[1]["subject"])
 
         # Run async Production File worker (Brief Acceptance Check #5)
         did_work = asyncio.run(self.app.state.worker.process_one_job())
@@ -204,8 +206,8 @@ class ShopEndToEndTests(unittest.TestCase):
             follow_redirects=False,
         )
         self.assertEqual(post_resp.status_code, 303)
-        self.assertEqual(len(self.mailer.sent_log), 2)
-        self.assertIn("3SPOSTNL12345", self.mailer.sent_log[1]["body"])
+        self.assertEqual(len(self.mailer.sent_log), 3)
+        self.assertIn("3SPOSTNL12345", self.mailer.sent_log[2]["body"])
 
     def test_redirect_before_webhook_fallback_recovers_paid_status(self):
         resp = self.client.post("/vacuum/api/orders", json=self._order_payload(lang="en"))
@@ -217,8 +219,9 @@ class ShopEndToEndTests(unittest.TestCase):
         ret = self.client.get(f"/vacuum/orders/{data['order_id']}?token={data['public_token']}")
         self.assertEqual(ret.status_code, 200)
         self.assertIn("Payment received", ret.text)
-        self.assertEqual(len(self.mailer.sent_log), 1)
+        self.assertEqual(len(self.mailer.sent_log), 2)
         self.assertIn("Order confirmed:", self.mailer.sent_log[0]["subject"])
+        self.assertEqual(self.mailer.sent_log[1]["to"], "support@meloencreations.com")
 
     def test_reprints_fit_error_free_and_customer_error_mollie(self):
         resp = self.client.post("/vacuum/api/orders", json=self._order_payload())

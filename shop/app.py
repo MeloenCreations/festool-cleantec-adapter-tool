@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import shutil
 import uuid
 from contextlib import asynccontextmanager
@@ -22,6 +23,7 @@ from shop.mollie import MollieClient, MollieError
 from shop.worker import PublicStlService, RateLimitExceeded, RenderWorker, StlRenderer
 
 security = HTTPBasic()
+logger = logging.getLogger("vacuum_shop")
 
 
 class OrderCreateRequest(BaseModel):
@@ -92,9 +94,14 @@ def create_app(
             if transitioned and order is not None:
                 worker.notify()
                 try:
-                    await mail.send_order_confirmation(order)
+                    provider = await mail.send_order_confirmation(order)
+                    logger.info("Sent confirmation email for %s via %s", order["order_id"], provider)
                 except Exception:  # noqa: BLE001
-                    pass
+                    logger.exception("Failed to send confirmation email for %s", order["order_id"])
+                try:
+                    await mail.send_workshop_new_order_alert(order)
+                except Exception:  # noqa: BLE001
+                    logger.exception("Failed to send workshop alert email for %s", order["order_id"])
             return order
         if p_status in ("canceled", "expired", "failed"):
             store.mark_terminal_unpaid(payment_id, p_status)

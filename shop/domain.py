@@ -616,6 +616,10 @@ def format_eur(cents: int, lang: str = "nl") -> str:
 
 def describe_ends_bilingual(config: Configuration, lang: str = "nl") -> tuple[str, str]:
     """Human-readable summary of Top End and Bottom End for emails and packing slips."""
+    def fmt_mm(val: float) -> str:
+        s = f"{val:.1f}"
+        return s.replace(".", ",") if lang == "nl" else s
+
     def face_label(m: str) -> str:
         if m == "inner":
             return _t(lang, "binnendiameter (schuift eroverheen)", "inner diameter (slides over)")
@@ -626,7 +630,7 @@ def describe_ends_bilingual(config: Configuration, lang: str = "nl") -> tuple[st
     elif config.top_style == "dyson":
         top_desc = _t(lang, "Dyson V6 / DC35–DC59 tip", "Dyson V6 / DC35–DC59 tip")
     else:
-        top_desc = f"{config.top_diameter:.1f} mm {face_label(config.top_measurement)} ({config.top_length:.0f} mm)"
+        top_desc = f"{fmt_mm(config.top_diameter)} mm {face_label(config.top_measurement)} ({config.top_length:.0f} mm)"
 
-    bottom_desc = f"{config.bottom_diameter:.1f} mm {face_label(config.bottom_measurement)} ({config.bottom_length:.0f} mm)"
+    bottom_desc = f"{fmt_mm(config.bottom_diameter)} mm {face_label(config.bottom_measurement)} ({config.bottom_length:.0f} mm)"
     return top_desc, bottom_desc

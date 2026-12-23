@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import smtplib
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid, parseaddr
 from typing import Any
 
 import httpx
@@ -69,7 +70,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             f"Startpunt: {order.get('preset_id') or 'Eigen maten'}{custom_note}\n"
             f"Bovenkant: {top_desc}\n"
             f"Onderkant: {bottom_desc}\n"
-            f"Wand / hoek / stopper: {cfg.wall_thickness:.1f} mm / {cfg.angle:g}° / {cfg.stopper_side}\n"
+            f"Wand / hoek / stopper: {f'{cfg.wall_thickness:.1f}'.replace('.', ',')} mm / {cfg.angle:g}° / {cfg.stopper_side}\n"
             f"Materiaal & aantal: PETG, {order['quantity']}x\n"
             f"Verzending (NL): {ship_str}\n"
             f"Totaal betaald: {total_str} (incl. 21% btw: {vat_str})\n\n"
@@ -160,10 +161,16 @@ class Mailer:
         return "sink"
 
     def _send_smtp(self, to_email: str, subject: str, body: str) -> None:
+        _, from_addr = parseaddr(self.settings.email_from)
+        domain_part = from_addr.split("@", 1)[1] if "@" in from_addr else "meloencreations.com"
         msg = EmailMessage()
         msg["Subject"] = subject
         msg["From"] = self.settings.email_from
         msg["To"] = to_email
+        if self.settings.shop_support_email:
+            msg["Reply-To"] = self.settings.shop_support_email
+        msg["Date"] = formatdate(localtime=True)
+        msg["Message-ID"] = make_msgid(domain=domain_part)
         msg.set_content(body)
         if self.settings.smtp_port == 465:
             with smtplib.SMTP_SSL(self.settings.smtp_host, self.settings.smtp_port, timeout=15) as smtp:
@@ -182,6 +189,27 @@ class Mailer:
     async def send_order_confirmation(self, order: dict[str, Any]) -> str:
         subject, body = render_confirmation_email(order, self.settings)
         return await self.send(to_email=order["customer_email"], subject=subject, body=body)
+
+    async def send_workshop_new_order_alert(self, order: dict[str, Any]) -> str:
+        target = (self.settings.shop_support_email or "").strip()
+        if not target:
+            return "skipped"
+        cfg = domain.config_from_dict(order["config"])
+        top_desc, bottom_desc = domain.describe_ends_bilingual(cfg, lang="nl")
+        total_str = domain.format_eur(order["total_cents"], "nl")
+        admin_url = self.settings.absolute_url("/admin")
+        subject = f"Nieuwe betaalde bestelling: {order['order_id']} ({total_str})"
+        body = (
+            f"Er is een nieuwe betaalde bestelling binnengekomen:\n\n"
+            f"Bestelnummer: {order['order_id']}\n"
+            f"Klant: {order['customer_name']} ({order['customer_email']})\n"
+            f"Adres: {order['street']} {order['house_number']}, {order['postal_code']} {order['city']}\n"
+            f"Bovenkant: {top_desc}\n"
+            f"Onderkant: {bottom_desc}\n"
+            f"Aantal & materiaal: {order['quantity']}x PETG | Totaal: {total_str}\n\n"
+            f"Open werkplaats-admin voor STL & pakbon:\n{admin_url}\n"
+        )
+        return await self.send(to_email=target, subject=subject, body=body)
 
     async def send_order_posted(self, order: dict[str, Any]) -> str:
         subject, body = render_posted_email(order, self.settings)
