@@ -136,6 +136,25 @@ CREATE TABLE IF NOT EXISTS contact_messages (
 CREATE INDEX IF NOT EXISTS idx_contact_created ON contact_messages(created_at);
 CREATE INDEX IF NOT EXISTS idx_contact_ip ON contact_messages(ip_address);
 CREATE INDEX IF NOT EXISTS idx_contact_status ON contact_messages(status, is_spam);
+
+CREATE TABLE IF NOT EXISTS tool_models (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    brand TEXT NOT NULL,
+    model_number TEXT NOT NULL,
+    description_nl TEXT NOT NULL DEFAULT '',
+    description_en TEXT NOT NULL DEFAULT '',
+    diameter_mm REAL NOT NULL,
+    measurement TEXT NOT NULL CHECK(measurement IN ('inner', 'outer')),
+    length_mm INTEGER NOT NULL DEFAULT 28,
+    notes TEXT NOT NULL DEFAULT '',
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(brand, model_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_tool_models_brand ON tool_models(brand, model_number);
+CREATE INDEX IF NOT EXISTS idx_tool_models_active ON tool_models(active);
 """
 
 
@@ -211,6 +230,38 @@ class OrderStore:
             if "items_json" not in cols:
                 conn.execute("ALTER TABLE orders ADD COLUMN items_json TEXT NULL")
             self._backfill_events_if_empty(conn)
+            self._seed_tool_models_if_empty(conn)
+
+    def _seed_tool_models_if_empty(self, conn: sqlite3.Connection) -> None:
+        """Populate tool_models with verified OEM diameters once on first boot."""
+        count = conn.execute("SELECT COUNT(*) FROM tool_models").fetchone()[0]
+        if count > 0:
+            return
+        from shop.models_seed import DEFAULT_TOOL_MODELS
+
+        now = _now_iso()
+        for item in DEFAULT_TOOL_MODELS:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO tool_models (
+                    brand, model_number, description_nl, description_en,
+                    diameter_mm, measurement, length_mm, notes, active,
+                    created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+                """,
+                (
+                    str(item["brand"]).strip(),
+                    str(item["model_number"]).strip(),
+                    str(item.get("description_nl", "")).strip(),
+                    str(item.get("description_en", "")).strip(),
+                    float(item["diameter_mm"]),
+                    str(item["measurement"]).strip(),
+                    int(item.get("length_mm", 28)),
+                    str(item.get("notes", "")).strip(),
+                    now,
+                    now,
+                ),
+            )
 
     def _backfill_events_if_empty(self, conn: sqlite3.Connection) -> None:
         """Seed adapter_events from pre-existing orders once so Market Activity is useful immediately."""
@@ -1419,6 +1470,165 @@ class OrderStore:
                 "UPDATE contact_messages SET status = ? WHERE id = ?",
                 (new_status, int(message_id)),
             )
+            return cur.rowcount > 0
+
+    def list_tool_models(
+        self,
+        *,
+        active_only: bool = False,
+        brand: str = "",
+        search_query: str = "",
+    ) -> list[dict[str, Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if active_only:
+            clauses.append("active = 1")
+        if brand.strip():
+            clauses.append("LOWER(brand) = LOWER(?)")
+            params.append(brand.strip())
+        if search_query.strip():
+            like = f"%{search_query.strip()}%"
+            clauses.append(
+                "(brand LIKE ? OR model_number LIKE ? OR description_nl LIKE ? OR description_en LIKE ? OR notes LIKE ?)"
+            )
+            params.extend([like] * 5)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        with self._tx() as conn:
+            rows = conn.execute(
+                f"SELECT * FROM tool_models {where} ORDER BY LOWER(brand) ASC, LOWER(model_number) ASC",
+                params,
+            ).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["active"] = bool(d["active"])
+            d["diameter_mm"] = round(float(d["diameter_mm"]), 1)
+            d["length_mm"] = int(d["length_mm"])
+            out.append(d)
+        return out
+
+    def list_tool_brands(self, *, active_only: bool = False) -> list[str]:
+        where = "WHERE active = 1" if active_only else ""
+        with self._tx() as conn:
+            rows = conn.execute(
+                f"SELECT DISTINCT brand FROM tool_models {where} ORDER BY LOWER(brand) ASC"
+            ).fetchall()
+        return [str(r[0]) for r in rows]
+
+    def create_tool_model(
+        self,
+        *,
+        brand: str,
+        model_number: str,
+        diameter_mm: float,
+        measurement: str,
+        length_mm: int = 28,
+        description_nl: str = "",
+        description_en: str = "",
+        notes: str = "",
+        active: bool = True,
+    ) -> dict[str, Any]:
+        b = brand.strip()[:80]
+        m = model_number.strip()[:80]
+        if not b or not m:
+            raise ValueError("Brand and model number are required.")
+        if measurement not in ("inner", "outer"):
+            raise ValueError("Measurement must be 'inner' (slides over) or 'outer' (slides in).")
+        diam = round(float(diameter_mm), 1)
+        if not (10.0 <= diam <= 120.0):
+            raise ValueError("Diameter must be between 10.0 and 120.0 mm.")
+        length = int(length_mm)
+        if not (15 <= length <= 60):
+            raise ValueError("Length must be between 15 and 60 mm.")
+        now = _now_iso()
+        with self._tx() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO tool_models (
+                    brand, model_number, description_nl, description_en,
+                    diameter_mm, measurement, length_mm, notes, active,
+                    created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    b,
+                    m,
+                    description_nl.strip()[:140],
+                    description_en.strip()[:140],
+                    diam,
+                    measurement,
+                    length,
+                    notes.strip()[:300],
+                    int(bool(active)),
+                    now,
+                    now,
+                ),
+            )
+            row = conn.execute("SELECT * FROM tool_models WHERE id = ?", (cur.lastrowid,)).fetchone()
+        d = dict(row)
+        d["active"] = bool(d["active"])
+        return d
+
+    def update_tool_model(
+        self,
+        model_id: int,
+        *,
+        brand: str,
+        model_number: str,
+        diameter_mm: float,
+        measurement: str,
+        length_mm: int = 28,
+        description_nl: str = "",
+        description_en: str = "",
+        notes: str = "",
+        active: bool = True,
+    ) -> dict[str, Any] | None:
+        b = brand.strip()[:80]
+        m = model_number.strip()[:80]
+        if not b or not m:
+            raise ValueError("Brand and model number are required.")
+        if measurement not in ("inner", "outer"):
+            raise ValueError("Measurement must be 'inner' (slides over) or 'outer' (slides in).")
+        diam = round(float(diameter_mm), 1)
+        if not (10.0 <= diam <= 120.0):
+            raise ValueError("Diameter must be between 10.0 and 120.0 mm.")
+        length = int(length_mm)
+        if not (15 <= length <= 60):
+            raise ValueError("Length must be between 15 and 60 mm.")
+        now = _now_iso()
+        with self._tx() as conn:
+            cur = conn.execute(
+                """
+                UPDATE tool_models
+                SET brand = ?, model_number = ?, description_nl = ?, description_en = ?,
+                    diameter_mm = ?, measurement = ?, length_mm = ?, notes = ?,
+                    active = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (
+                    b,
+                    m,
+                    description_nl.strip()[:140],
+                    description_en.strip()[:140],
+                    diam,
+                    measurement,
+                    length,
+                    notes.strip()[:300],
+                    int(bool(active)),
+                    now,
+                    int(model_id),
+                ),
+            )
+            if cur.rowcount == 0:
+                return None
+            row = conn.execute("SELECT * FROM tool_models WHERE id = ?", (int(model_id),)).fetchone()
+        d = dict(row)
+        d["active"] = bool(d["active"])
+        return d
+
+    def delete_tool_model(self, model_id: int) -> bool:
+        with self._tx() as conn:
+            cur = conn.execute("DELETE FROM tool_models WHERE id = ?", (int(model_id),))
             return cur.rowcount > 0
 
     def ping(self) -> bool:

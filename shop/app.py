@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import shutil
+import sqlite3
 import time
 import uuid
 from collections import defaultdict, deque
@@ -17,6 +18,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote_plus
 
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, Form, HTTPException, Request, Response, status
@@ -455,6 +457,15 @@ def create_app(
     @router.get("/api/presets")
     async def api_presets() -> JSONResponse:
         return JSONResponse(domain.load_presets_data())
+
+    @router.get("/api/models")
+    async def api_models() -> JSONResponse:
+        models = store.list_tool_models(active_only=True)
+        brands = store.list_tool_brands(active_only=True)
+        return JSONResponse(
+            {"models": models, "brands": brands},
+            headers={"Cache-Control": "no-store"},
+        )
 
     @router.get("/api/nl-address")
     async def api_nl_address(postcode: str = "", house_number: str = "") -> JSONResponse:
@@ -943,6 +954,101 @@ def create_app(
         orders = store.list_orders(status_filter=status, search_query=q)
         return HTMLResponse(
             admin_views.render_admin_dashboard(orders, status, cfg, flash=flash, search_query=q)
+        )
+
+    @router.get("/admin/models", response_class=HTMLResponse)
+    async def admin_models(
+        brand: str = "",
+        q: str = "",
+        flash: str = "",
+        _user: str = Depends(require_admin),
+    ) -> HTMLResponse:
+        models = store.list_tool_models(active_only=False, brand=brand, search_query=q)
+        all_brands = store.list_tool_brands(active_only=False)
+        return HTMLResponse(
+            admin_views.render_models_dashboard(
+                models, all_brands, {"brand": brand, "q": q}, cfg, flash=flash
+            )
+        )
+
+    @router.post("/admin/models/create")
+    async def admin_create_model(
+        brand: str = Form(...),
+        model_number: str = Form(...),
+        diameter_mm: float = Form(...),
+        measurement: str = Form(...),
+        length_mm: int = Form(default=28),
+        description_nl: str = Form(default=""),
+        description_en: str = Form(default=""),
+        notes: str = Form(default=""),
+        _user: str = Depends(require_admin),
+    ) -> RedirectResponse:
+        try:
+            created = store.create_tool_model(
+                brand=brand,
+                model_number=model_number,
+                diameter_mm=diameter_mm,
+                measurement=measurement,
+                length_mm=length_mm,
+                description_nl=description_nl,
+                description_en=description_en,
+                notes=notes,
+                active=True,
+            )
+            msg = f"Added {created['brand']} {created['model_number']} ({created['diameter_mm']:.1f} mm)"
+        except (ValueError, sqlite3.IntegrityError) as exc:
+            msg = f"Could not add model: {exc}"
+        return RedirectResponse(
+            url=f"{cfg.external_path_prefix}/admin/models?flash={quote_plus(msg)}",
+            status_code=303,
+        )
+
+    @router.post("/admin/models/{model_id}/update")
+    async def admin_update_model(
+        model_id: int,
+        brand: str = Form(...),
+        model_number: str = Form(...),
+        diameter_mm: float = Form(...),
+        measurement: str = Form(...),
+        length_mm: int = Form(default=28),
+        description_nl: str = Form(default=""),
+        description_en: str = Form(default=""),
+        notes: str = Form(default=""),
+        active: str = Form(default=""),
+        _user: str = Depends(require_admin),
+    ) -> RedirectResponse:
+        try:
+            updated = store.update_tool_model(
+                model_id,
+                brand=brand,
+                model_number=model_number,
+                diameter_mm=diameter_mm,
+                measurement=measurement,
+                length_mm=length_mm,
+                description_nl=description_nl,
+                description_en=description_en,
+                notes=notes,
+                active=(active == "1"),
+            )
+            if updated is None:
+                raise HTTPException(status_code=404, detail="Model not found.")
+            msg = f"Saved {updated['brand']} {updated['model_number']} ({updated['diameter_mm']:.1f} mm)"
+        except (ValueError, sqlite3.IntegrityError) as exc:
+            msg = f"Could not save model #{model_id}: {exc}"
+        return RedirectResponse(
+            url=f"{cfg.external_path_prefix}/admin/models?flash={quote_plus(msg)}",
+            status_code=303,
+        )
+
+    @router.post("/admin/models/{model_id}/delete")
+    async def admin_delete_model(
+        model_id: int,
+        _user: str = Depends(require_admin),
+    ) -> RedirectResponse:
+        store.delete_tool_model(model_id)
+        return RedirectResponse(
+            url=f"{cfg.external_path_prefix}/admin/models?flash={quote_plus(f'Deleted model #{model_id}')}",
+            status_code=303,
         )
 
     @router.get("/admin/messages", response_class=HTMLResponse)

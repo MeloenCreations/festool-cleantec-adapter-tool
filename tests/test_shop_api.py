@@ -1276,6 +1276,129 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertEqual(replied_tab.status_code, 200)
         self.assertIn("replied", replied_tab.text)
 
+    def test_tool_models_catalog_api_and_admin_crud(self):
+        # 1) Public catalog API returns verified seeded brands & models
+        api_r = self.client.get("/vacuum/api/models")
+        self.assertEqual(api_r.status_code, 200)
+        payload = api_r.json()
+        models = payload["models"]
+        brands = payload["brands"]
+        self.assertGreaterEqual(len(models), 30)
+        self.assertIn("Makita", brands)
+        self.assertIn("Festool", brands)
+        self.assertIn("Bosch Professional", brands)
+        self.assertIn("DeWalt", brands)
+        self.assertIn("Mirka", brands)
+        self.assertIn("Kärcher", brands)
+        self.assertIn("Miele", brands)
+        self.assertIn("Numatic", brands)
+
+        sp6000 = next((m for m in models if m["brand"] == "Makita" and m["model_number"] == "SP6000J"), None)
+        self.assertIsNotNone(sp6000)
+        self.assertEqual(sp6000["diameter_mm"], 35.0)
+        self.assertEqual(sp6000["measurement"], "outer")
+
+        bo5041 = next((m for m in models if m["brand"] == "Makita" and m["model_number"] == "BO5041"), None)
+        self.assertIsNotNone(bo5041)
+        self.assertEqual(bo5041["diameter_mm"], 31.0)
+        self.assertEqual(bo5041["measurement"], "inner")
+
+        # 2) Homepage configurator includes bottom search + brand/model dropdowns
+        home = self.client.get("/vacuum/")
+        self.assertEqual(home.status_code, 200)
+        self.assertIn('id="bottom-model-search"', home.text)
+        self.assertIn('id="bottom-brand-select"', home.text)
+        self.assertIn('id="bottom-model-select"', home.text)
+
+        # 3) /admin/models requires auth and displays editable catalog
+        self.assertEqual(self.client.get("/vacuum/admin/models").status_code, 401)
+        auth = _basic_auth("workshop", "secret-bench-pw")
+        adm = self.client.get("/vacuum/admin/models", headers=auth)
+        self.assertEqual(adm.status_code, 200)
+        self.assertEqual(adm.headers.get("x-robots-tag"), "noindex, nofollow")
+        self.assertIn("SP6000J", adm.text)
+        self.assertIn("Henry HVR200", adm.text)
+
+        # 4) Create new model via admin -> immediately available via /api/models
+        cr = self.client.post(
+            "/vacuum/admin/models/create",
+            headers=auth,
+            data={
+                "brand": "Makita",
+                "model_number": "TEST-9900",
+                "diameter_mm": "36.5",
+                "measurement": "inner",
+                "length_mm": "26",
+                "description_nl": "Test machine",
+                "description_en": "Test tool",
+                "notes": "Verified caliper test",
+            },
+            follow_redirects=False,
+        )
+        self.assertEqual(cr.status_code, 303)
+        after_create = self.client.get("/vacuum/api/models").json()["models"]
+        created = next((m for m in after_create if m["model_number"] == "TEST-9900"), None)
+        self.assertIsNotNone(created)
+        self.assertEqual(created["diameter_mm"], 36.5)
+        self.assertEqual(created["measurement"], "inner")
+        self.assertEqual(created["length_mm"], 26)
+        mid = created["id"]
+
+        # 5) Update model diameter, fit & deactivate -> hidden from public /api/models
+        up = self.client.post(
+            f"/vacuum/admin/models/{mid}/update",
+            headers=auth,
+            data={
+                "brand": "Makita",
+                "model_number": "TEST-9900",
+                "diameter_mm": "37.2",
+                "measurement": "outer",
+                "length_mm": "30",
+                "description_nl": "Test machine bijgewerkt",
+                "description_en": "Test tool updated",
+                "notes": "Updated note",
+                "active": "",
+            },
+            follow_redirects=False,
+        )
+        self.assertEqual(up.status_code, 303)
+        after_deact = self.client.get("/vacuum/api/models").json()["models"]
+        self.assertIsNone(next((m for m in after_deact if m["id"] == mid), None))
+
+        # Re-activate and verify updated diameter/fit
+        up2 = self.client.post(
+            f"/vacuum/admin/models/{mid}/update",
+            headers=auth,
+            data={
+                "brand": "Makita",
+                "model_number": "TEST-9900",
+                "diameter_mm": "37.2",
+                "measurement": "outer",
+                "length_mm": "30",
+                "description_nl": "Test machine bijgewerkt",
+                "description_en": "Test tool updated",
+                "notes": "Updated note",
+                "active": "1",
+            },
+            follow_redirects=False,
+        )
+        self.assertEqual(up2.status_code, 303)
+        after_react = self.client.get("/vacuum/api/models").json()["models"]
+        updated = next((m for m in after_react if m["id"] == mid), None)
+        self.assertIsNotNone(updated)
+        self.assertEqual(updated["diameter_mm"], 37.2)
+        self.assertEqual(updated["measurement"], "outer")
+
+        # 6) Delete model via admin
+        dl = self.client.post(
+            f"/vacuum/admin/models/{mid}/delete",
+            headers=auth,
+            follow_redirects=False,
+        )
+        self.assertEqual(dl.status_code, 303)
+        after_del = self.client.get("/vacuum/api/models").json()["models"]
+        self.assertIsNone(next((m for m in after_del if m["id"] == mid), None))
+
 
 if __name__ == "__main__":
     unittest.main()

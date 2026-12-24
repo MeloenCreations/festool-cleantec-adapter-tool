@@ -178,6 +178,7 @@ def _render_admin_topbar(settings: Settings, active: str) -> str:
           </a>
           <nav class="topbar-nav">
             <a href="{_esc(base)}/admin" class="{"active" if active == "orders" else ""}">Orders</a>
+            <a href="{_esc(base)}/admin/models" class="{"active" if active == "models" else ""}">Models</a>
             <a href="{_esc(base)}/admin/messages" class="{"active" if active == "messages" else ""}">Messages</a>
             <a href="{_esc(base)}/admin/activity" class="{"active" if active == "activity" else ""}">Market &amp; Activity</a>
             <a href="{_esc(base)}/admin/security" class="{"active" if active == "security" else ""}">Security</a>
@@ -1130,6 +1131,228 @@ def render_security_dashboard(
     <h2 style="font-size:17px;margin:6px 0 10px">Login Attempt History ({len(attempts)})</h2>
     <div class="event-list">
       {"".join(attempt_cards) if attempt_cards else '<div class="card" style="color:var(--muted)">No login attempts match this filter.</div>'}
+    </div>
+  </main>
+</body>
+</html>"""
+
+
+def render_models_dashboard(
+    models: list[dict[str, Any]],
+    all_brands: list[str],
+    filters: dict[str, str],
+    settings: Settings,
+    flash: str = "",
+) -> str:
+    base = settings.external_path_prefix
+    total_count = len(models)
+    active_count = sum(1 for m in models if m["active"])
+    brand_opts = "".join(
+        f'<option value="{_esc(b)}" {"selected" if filters.get("brand", "").lower() == b.lower() else ""}>{_esc(b)}</option>'
+        for b in all_brands
+    )
+    brand_datalist = "".join(f'<option value="{_esc(b)}">' for b in all_brands)
+
+    rows_html = []
+    for m in models:
+        mid = m["id"]
+        is_inner = m["measurement"] == "inner"
+        checked = "checked" if m["active"] else ""
+        row_style = "" if m["active"] else "opacity:0.65;background:#f8fafc"
+        rows_html.append(f"""
+          <tr style="{row_style}">
+            <td data-label="Brand &amp; Model">
+              <form id="edit-model-{mid}" method="post" action="{_esc(base)}/admin/models/{mid}/update"></form>
+              <div class="m-stack">
+                <input form="edit-model-{mid}" name="brand" value="{_esc(m['brand'])}" list="known-brands" required placeholder="Brand" style="font-weight:600">
+                <input form="edit-model-{mid}" name="model_number" value="{_esc(m['model_number'])}" required placeholder="Product no." class="mono">
+              </div>
+            </td>
+            <td data-label="Description (NL / EN)">
+              <div class="m-stack">
+                <input form="edit-model-{mid}" name="description_nl" value="{_esc(m['description_nl'])}" placeholder="NL omschrijving">
+                <input form="edit-model-{mid}" name="description_en" value="{_esc(m['description_en'])}" placeholder="EN description">
+              </div>
+            </td>
+            <td data-label="Diameter &amp; Length">
+              <div class="m-pair">
+                <input form="edit-model-{mid}" name="diameter_mm" type="number" step="0.1" min="10" max="120" value="{m['diameter_mm']:.1f}" required class="mono" title="Diameter (mm)">
+                <input form="edit-model-{mid}" name="length_mm" type="number" step="1" min="15" max="60" value="{m['length_mm']}" required class="mono" title="Length (mm)">
+              </div>
+            </td>
+            <td data-label="Fit Type">
+              <select form="edit-model-{mid}" name="measurement">
+                <option value="inner" {"selected" if is_inner else ""}>Slides over (inner Ø)</option>
+                <option value="outer" {"selected" if not is_inner else ""}>Slides in (outer Ø)</option>
+              </select>
+            </td>
+            <td data-label="Notes &amp; Active">
+              <div class="m-stack">
+                <input form="edit-model-{mid}" name="notes" value="{_esc(m['notes'])}" placeholder="Spec note">
+                <label class="m-check"><input form="edit-model-{mid}" type="checkbox" name="active" value="1" {checked}> Active in shop</label>
+              </div>
+            </td>
+            <td data-label="Actions">
+              <div class="m-actions">
+                <button form="edit-model-{mid}" class="btn sm primary" type="submit">Save</button>
+                <form method="post" action="{_esc(base)}/admin/models/{mid}/delete" onsubmit="return confirm('Delete {_esc(m['brand'])} {_esc(m['model_number'])}?')" style="display:inline">
+                  <button class="btn sm" type="submit" style="color:var(--danger);border-color:#f3c4c2">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        """)
+
+    model_extra_css = """
+      .model-form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+      .model-form-grid .span-2 { grid-column: span 2; }
+      .model-form-grid label { display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px; }
+      .model-form-grid input, .model-form-grid select { width: 100%; min-height: 38px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; font: inherit; font-size: 13.5px; background: #fff; }
+      .models-table-wrap { overflow-x: auto; }
+      .models-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      .models-table th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 10px 8px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+      .models-table td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      .models-table input, .models-table select { width: 100%; min-height: 34px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 13px; background: #fff; }
+      .models-table .m-stack { display: grid; gap: 5px; min-width: 140px; }
+      .models-table .m-pair { display: grid; grid-template-columns: 1fr 72px; gap: 5px; min-width: 150px; }
+      .models-table .m-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
+      .models-table .m-check input { width: auto; min-height: 0; }
+      .models-table .m-actions { display: flex; gap: 6px; flex-wrap: nowrap; }
+      @media (max-width: 900px) {
+        .model-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .model-form-grid .span-2 { grid-column: span 2; }
+        .models-table thead { display: none; }
+        .models-table, .models-table tbody, .models-table tr, .models-table td { display: block; width: 100%; }
+        .models-table tr { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
+        .models-table td { border: 0; padding: 5px 0; }
+        .models-table td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+        .models-table .m-stack, .models-table .m-pair { min-width: 0; }
+      }
+      @media (max-width: 560px) {
+        .model-form-grid { grid-template-columns: 1fr; }
+        .model-form-grid .span-2 { grid-column: span 1; }
+      }
+    """
+
+    flash_html = f'<div class="card" style="background:var(--green-tint);border-color:var(--green)">{_esc(flash)}</div>' if flash else ""
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#16202a">
+  <title>Brand &amp; Model Catalog — {_esc(settings.shop_company_name)}</title>
+  <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
+  <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>{BASE_STYLE}{model_extra_css}</style>
+</head>
+<body>
+  {_render_admin_topbar(settings, active="models")}
+  <main>
+    {flash_html}
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Configured Models</div>
+        <div class="kpi-val">{total_count}</div>
+        <div class="kpi-sub">matching current filter</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active in Shop</div>
+        <div class="kpi-val">{active_count}</div>
+        <div class="kpi-sub">visible in bottom selector</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Brands</div>
+        <div class="kpi-val">{len(all_brands)}</div>
+        <div class="kpi-sub">distinct manufacturers</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Live Sync</div>
+        <div class="kpi-val" style="color:var(--emerald);font-size:18px">Instant</div>
+        <div class="kpi-sub">served via /api/models</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:16px;margin:0 0 12px">Add Brand &amp; Model</h2>
+      <datalist id="known-brands">{brand_datalist}</datalist>
+      <form method="post" action="{_esc(base)}/admin/models/create" class="model-form-grid">
+        <div>
+          <label for="new-brand">Brand *</label>
+          <input id="new-brand" name="brand" list="known-brands" required placeholder="e.g. Makita">
+        </div>
+        <div>
+          <label for="new-model">Product Number / Model *</label>
+          <input id="new-model" name="model_number" required placeholder="e.g. SP6000J">
+        </div>
+        <div>
+          <label for="new-diam">Diameter (mm) *</label>
+          <input id="new-diam" name="diameter_mm" type="number" step="0.1" min="10" max="120" required placeholder="35.0">
+        </div>
+        <div>
+          <label for="new-fit">Fit Type *</label>
+          <select id="new-fit" name="measurement">
+            <option value="inner">Slides over port (inner Ø)</option>
+            <option value="outer">Slides inside port (outer Ø)</option>
+          </select>
+        </div>
+        <div>
+          <label for="new-desc-nl">Description (NL)</label>
+          <input id="new-desc-nl" name="description_nl" placeholder="bijv. Invalzaag">
+        </div>
+        <div>
+          <label for="new-desc-en">Description (EN)</label>
+          <input id="new-desc-en" name="description_en" placeholder="e.g. Plunge Saw">
+        </div>
+        <div>
+          <label for="new-len">Length (mm)</label>
+          <input id="new-len" name="length_mm" type="number" step="1" min="15" max="60" value="28">
+        </div>
+        <div>
+          <label for="new-notes">Notes</label>
+          <input id="new-notes" name="notes" placeholder="OEM nozzle / spec note">
+        </div>
+        <div class="span-2" style="display:flex;align-items:center;gap:12px">
+          <button class="btn primary" type="submit">+ Add model</button>
+          <span style="font-size:12.5px;color:var(--muted)">Slides over = adapter inner Ø matches tool outer Ø. Slides inside = adapter outer Ø matches port inner Ø.</span>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <form class="search-bar" style="margin-bottom:14px" method="get" action="{_esc(base)}/admin/models">
+        <select name="brand" style="min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit">
+          <option value="">All brands ({len(all_brands)})</option>
+          {brand_opts}
+        </select>
+        <input type="search" name="q" placeholder="Search brand, product number, description..." value="{_esc(filters.get('q', ''))}">
+        <button class="btn primary" type="submit">Filter</button>
+        {f'<a class="btn" href="{_esc(base)}/admin/models">Reset</a>' if filters.get('brand') or filters.get('q') else ''}
+      </form>
+
+      <div class="models-table-wrap">
+        <table class="models-table">
+          <thead>
+            <tr>
+              <th>Brand &amp; Model</th>
+              <th>Description (NL / EN)</th>
+              <th>Diameter / Length (mm)</th>
+              <th>Fit Type</th>
+              <th>Notes &amp; Active</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {"".join(rows_html) if rows_html else '<tr><td colspan="6" style="color:var(--muted);padding:16px 8px">No models match this filter.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
     </div>
   </main>
 </body>

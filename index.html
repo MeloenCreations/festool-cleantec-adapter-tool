@@ -516,6 +516,167 @@
       color: var(--slate);
     }
     .quick-pills button:hover { border-color: var(--cobalt); background: var(--cobalt-wash); color: var(--cobalt); }
+
+    /* Bottom brand & model selector */
+    .model-picker {
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      margin-bottom: 16px;
+    }
+    .model-picker-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 9px;
+    }
+    .model-picker-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--slate);
+    }
+    .model-picker-req {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--cobalt);
+      text-decoration: none;
+    }
+    .model-picker-req:hover { text-decoration: underline; }
+    .model-search-wrap {
+      position: relative;
+      margin-bottom: 9px;
+    }
+    .model-search-wrap svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .model-search-input {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 12px 8px 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+    }
+    .model-search-input:focus {
+      outline: none;
+      border-color: var(--cobalt);
+      box-shadow: 0 0 0 3px var(--cobalt-wash);
+    }
+    .model-search-results {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      z-index: 40;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      box-shadow: 0 10px 26px rgba(22, 32, 42, 0.14);
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    .model-search-item {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+      padding: 9px 12px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font: inherit;
+    }
+    .model-search-item:last-child { border-bottom: 0; }
+    .model-search-item:hover, .model-search-item.active { background: var(--cobalt-wash); }
+    .model-search-item .ms-name { font-size: 13.5px; font-weight: 700; color: var(--slate); display: block; }
+    .model-search-item .ms-desc { font-size: 12px; color: var(--muted); display: block; }
+    .model-search-item .ms-spec {
+      flex: none;
+      font: 600 11.5px/1.2 var(--font-mono);
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--well);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .model-search-empty {
+      padding: 11px 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .model-select-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+    .model-select-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .model-select-field select {
+      width: 100%;
+      min-height: 42px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13.5px;
+    }
+    .model-select-field select:disabled {
+      background: #f1f4f8;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+    .model-selected-badge {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--emerald-wash);
+      border: 1px solid #b8e2cc;
+      color: var(--emerald);
+      font-size: 12.5px;
+      line-height: 1.4;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .model-selected-badge strong { color: #0c4d2d; }
+    .model-clear-btn {
+      flex: none;
+      border: 1px solid #a8d8bf;
+      background: #ffffff;
+      color: var(--emerald);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .model-clear-btn:hover { background: var(--emerald-wash); }
     input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--cobalt); }
     .check-row {
       display: flex;
@@ -1366,7 +1527,8 @@
         font-size: 13px;
         text-align: center;
       }
-      .field-row, .free-actions { grid-template-columns: 1fr; }
+      .field-row, .free-actions, .model-select-row { grid-template-columns: 1fr; }
+      .model-search-item { flex-direction: column; align-items: flex-start; gap: 4px; }
       .fit-card { flex-direction: column; align-items: flex-start; }
       .back-to-builder-fab {
         right: 14px;
@@ -1541,6 +1703,39 @@
             <h2 id="t-bottom-heading">Onderkant van de adapter</h2>
             <a href="#measuring-guide" class="inline-help-link" id="t-help-link-2"></a>
           </div>
+
+          <div class="model-picker" id="bottom-model-picker">
+            <div class="model-picker-head">
+              <span class="model-picker-title" id="t-model-picker-title">Kies merk &amp; model (vult maat automatisch in)</span>
+              <a href="/contact?lang=nl" class="model-picker-req" id="bottom-model-request-link">Model niet gevonden?</a>
+            </div>
+            <div class="model-search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input id="bottom-model-search" class="model-search-input" type="search" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="bottom-model-results" placeholder="Zoek op merk of typenummer (bijv. SP6000J, BO5041, Henry, WD 3)...">
+              <div id="bottom-model-results" class="model-search-results" role="listbox" hidden></div>
+            </div>
+            <div class="model-select-row">
+              <div class="model-select-field">
+                <label for="bottom-brand-select" id="t-model-brand-lbl">Merk</label>
+                <select id="bottom-brand-select">
+                  <option value="">— Kies merk —</option>
+                </select>
+              </div>
+              <div class="model-select-field">
+                <label for="bottom-model-select" id="t-model-num-lbl">Productnummer / model</label>
+                <select id="bottom-model-select" disabled>
+                  <option value="">— Kies eerst een merk —</option>
+                </select>
+              </div>
+            </div>
+            <div class="model-selected-badge" id="bottom-model-badge" hidden>
+              <div id="bottom-model-badge-text"></div>
+              <button type="button" class="model-clear-btn" id="bottom-model-clear" aria-label="Clear model">×</button>
+            </div>
+          </div>
+
           <div class="field-row">
             <div class="field">
               <label for="diameter" id="t-bottom-diam"></label>
@@ -2302,6 +2497,17 @@
         customStart: "Eigen maten invullen",
         topHeading: "Bovenkant van de adapter",
         bottomHeading: "Onderkant van de adapter",
+        modelPickerTitle: "Kies merk & model (vult maat automatisch in)",
+        modelPickerReq: "Model niet gevonden?",
+        modelSearchPlaceholder: "Zoek op merk of typenummer (bijv. SP6000J, BO5041, Henry, WD 3)...",
+        modelBrandLbl: "Merk",
+        modelNumLbl: "Productnummer / model",
+        modelBrandOpt: "— Kies merk —",
+        modelNumFirstOpt: "— Kies eerst een merk —",
+        modelNumOpt: "— Kies model —",
+        modelNoMatches: "Geen model gevonden. Vul de maat hieronder handmatig in of vraag uw model aan via Contact.",
+        modelFitOver: "Schuift eroverheen",
+        modelFitIn: "Schuift erin",
         optionsHeading: "Wanddikte, bocht, stopper en printspeling",
         helpLink: "Hoe meet ik dit?",
         topConnector: "Type aansluiting",
@@ -2499,6 +2705,17 @@
         customStart: "Enter own measurements",
         topHeading: "Top end of adapter",
         bottomHeading: "Bottom end of adapter",
+        modelPickerTitle: "Select brand & model (auto-fills diameter & fit)",
+        modelPickerReq: "Model not listed?",
+        modelSearchPlaceholder: "Search by brand or model (e.g. SP6000J, BO5041, Henry, WD 3)...",
+        modelBrandLbl: "Brand",
+        modelNumLbl: "Product number / model",
+        modelBrandOpt: "— Select brand —",
+        modelNumFirstOpt: "— Select a brand first —",
+        modelNumOpt: "— Select model —",
+        modelNoMatches: "No matching model found. Enter your measurement below or request your model via Contact.",
+        modelFitOver: "Slides over",
+        modelFitIn: "Slides in",
         optionsHeading: "Wall thickness, bend, stopper, and print clearance",
         helpLink: "How do I measure?",
         topConnector: "Connector type",
@@ -3451,6 +3668,8 @@
         "t-preset-heading": c.presetHeading, "t-preset-sub": c.presetSub,
         "t-cat-workshop": c.catWorkshop, "t-cat-household": c.catHousehold, "t-cat-cordless": c.catCordless,
         "btn-custom-start": c.customStart, "t-top-heading": c.topHeading, "t-bottom-heading": c.bottomHeading,
+        "t-model-picker-title": c.modelPickerTitle, "bottom-model-request-link": c.modelPickerReq,
+        "t-model-brand-lbl": c.modelBrandLbl, "t-model-num-lbl": c.modelNumLbl,
         "t-options-heading": c.optionsHeading, "t-help-link-1": c.helpLink, "t-help-link-2": c.helpLink,
         "t-top-connector": c.topConnector, "t-opt-cleantec": c.cleantec, "t-opt-dyson": c.dyson, "t-opt-tube": c.tube,
         "t-top-hint": c.topHint, "t-top-diam": c.diameter, "t-top-len": c.length, "t-top-face": c.fitFace,
@@ -3537,6 +3756,11 @@
       if (blogLink) blogLink.href = legalUrl("blog");
       const contactLink = document.getElementById("tab-contact");
       if (contactLink) contactLink.href = legalUrl("contact");
+      const reqModelLink = document.getElementById("bottom-model-request-link");
+      if (reqModelLink) reqModelLink.href = legalUrl("contact");
+      const searchIn = document.getElementById("bottom-model-search");
+      if (searchIn) searchIn.placeholder = c.modelSearchPlaceholder;
+      if (typeof renderModelPickerOptions === "function") renderModelPickerOptions();
     }
 
     function describeEndPlain(isTop) {
@@ -4204,11 +4428,257 @@
     document.getElementById("c-house").addEventListener("input", () => { lastLookedUpKey = ""; scheduleNlAddressLookup(false); });
     document.getElementById("c-house").addEventListener("blur", () => scheduleNlAddressLookup(true));
 
+    // ------------------------------------------------------------------
+    // Bottom Brand & Model Selector (backed by GET /api/models)
+    // ------------------------------------------------------------------
+    let toolModelsCatalog = [];
+    let selectedToolModel = null;
+    let modelSearchActiveIdx = -1;
+
+    function modelFitText(measurement) {
+      const c = COPY[appState.lang];
+      return measurement === "inner" ? c.modelFitOver : c.modelFitIn;
+    }
+
+    function modelDescText(m) {
+      return appState.lang === "en" ? (m.description_en || m.description_nl || "") : (m.description_nl || m.description_en || "");
+    }
+
+    function renderModelSelectedBadge() {
+      const badge = document.getElementById("bottom-model-badge");
+      const textEl = document.getElementById("bottom-model-badge-text");
+      if (!badge || !textEl) return;
+      if (!selectedToolModel) {
+        badge.hidden = true;
+        return;
+      }
+      const m = selectedToolModel;
+      const desc = modelDescText(m);
+      const fit = modelFitText(m.measurement);
+      const notePart = m.notes ? `<div style="margin-top:2px;opacity:0.9">${escHtml(m.notes)}</div>` : "";
+      textEl.innerHTML = `<strong>${escHtml(m.brand)} ${escHtml(m.model_number)}</strong>${desc ? " (" + escHtml(desc) + ")" : ""} · Ø ${escHtml(display(m.diameter_mm))} mm · ${escHtml(fit)}${notePart}`;
+      badge.hidden = false;
+    }
+
+    function populateModelDropdown(brand, preserveModelId) {
+      const modelSel = document.getElementById("bottom-model-select");
+      if (!modelSel) return;
+      const c = COPY[appState.lang];
+      if (!brand) {
+        modelSel.disabled = true;
+        modelSel.innerHTML = `<option value="">${escHtml(c.modelNumFirstOpt)}</option>`;
+        return;
+      }
+      const matching = toolModelsCatalog.filter((m) => m.brand.toLowerCase() === brand.toLowerCase());
+      modelSel.disabled = matching.length === 0;
+      const opts = [`<option value="">${escHtml(c.modelNumOpt)}</option>`];
+      for (const m of matching) {
+        const desc = modelDescText(m);
+        const label = `${m.model_number}${desc ? " — " + desc : ""} (Ø ${display(m.diameter_mm)} mm)`;
+        const sel = preserveModelId && String(m.id) === String(preserveModelId) ? " selected" : "";
+        opts.push(`<option value="${m.id}"${sel}>${escHtml(label)}</option>`);
+      }
+      modelSel.innerHTML = opts.join("");
+    }
+
+    function renderModelPickerOptions() {
+      const brandSel = document.getElementById("bottom-brand-select");
+      if (!brandSel) return;
+      const c = COPY[appState.lang];
+      const curBrand = selectedToolModel ? selectedToolModel.brand : brandSel.value;
+      const brands = Array.from(new Set(toolModelsCatalog.map((m) => m.brand))).sort((a, b) => a.localeCompare(b));
+      const opts = [`<option value="">${escHtml(c.modelBrandOpt)}</option>`];
+      for (const b of brands) {
+        const sel = curBrand && curBrand.toLowerCase() === b.toLowerCase() ? " selected" : "";
+        opts.push(`<option value="${escHtml(b)}"${sel}>${escHtml(b)}</option>`);
+      }
+      brandSel.innerHTML = opts.join("");
+      populateModelDropdown(curBrand, selectedToolModel ? selectedToolModel.id : "");
+      renderModelSelectedBadge();
+    }
+
+    function applyToolModel(model) {
+      if (!model) return;
+      selectedToolModel = model;
+      const brandSel = document.getElementById("bottom-brand-select");
+      const searchIn = document.getElementById("bottom-model-search");
+      const resultsEl = document.getElementById("bottom-model-results");
+      if (brandSel) brandSel.value = model.brand;
+      populateModelDropdown(model.brand, model.id);
+      if (searchIn) searchIn.value = `${model.brand} ${model.model_number}`;
+      if (resultsEl) resultsEl.hidden = true;
+      modelSearchActiveIdx = -1;
+
+      appState.diameter = Number(model.diameter_mm);
+      appState.measurement = model.measurement === "inner" ? "inner" : "outer";
+      if (Number.isFinite(Number(model.length_mm))) {
+        appState.length = Math.max(15, Math.min(60, Math.round(Number(model.length_mm))));
+      }
+      renderModelSelectedBadge();
+      markUserInteraction();
+      refresh();
+    }
+
+    function clearSelectedToolModel(clearInputs) {
+      selectedToolModel = null;
+      const badge = document.getElementById("bottom-model-badge");
+      if (badge) badge.hidden = true;
+      if (clearInputs) {
+        const brandSel = document.getElementById("bottom-brand-select");
+        const searchIn = document.getElementById("bottom-model-search");
+        if (brandSel) brandSel.value = "";
+        populateModelDropdown("", "");
+        if (searchIn) searchIn.value = "";
+      }
+    }
+
+    function renderModelSearchResults(query) {
+      const resultsEl = document.getElementById("bottom-model-results");
+      if (!resultsEl) return;
+      const q = (query || "").trim().toLowerCase();
+      if (!q) {
+        resultsEl.hidden = true;
+        resultsEl.innerHTML = "";
+        modelSearchActiveIdx = -1;
+        return;
+      }
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const scored = [];
+      for (const m of toolModelsCatalog) {
+        const hay = `${m.brand} ${m.model_number} ${m.description_nl || ""} ${m.description_en || ""} ${m.notes || ""}`.toLowerCase();
+        if (!tokens.every((t) => hay.includes(t))) continue;
+        let score = 0;
+        const mn = m.model_number.toLowerCase();
+        const bm = `${m.brand} ${m.model_number}`.toLowerCase();
+        if (mn === q || bm === q) score += 100;
+        else if (mn.startsWith(q) || bm.startsWith(q)) score += 60;
+        else if (mn.includes(q)) score += 35;
+        scored.push({ m, score });
+      }
+      scored.sort((a, b) => b.score - a.score || a.m.brand.localeCompare(b.m.brand) || a.m.model_number.localeCompare(b.m.model_number));
+      const top = scored.slice(0, 12);
+      if (top.length === 0) {
+        resultsEl.innerHTML = `<div class="model-search-empty">${escHtml(COPY[appState.lang].modelNoMatches)}</div>`;
+        resultsEl.hidden = false;
+        modelSearchActiveIdx = -1;
+        return;
+      }
+      resultsEl.innerHTML = top.map(({ m }, i) => {
+        const desc = modelDescText(m);
+        const fit = modelFitText(m.measurement);
+        return `
+          <button type="button" class="model-search-item" role="option" data-model-id="${m.id}" data-idx="${i}">
+            <span>
+              <span class="ms-name">${escHtml(m.brand)} ${escHtml(m.model_number)}</span>
+              ${desc ? `<span class="ms-desc">${escHtml(desc)}</span>` : ""}
+            </span>
+            <span class="ms-spec">Ø ${escHtml(display(m.diameter_mm))} mm · ${escHtml(fit)}</span>
+          </button>
+        `;
+      }).join("");
+      resultsEl.hidden = false;
+      modelSearchActiveIdx = 0;
+      const firstBtn = resultsEl.querySelector(".model-search-item");
+      if (firstBtn) firstBtn.classList.add("active");
+    }
+
+    async function loadToolModelsCatalog() {
+      try {
+        const resp = await fetch(`${basePath()}/api/models`, { cache: "no-store" });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data && Array.isArray(data.models)) {
+          toolModelsCatalog = data.models;
+          renderModelPickerOptions();
+        }
+      } catch (e) { /* keep manual controls usable even offline */ }
+    }
+
+    const brandSelEl = document.getElementById("bottom-brand-select");
+    const modelSelEl = document.getElementById("bottom-model-select");
+    const modelSearchEl = document.getElementById("bottom-model-search");
+    const modelResultsEl = document.getElementById("bottom-model-results");
+    const modelClearEl = document.getElementById("bottom-model-clear");
+
+    if (brandSelEl) {
+      brandSelEl.addEventListener("change", () => {
+        selectedToolModel = null;
+        const badge = document.getElementById("bottom-model-badge");
+        if (badge) badge.hidden = true;
+        populateModelDropdown(brandSelEl.value, "");
+      });
+    }
+    if (modelSelEl) {
+      modelSelEl.addEventListener("change", () => {
+        const picked = toolModelsCatalog.find((m) => String(m.id) === String(modelSelEl.value));
+        if (picked) applyToolModel(picked);
+        else clearSelectedToolModel(false);
+      });
+    }
+    if (modelSearchEl) {
+      modelSearchEl.addEventListener("input", () => renderModelSearchResults(modelSearchEl.value));
+      modelSearchEl.addEventListener("focus", () => {
+        if (modelSearchEl.value.trim()) renderModelSearchResults(modelSearchEl.value);
+      });
+      modelSearchEl.addEventListener("keydown", (e) => {
+        if (!modelResultsEl || modelResultsEl.hidden) return;
+        const items = Array.from(modelResultsEl.querySelectorAll(".model-search-item"));
+        if (!items.length) return;
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          modelSearchActiveIdx = (modelSearchActiveIdx + 1) % items.length;
+          items.forEach((el, idx) => el.classList.toggle("active", idx === modelSearchActiveIdx));
+          items[modelSearchActiveIdx].scrollIntoView({ block: "nearest" });
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          modelSearchActiveIdx = (modelSearchActiveIdx - 1 + items.length) % items.length;
+          items.forEach((el, idx) => el.classList.toggle("active", idx === modelSearchActiveIdx));
+          items[modelSearchActiveIdx].scrollIntoView({ block: "nearest" });
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          const target = items[Math.max(0, modelSearchActiveIdx)];
+          if (target) {
+            const picked = toolModelsCatalog.find((m) => String(m.id) === String(target.dataset.modelId));
+            if (picked) applyToolModel(picked);
+          }
+        } else if (e.key === "Escape") {
+          modelResultsEl.hidden = true;
+        }
+      });
+    }
+    if (modelResultsEl) {
+      modelResultsEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".model-search-item");
+        if (!btn) return;
+        const picked = toolModelsCatalog.find((m) => String(m.id) === String(btn.dataset.modelId));
+        if (picked) applyToolModel(picked);
+      });
+    }
+    if (modelClearEl) {
+      modelClearEl.addEventListener("click", () => clearSelectedToolModel(true));
+    }
+    document.addEventListener("click", (e) => {
+      if (modelResultsEl && !modelResultsEl.hidden && !e.target.closest(".model-search-wrap")) {
+        modelResultsEl.hidden = true;
+      }
+    });
+
+    // Clear exact-match badge if user manually edits bottom diameter or measurement
+    ["diameter", "length"].forEach((fid) => {
+      const el = document.getElementById(fid);
+      if (el) el.addEventListener("input", () => {
+        if (selectedToolModel && Number(appState.diameter) !== Number(selectedToolModel.diameter_mm)) {
+          clearSelectedToolModel(false);
+        }
+      });
+    });
+
     loadCart();
     loadCheckoutDraft();
     loadFromUrl();
     renderCopy();
     refresh();
+    loadToolModelsCatalog();
     updateBackToBuilderVisibility();
     if (appState.checkoutOpen) {
       setTimeout(() => {
