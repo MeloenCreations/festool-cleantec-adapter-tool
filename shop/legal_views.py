@@ -6,6 +6,7 @@ import html
 import json
 from typing import Any
 
+from shop import consent
 from shop.config import Settings
 
 LEGAL_STYLE = """
@@ -345,12 +346,6 @@ def _render_shell(
   <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
   <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PLHG9L2K"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){{dataLayer.push(arguments);}}
-    gtag('js', new Date());
-  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -382,9 +377,10 @@ def _render_shell(
     </article>
     <div class="footer-meta">
       <span>{_esc(seller_foot)}</span>
-      <span><a href="mailto:{_esc(settings.shop_support_email)}">{_esc(settings.shop_support_email)}</a></span>
+      <span><a href="mailto:{_esc(settings.shop_support_email)}">{_esc(settings.shop_support_email)}</a> · <a href="#cookie-settings" onclick="window.openCookieSettings&&window.openCookieSettings();return false;">{"Cookie-instellingen" if lang == "nl" else "Cookie settings"}</a></span>
     </div>
   </main>
+  {consent.render_consent_widget(base_prefix=base, lang=lang)}
 </body>
 </html>"""
 
@@ -741,7 +737,7 @@ def render_returns_page(settings: Settings, raw_lang: str | None = "nl") -> str:
         <h2>How to request a fit check or reprint (within {days} days)</h2>
         <ol>
           <li>Send an email to <a href="mailto:{email}">{email}</a> within <strong>{days} days of delivery</strong>.</li>
-          <li>Include your <strong>order number</strong> (e.g. <span class="mono">MC-2026-0001</span>), a short description of whether it is too tight or too loose, and a quick photo (ideally with a caliper or ruler on the port/adapter).</li>
+          <li>Include your <strong>order number</strong> (e.g. <span class="mono">VAC-2026-0001</span>), a short description of whether it is too tight or too loose, and a quick photo (ideally with a caliper or ruler on the port/adapter).</li>
           <li>If the delivered part is outside your specified dimension or damaged in transit, we queue a free replacement immediately — you do not need to pay return postage.</li>
           <li>If your original measurement needs adjustment, we agree on the corrected millimetre size together and send a one-click Mollie iDEAL link for <strong>€9.95 + €6.95 {carrier} shipping</strong>.</li>
         </ol>
@@ -779,7 +775,7 @@ def render_returns_page(settings: Settings, raw_lang: str | None = "nl") -> str:
         <h2>Zo werkt een melding of herdruk (binnen {days} dagen)</h2>
         <ol>
           <li>Stuur binnen <strong>{days} dagen na ontvangst</strong> een e-mail naar <a href="mailto:{email}">{email}</a>.</li>
-          <li>Vermeld uw <strong>bestelnummer</strong> (bijv. <span class="mono">MC-2026-0001</span>), geef kort aan of de adapter te strak of te ruim zit en stuur bij voorkeur een foto mee (met schuifmaat of liniaal).</li>
+          <li>Vermeld uw <strong>bestelnummer</strong> (bijv. <span class="mono">VAC-2026-0001</span>), geef kort aan of de adapter te strak of te ruim zit en stuur bij voorkeur een foto mee (met schuifmaat of liniaal).</li>
           <li>Wijkt onze print af van uw invoer of is het pakket beschadigd geleverd? Dan zetten wij direct kosteloos een nieuwe print in de wachtrij — terugsturen is meestal niet nodig.</li>
           <li>Moet uw opgegeven maat worden bijgesteld? Dan stemmen we samen de juiste nieuwe maat af en ontvangt u een Mollie iDEAL-betaallink voor <strong>€9,95 + €6,95 {carrier}-verzending</strong>.</li>
         </ol>
@@ -802,72 +798,104 @@ def render_privacy_page(settings: Settings, raw_lang: str | None = "nl") -> str:
     if lang == "en":
         body = f"""
         <h1>Privacy policy (GDPR / AVG)</h1>
-        <p class="lead">We only collect the data strictly needed to print, ship, and support your custom vacuum adapter — no advertising trackers and no data resale.</p>
+        <p class="lead">We clearly separate data strictly needed to print and deliver your order from optional analytics. Analytics scripts only run after you give explicit consent.</p>
 
         <h2>1. Data controller</h2>
         <p>{_esc(settings.shop_company_name)} ({_esc(settings.shop_owner_name)}), {_esc(settings.shop_address)}. KvK: <span class="mono">{_esc(settings.shop_kvk)}</span>. Privacy contact: <a href="mailto:{email}">{email}</a>.</p>
 
-        <h2>2. Personal data we process &amp; why</h2>
+        <h2>2. Order, payment, and shipping data (necessary for your order)</h2>
         <table class="kv-table">
-          <tr><th>Name &amp; NL shipping address</th><td>To print your packing slip and deliver your parcel via {carrier} (legal basis: performance of contract).</td></tr>
-          <tr><th>Email address</th><td>To send your order confirmation, dispatch notice, and handle support or fit-guarantee requests (performance of contract).</td></tr>
-          <tr><th>Adapter configuration &amp; order ID</th><td>To generate your 3D print file and quickly reopen your exact dimensions for reorders or reprints (performance of contract).</td></tr>
-          <tr><th>Payment reference &amp; status</th><td>To verify your iDEAL payment and meet statutory accounting obligations (legal obligation).</td></tr>
-          <tr><th>Technical usage &amp; IP address</th><td>Configurations tested or downloaded as STL, along with your IP address and device type, are logged for abuse prevention (rate limiting), troubleshooting, and product improvement (legitimate interest).</td></tr>
+          <tr><th>Name &amp; NL shipping address</th><td>To print your packing slip and deliver your parcel via {carrier} within the Netherlands (legal basis: performance of contract).</td></tr>
+          <tr><th>Email address</th><td>To send your order confirmation, dispatch notice, and handle contact or fit-guarantee requests (performance of contract).</td></tr>
+          <tr><th>Adapter configuration &amp; order ID</th><td>To generate your 3D print file and reopen your exact dimensions for reorders or reprints under your <span class="mono">VAC-YYYY-NNNN</span> order number (performance of contract).</td></tr>
+          <tr><th>Payment reference &amp; status</th><td>To verify your iDEAL payment and meet statutory accounting obligations (legal obligation). We never store bank account numbers or card details; payments are handled by Mollie B.V.</td></tr>
+          <tr><th>NL postcode lookup</th><td>When you type a Dutch postcode and house number at checkout, we query the public PDOK/Kadaster Locatieserver API to pre-fill street and city without sending your name or email.</td></tr>
+          <tr><th>Abuse &amp; spam protection</th><td>IP addresses on contact form submissions, STL downloads, and admin logins are processed strictly for rate limiting and spam/brute-force prevention (legitimate interest).</td></tr>
         </table>
-        <p>We do <strong>not</strong> store bank account numbers or card details; payments are handled directly by Mollie B.V. We use Google Tag Manager solely to load basic website analytics and improve the configurator.</p>
 
-        <h2>3. Service providers we share data with</h2>
+        <h2>3. Essential browser storage (always active, no consent required)</h2>
+        <ul>
+          <li><span class="mono">vacuum_cart_v1</span>: Remembers the adapters in your shopping cart.</li>
+          <li><span class="mono">vacuum_checkout_v1</span>: Preserves your entered checkout address if a payment is interrupted so you do not have to retype it.</li>
+          <li><span class="mono">vacuum_consent_v1</span>: Stores your cookie/analytics preference (<span class="mono">granted</span> or <span class="mono">denied</span>).</li>
+        </ul>
+
+        <h2>4. Analytics &amp; configurator telemetry (only after your consent)</h2>
+        <p>Nothing in this category runs until you click <strong>Accept analytics</strong> in the consent banner:</p>
+        <ul>
+          <li><strong>Google Tag Manager (<span class="mono">GTM-PLHG9L2K</span>, Google Ireland Limited):</strong> Loaded only after opt-in consent to measure visits and page performance.</li>
+          <li><strong>Configurator telemetry (<span class="mono">/api/telemetry</span>):</strong> Sent only after opt-in consent to log which adapter diameters and presets visitors try, helping us expand our verified model catalog.</li>
+        </ul>
+        <p>You can change or withdraw your consent at any time: <button type="button" onclick="window.openCookieSettings&&window.openCookieSettings()" style="padding:6px 12px;border-radius:7px;border:1px solid var(--border);background:var(--well);font:600 13px inherit;cursor:pointer">Change cookie settings</button></p>
+
+        <h2>5. Service providers we share data with</h2>
         <ul>
           <li><strong>Mollie B.V. (Amsterdam, NL):</strong> Processes your iDEAL payment.</li>
-          <li><strong>{carrier} (The Netherlands):</strong> Receives your name and shipping address to deliver your package.</li>
-          <li><strong>STRATO AG (EU):</strong> Sends transactional order confirmation and shipping emails.</li>
-          <li><strong>Google Ireland Limited (Google Tag Manager):</strong> Helps measure aggregated visits and configurator usage.</li>
+          <li><strong>{carrier} (The Netherlands):</strong> Receives your name and Dutch shipping address to deliver your parcel.</li>
+          <li><strong>STRATO AG (EU):</strong> Sends transactional order, shipping, and contact confirmation emails.</li>
+          <li><strong>PDOK / Kadaster (NL):</strong> Public Dutch address lookup (postcode and house number only).</li>
+          <li><strong>Google Ireland Limited (Google Tag Manager):</strong> Only loaded when you explicitly grant analytics consent.</li>
         </ul>
 
-        <h2>4. Retention periods</h2>
+        <h2>6. Retention periods</h2>
         <ul>
           <li><strong>Order and invoice records:</strong> Kept for <strong>7 years</strong> to comply with Dutch tax law (<em>fiscale bewaarplicht</em>).</li>
-          <li><strong>Support emails &amp; photos:</strong> Deleted within <strong>2 years</strong> after your question or fit check is resolved.</li>
+          <li><strong>Contact &amp; support messages:</strong> Deleted within <strong>2 years</strong> after your question or fit check is resolved.</li>
         </ul>
 
-        <h2>5. Your privacy rights</h2>
+        <h2>7. Your privacy rights</h2>
         <p>Under the GDPR (AVG), you have the right to request access, correction, restriction, data portability, or deletion of your personal data (where not overridden by statutory tax retention). Email <a href="mailto:{email}">{email}</a> and we will respond within 14 days. You also have the right to lodge a complaint with the Dutch Data Protection Authority (<em>Autoriteit Persoonsgegevens</em>).</p>
         """
         title = "Privacy policy"
     else:
         body = f"""
         <h1>Privacyverklaring (AVG)</h1>
-        <p class="lead">Wij verwerken uitsluitend de gegevens die nodig zijn om uw adapter op maat te printen, te verzenden en te ondersteunen — zonder advertentietrackers en zonder verkoop van gegevens.</p>
+        <p class="lead">Wij maken duidelijk onderscheid tussen gegevens die nodig zijn voor uw bestelling en optionele analytics. Analytics-scripts worden pas geladen nadat u daarvoor toestemming geeft.</p>
 
         <h2>1. Verwerkingsverantwoordelijke</h2>
         <p>{_esc(settings.shop_company_name)} ({_esc(settings.shop_owner_name)}), {_esc(settings.shop_address)}. KvK-nummer: <span class="mono">{_esc(settings.shop_kvk)}</span>. Contact voor privacyvragen: <a href="mailto:{email}">{email}</a>.</p>
 
-        <h2>2. Welke persoonsgegevens wij verwerken en waarom</h2>
+        <h2>2. Bestel-, betaal- en verzendgegevens (noodzakelijk)</h2>
         <table class="kv-table">
-          <tr><th>Naam &amp; verzendadres (NL)</th><td>Voor het aanmaken van de pakbon en verzending van uw bestelling via {carrier} (grondslag: uitvoering overeenkomst).</td></tr>
-          <tr><th>E-mailadres</th><td>Voor orderbevestiging, verzendbericht en hulp bij pasgarantie of vragen (uitvoering overeenkomst).</td></tr>
-          <tr><th>Adapterconfiguratie &amp; bestelnummer</th><td>Voor het genereren van het 3D-printbestand en om uw exacte maten terug te vinden bij nabestelling of herdruk (uitvoering overeenkomst).</td></tr>
-          <tr><th>Betaalreferentie &amp; betaalstatus</th><td>Voor controle van uw iDEAL-betaling en onze wettelijke administratieplicht (wettelijke verplichting).</td></tr>
-          <tr><th>Technisch gebruik &amp; IP-adres</th><td>Configuraties die u test of als STL downloadt worden samen met uw IP-adres en apparaattype gelogd voor misbruikpreventie (rate limiting), foutoplossing en productverbetering (gerechtvaardigd belang).</td></tr>
+          <tr><th>Naam &amp; Nederlands verzendadres</th><td>Voor het aanmaken van de pakbon en bezorging binnen Nederland via {carrier} (grondslag: uitvoering overeenkomst).</td></tr>
+          <tr><th>E-mailadres</th><td>Voor orderbevestiging, verzendbericht en afhandeling van contact- of pasgarantieverzoeken (uitvoering overeenkomst).</td></tr>
+          <tr><th>Adapterconfiguratie &amp; bestelnummer</th><td>Voor het genereren van het 3D-printbestand en om uw exacte maten terug te vinden onder uw bestelnummer (<span class="mono">VAC-YYYY-NNNN</span>) bij nabestelling of herdruk (uitvoering overeenkomst).</td></tr>
+          <tr><th>Betaalreferentie &amp; betaalstatus</th><td>Voor controle van uw iDEAL-betaling en onze wettelijke administratieplicht (wettelijke verplichting). Wij slaan geen bankrekeningnummers op; betalingen verlopen via Mollie B.V.</td></tr>
+          <tr><th>Nederlandse postcode-aanvulling</th><td>Wanneer u bij het afrekenen een postcode en huisnummer invult, raadplegen wij de openbare PDOK/Kadaster Locatieserver om straat en woonplaats aan te vullen (zonder naam of e-mail mee te sturen).</td></tr>
+          <tr><th>Beveiliging &amp; spampreventie</th><td>IP-adressen bij contactaanvragen, gratis STL-downloads en beheerderslogins worden uitsluitend gebruikt voor rate limiting en bescherming tegen spam of misbruik (gerechtvaardigd belang).</td></tr>
         </table>
-        <p>Wij slaan <strong>geen</strong> bankrekeningnummers of betaalgegevens op; betalingen verlopen volledig via Mollie B.V. Wij gebruiken Google Tag Manager uitsluitend om basis-websitestatistieken bij te houden en de configurator te verbeteren.</p>
 
-        <h2>3. Partijen waarmee wij gegevens delen</h2>
+        <h2>3. Functionele browseropslag (altijd actief, geen toestemming nodig)</h2>
+        <ul>
+          <li><span class="mono">vacuum_cart_v1</span>: Onthoudt de adapters in uw winkelwagen.</li>
+          <li><span class="mono">vacuum_checkout_v1</span>: Bewaart uw ingevulde adresgegevens als een betaling wordt afgebroken zodat u deze niet opnieuw hoeft in te vullen.</li>
+          <li><span class="mono">vacuum_consent_v1</span>: Slaat uw cookie- en analyticsvoorkeur op (<span class="mono">granted</span> of <span class="mono">denied</span>).</li>
+        </ul>
+
+        <h2>4. Analytics &amp; configurator-telemetrie (alleen na toestemming)</h2>
+        <p>Onderstaande metingen starten pas wanneer u in de cookiemelding op <strong>Analytics accepteren</strong> klikt:</p>
+        <ul>
+          <li><strong>Google Tag Manager (<span class="mono">GTM-PLHG9L2K</span>, Google Ireland Limited):</strong> Wordt uitsluitend na toestemming geladen om bezoek en gebruik van de website te meten.</li>
+          <li><strong>Configurator-telemetrie (<span class="mono">/api/telemetry</span>):</strong> Wordt uitsluitend na toestemming verstuurd om te zien welke diameters en presets worden getest, zodat wij onze modellenlijst kunnen uitbreiden.</li>
+        </ul>
+        <p>U kunt uw keuze op elk moment aanpassen of intrekken: <button type="button" onclick="window.openCookieSettings&&window.openCookieSettings()" style="padding:6px 12px;border-radius:7px;border:1px solid var(--border);background:var(--well);font:600 13px inherit;cursor:pointer">Cookie-instellingen wijzigen</button></p>
+
+        <h2>5. Partijen waarmee wij gegevens delen</h2>
         <ul>
           <li><strong>Mollie B.V. (Amsterdam):</strong> Verwerkt uw iDEAL-betaling.</li>
-          <li><strong>{carrier}:</strong> Ontvangt uw naam en bezorgadres om het pakket te bezorgen.</li>
-          <li><strong>STRATO AG (EU):</strong> Verzorgt het verzenden van onze order- en verzendmails.</li>
-          <li><strong>Google Ireland Limited (Google Tag Manager):</strong> Ondersteunt het meten van geaggregeerde bezoekersstatistieken en gebruik van de configurator.</li>
+          <li><strong>{carrier}:</strong> Ontvangt uw naam en Nederlands bezorgadres om het pakket te bezorgen.</li>
+          <li><strong>STRATO AG (EU):</strong> Verzorgt het verzenden van onze order-, verzend- en contactbevestigingsmails.</li>
+          <li><strong>PDOK / Kadaster (NL):</strong> Openbare adresaanvulling op basis van postcode en huisnummer.</li>
+          <li><strong>Google Ireland Limited (Google Tag Manager):</strong> Alleen actief wanneer u uitdrukkelijk toestemming geeft voor analytics.</li>
         </ul>
 
-        <h2>4. Bewaartermijnen</h2>
+        <h2>6. Bewaartermijnen</h2>
         <ul>
           <li><strong>Bestel- en factuurgegevens:</strong> Bewaren wij <strong>7 jaar</strong> op grond van de wettelijke fiscale bewaarplicht van de Belastingdienst.</li>
-          <li><strong>E-mails en foto&rsquo;s voor ondersteuning:</strong> Verwijderen wij uiterlijk <strong>2 jaar</strong> na afhandeling.</li>
+          <li><strong>Contact- en supportberichten:</strong> Verwijderen wij uiterlijk <strong>2 jaar</strong> na afhandeling.</li>
         </ul>
 
-        <h2>5. Uw rechten onder de AVG</h2>
+        <h2>7. Uw rechten onder de AVG</h2>
         <p>U heeft recht op inzage, rectificatie, beperking, overdraagbaarheid of verwijdering van uw persoonsgegevens (voor zover de wettelijke bewaarplicht dit toestaat). Stuur hiervoor een e-mail naar <a href="mailto:{email}">{email}</a>; u ontvangt binnen 14 dagen bericht. Daarnaast kunt u een klacht indienen bij de Autoriteit Persoonsgegevens.</p>
         """
         title = "Privacyverklaring"

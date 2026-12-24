@@ -9,12 +9,6 @@ ___SEO_HEAD___
   <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32x32.png">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PLHG9L2K"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -210,6 +204,170 @@ ___SEO_HEAD___
     .mobile-pin .mp-info { flex: 1; min-width: 0; }
     .mobile-pin .mp-title { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mobile-pin .mp-dims { font: 500 12px/1.2 var(--font-mono); color: var(--slate-muted); }
+    .mobile-pin .mp-price {
+      flex: none;
+      font: 700 13.5px/1 var(--font-mono);
+      color: var(--emerald-line);
+      white-space: nowrap;
+    }
+
+    .printed-size-note {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--well);
+      border: 1px solid var(--border);
+      font: 500 12.5px/1.4 var(--font-mono);
+      color: var(--slate);
+    }
+    .nl-only-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--slate);
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+    }
+    .checkout-nl-banner {
+      margin-bottom: 12px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--amber-wash);
+      border: 1px solid #f0d4b2;
+      color: #7c3b09;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .checkout-nl-banner a { color: #7c3b09; font-weight: 700; }
+    .terms-check-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: 9px;
+      background: var(--well);
+      border: 1px solid var(--border-strong);
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .terms-check-box input {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      flex: none;
+      accent-color: var(--cobalt);
+    }
+    .terms-check-box a { color: var(--cobalt); font-weight: 600; }
+    .preset-combo-line {
+      margin: 7px 0 0;
+      font-size: 13.5px;
+      color: var(--slate);
+      font-weight: 600;
+    }
+    .preset-combo-line a { color: var(--cobalt); text-decoration: none; font-weight: 700; }
+    .preset-combo-line a:hover { text-decoration: underline; }
+
+    /* Finished printed adapters showcase */
+    .finished-gallery {
+      margin-top: 30px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px 22px;
+    }
+    .finished-gallery-head h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--slate);
+    }
+    .finished-gallery-head p {
+      margin: 5px 0 14px;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 70ch;
+    }
+    .finished-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .finished-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--well);
+      display: flex;
+      flex-direction: column;
+    }
+    .finished-card img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      background: #e9eef3;
+    }
+    .finished-card-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .finished-card-body h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--slate); }
+    .finished-card-body p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .finished-card-body a { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--cobalt); text-decoration: none; }
+    .finished-card-body a:hover { text-decoration: underline; }
+
+    /* Cookie & analytics opt-in banner */
+    .consent-banner {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 95;
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--slate);
+      color: #f3f6f9;
+      border: 1px solid #32465a;
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 14px 36px rgba(10, 18, 28, 0.36);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .consent-banner[hidden] { display: none !important; }
+    .consent-copy { flex: 1 1 320px; min-width: 0; }
+    .consent-copy strong { display: block; font-size: 14px; color: #ffffff; margin-bottom: 3px; }
+    .consent-copy a { color: #8fb8ff; text-decoration: underline; }
+    .consent-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .consent-btn {
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: 8px;
+      font: 600 13px/1 inherit;
+      cursor: pointer;
+      border: 1px solid #3b5066;
+      background: var(--slate-mid);
+      color: #ffffff;
+    }
+    .consent-btn:hover { background: var(--slate-soft); }
+    .consent-btn.primary { background: var(--cobalt); border-color: var(--cobalt); }
+    .consent-btn.primary:hover { background: var(--cobalt-dark); }
 
     /* =====================================================================
        MAIN CONTAINER & PRESET DIRECTORY
@@ -1460,7 +1618,7 @@ ___SEO_HEAD___
       .topbar-nav {
         width: 100%;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 7px;
       }
       .guide-jump-btn {
@@ -1505,8 +1663,12 @@ ___SEO_HEAD___
         font-size: 13px;
         text-align: center;
       }
-      .field-row, .free-actions, .model-select-row { grid-template-columns: 1fr; }
+      .field-row, .free-actions, .model-select-row, .finished-grid { grid-template-columns: 1fr; }
       .model-search-item { flex-direction: column; align-items: flex-start; gap: 4px; }
+      .finished-gallery { padding: 16px 14px; }
+      .consent-banner { left: 10px; right: 10px; padding: 13px 14px; }
+      .consent-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+      .consent-btn { text-align: center; }
       .fit-card { flex-direction: column; align-items: flex-start; }
       .back-to-builder-fab {
         right: 14px;
@@ -1525,6 +1687,7 @@ ___SEO_HEAD___
       <div class="mp-title" id="mp-title"></div>
       <div class="mp-dims" id="mp-dims"></div>
     </div>
+    <div class="mp-price" id="mp-price">€16,95</div>
     <button type="button" class="mp-cart-btn" id="mp-cart-btn" hidden>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
@@ -1563,6 +1726,13 @@ ___SEO_HEAD___
             </svg>
             <span class="lbl-full" id="t-guide-btn">Meetgids met foto’s</span>
             <span class="lbl-short" id="t-guide-btn-short">Meetgids</span>
+          </a>
+          <a href="/adapters?lang=nl" class="guide-jump-btn" id="tab-adapters">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+            </svg>
+            <span class="lbl-full" id="t-adapters-btn">Kies merk en model</span>
+            <span class="lbl-short" id="t-adapters-btn-short">Merk &amp; model</span>
           </a>
           <a href="/blog?lang=nl" class="guide-jump-btn" id="tab-blog">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1611,6 +1781,7 @@ ___SEO_HEAD___
         <div>
           <h2 id="t-preset-heading">Kies een startpunt of begin met eigen maten</h2>
           <p id="t-preset-sub">Elke preset vult direct een geteste startmaat in voor Festool D27, Dyson V6, Miele, Kärcher, Bosch, Makita of 32–35 mm slangen.</p>
+          <p class="preset-combo-line" id="t-preset-combo-line">Weet u merk en model? <a href="/adapters?lang=nl" id="preset-adapters-link">Kies de combinatie →</a></p>
         </div>
         <div class="cat-tabs" role="tablist">
           <button type="button" data-cat="workshop" aria-selected="true" id="t-cat-workshop"></button>
@@ -1672,6 +1843,7 @@ ___SEO_HEAD___
                 <button type="button" data-radio="top_measurement" data-val="inner" aria-pressed="true" id="t-top-inner"></button>
                 <button type="button" data-radio="top_measurement" data-val="outer" aria-pressed="false" id="t-top-outer"></button>
               </div>
+              <div class="printed-size-note" id="top-printed-readout" hidden></div>
             </div>
           </div>
         </section>
@@ -1741,6 +1913,7 @@ ___SEO_HEAD___
               <button type="button" data-radio="measurement" data-val="inner" aria-pressed="false" id="t-bottom-inner"></button>
               <button type="button" data-radio="measurement" data-val="outer" aria-pressed="true" id="t-bottom-outer"></button>
             </div>
+            <div class="printed-size-note" id="bottom-printed-readout" hidden></div>
           </div>
         </section>
 
@@ -1870,6 +2043,7 @@ ___SEO_HEAD___
               <div>
                 <div class="price-figure" id="price-display">€16,95</div>
                 <div class="price-vat" id="t-price-meta"></div>
+                <div class="nl-only-pill" id="t-nl-only-pill">Verzending alleen in Nederland (PostNL)</div>
               </div>
               <div class="qty-wrap">
                 <label class="qty-label" for="quantity" id="t-qty-label"></label>
@@ -1922,6 +2096,7 @@ ___SEO_HEAD___
         <div class="checkout-box" id="checkout-box" hidden>
           <div class="checkout-summary" id="checkout-summary"></div>
           <div class="checkout-seller-bar" id="checkout-seller-bar"></div>
+          <div class="checkout-nl-banner" id="checkout-nl-banner"></div>
           <h3 id="t-checkout-title"></h3>
           <div class="field">
             <label for="c-name" id="t-c-name"></label>
@@ -1954,6 +2129,10 @@ ___SEO_HEAD___
           </div>
           <p class="hint" id="t-maatwerk"></p>
           <div class="legal-inline-links" id="checkout-legal-links"></div>
+          <label class="terms-check-box" for="c-terms-accept">
+            <input type="checkbox" id="c-terms-accept">
+            <span id="t-terms-accept-label"></span>
+          </label>
           <div class="callout err" id="checkout-error" hidden></div>
           <button type="button" class="btn-primary" id="btn-submit-order" style="margin-top:12px"></button>
         </div>
@@ -1967,6 +2146,14 @@ ___SEO_HEAD___
         </div>
       </aside>
     </div>
+
+    <section class="finished-gallery" id="finished-examples" aria-labelledby="t-finished-title">
+      <div class="finished-gallery-head">
+        <h2 id="t-finished-title">Voorbeelden van op maat geprinte PETG-adapters</h2>
+        <p id="t-finished-sub">Zo ziet het eindresultaat eruit: slagvast matzwart PETG met strakke wanden en afgeschuinde inlooprand. Heeft u een vraag vooraf? Mail naar contact@meloencreations.com of gebruik het contactformulier.</p>
+      </div>
+      <div class="finished-grid" id="finished-grid"></div>
+    </section>
 
     <!-- ===================================================================
          ALWAYS-VISIBLE ILLUSTRATED MEASURING MANUAL
@@ -2008,6 +2195,18 @@ ___SEO_HEAD___
     </footer>
   </main>
 
+  <aside class="consent-banner" id="cookie-consent-banner" role="dialog" aria-live="polite" aria-label="Cookies" hidden>
+    <div class="consent-copy">
+      <strong id="consent-title">Cookies &amp; statistieken</strong>
+      <span id="consent-desc">Wij gebruiken functionele opslag voor uw winkelwagen en adresgegevens. Alleen met uw toestemming laden wij Google Tag Manager en anonieme configurator-statistieken.</span>
+      <a id="consent-privacy-link" href="/privacy?lang=nl">Lees privacyverklaring</a>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="consent-btn" id="btn-consent-deny">Alleen noodzakelijk</button>
+      <button type="button" class="consent-btn primary" id="btn-consent-accept">Analytics accepteren</button>
+    </div>
+  </aside>
+
   <script type="application/json" id="geometry-data">
 ___GEOMETRY_JSON___
   </script>
@@ -2034,10 +2233,47 @@ ___SELLER_JSON___
         subtitle: "Precisie-geprint in slagvast PETG op maat van uw stofzuiger of gereedschap. Binnen 2 werkdagen verzonden vanuit Nederland.",
         guideBtn: "Meetgids met foto’s",
         guideBtnShort: "Meetgids",
+        adaptersBtn: "Kies merk en model",
+        adaptersBtnShort: "Merk & model",
         blogBtn: "Kennisbank",
         contactBtn: "Contact",
         linkAdapters: "Alle adaptercombinaties",
         linkBlog: "Kennisbank & blog",
+        linkCookies: "Cookie-instellingen",
+        presetComboLead: "Weet u merk en model?",
+        presetComboLink: "Kies de combinatie →",
+        nlOnlyPill: "Verzending alleen in Nederland (PostNL)",
+        checkoutNlBanner: (contactHref) => `<strong>Verzending alleen in Nederland:</strong> via de webshop leveren wij uitsluitend op Nederlandse adressen via PostNL. Woont u in België of elders? <a href="${contactHref}">Vraag een verzendoptie aan via Contact</a> voordat u bestelt.`,
+        termsAcceptHtml: (termsUrl, returnsUrl, privacyUrl) =>
+          `Ik ga akkoord met de <a href="${termsUrl}" target="_blank" rel="noopener">algemene voorwaarden</a>, de <a href="${returnsUrl}" target="_blank" rel="noopener">30 dagen pasgarantie</a> en de <a href="${privacyUrl}" target="_blank" rel="noopener">privacyverklaring</a>, en begrijp dat dit maatwerk is (geen 14-dagen herroepingsrecht).`,
+        termsRequiredErr: "Vink eerst aan dat u akkoord gaat met de algemene voorwaarden, pasgarantie en privacyverklaring.",
+        finishedTitle: "Voorbeelden van op maat geprinte PETG-adapters",
+        finishedSub: "Zo ziet het eindresultaat eruit: matzwart slagvast PETG met strakke wanden en een 0,8 mm inloopfase. Vragen of twijfel over een maat? Bereik Jeroen direct via het contactformulier of per e-mail.",
+        finishedCards: [
+          {
+            img: "finished-cleantec-d27.jpg",
+            alt: "Geprinte matzwarte PETG Festool CLEANTEC D27 bajonetadapter op een schuurmachine",
+            title: "Festool CLEANTEC D27 op schuurmachine",
+            text: "Geklikt op een Festool D27 bajonetslang en pas op maat over de ronde stofuitlaat van een schuurmachine.",
+            cta: "Open Festool D27 startpunt →",
+            preset: "festool-d27-to-32",
+          },
+          {
+            img: "finished-32-to-35-reducer.jpg",
+            alt: "Geprinte matzwarte PETG 32 mm naar 35 mm verloopadapter op een werkbank",
+            title: "32 mm naar 35 mm verloopadapter",
+            text: "Stevige rechte verloopmof in slagvast PETG tussen een 32 mm slangmof en een 35 mm stofzuigerstang.",
+            cta: "Open 32 → 35 mm startpunt →",
+            preset: "tube-32-to-35",
+          },
+        ],
+        printedReadout: (idStr, odStr, allowStr) =>
+          `Geprinte maat: ${idStr} mm binnen · ${odStr} mm buiten${allowStr ? ` (incl. ${allowStr} mm printspeling)` : " (printspeling uit)"}`,
+        consentTitle: "Cookies & statistieken",
+        consentDesc: "Wij gebruiken functionele opslag voor uw winkelwagen en adresgegevens. Alleen met uw toestemming laden wij Google Tag Manager en anonieme configurator-statistieken.",
+        consentPrivacy: "Lees privacyverklaring",
+        consentDeny: "Alleen noodzakelijk",
+        consentAccept: "Analytics accepteren",
         backToBuilder: "Verder met bouwen",
         spec1: "Slagvast PETG (tot 75 °C)",
         spec2: "0,1 mm nauwkeurige maatvoering",
@@ -2072,10 +2308,10 @@ ___SELLER_JSON___
         diameter: "Diameter (stappen van 0,1 mm)",
         length: "Insteeklengte (15–60 mm)",
         fitFace: "Hoe sluit deze kant aan?",
-        slidesOverMain: "Schuift eroverheen",
-        slidesOverSub: "U meet de buitenkant (binnen Ø)",
-        slidesInMain: "Schuift erin",
-        slidesInSub: "U meet de binnenkant (buiten Ø)",
+        slidesOverMain: "Adapter schuift over uw aansluiting",
+        slidesOverSub: "Meet de buitenkant met de grote bekken en vul dat getal in",
+        slidesInMain: "Adapter schuift in uw slang of mof",
+        slidesInSub: "Meet de binnenkant met de smalle bekken en vul dat getal in",
         wall: "Wanddikte (2,0–4,0 mm)",
         wallWarn: "Wanddikte onder 2,4 mm is minder sterk bij zijdelingse kracht op de slang.",
         angle: "Bocht (−90° tot 90°)",
@@ -2154,28 +2390,28 @@ ___SELLER_JSON___
         stlNeedsServer: "STL-generatie is tijdelijk druk; probeer het over een minuut opnieuw of bestel uw adapter direct in PETG.",
         manualTitle: "Meetgids: zo meet u uw stofzuiger of machine tot op 0,1 mm nauwkeurig",
         manualIntro: "Een halve millimeter maakt het verschil tussen strak klemmen en loszitten. Meet altijd het onderdeel waar onze adapter op moet aansluiten. Onze automatische printspeling (0,2 mm) en 0,8 mm inloopfase zorgen daarna voor een soepele passing.",
-        fitOverTitle: "Kies ‘Schuift eroverheen’ (binnendiameter)",
-        fitOverText: "Uw machinepoort of stang steekt IN onze adapter. Meet de buitenkant van uw poort met de buitenbekken van de schuifmaat.",
-        fitInTitle: "Kies ‘Schuift erin’ (buitendiameter)",
-        fitInText: "Onze adapter steekt IN uw rubberen slangmof of aansluiting. Meet de binnendiameter van de opening.",
+        fitOverTitle: "Kies ‘Adapter schuift over uw aansluiting’",
+        fitOverText: "Uw machinepoort of stang steekt IN onze adapter. Meet de buitenkant van uw poort met de grote buitenbekken van de schuifmaat en vul dat getal in.",
+        fitInTitle: "Kies ‘Adapter schuift in uw slang of mof’",
+        fitInText: "Onze adapter steekt IN uw rubberen slangmof of opening. Meet de binnenkant met de smalle binnenbekken en vul dat getal in.",
         guides: [
           {
             slug: "slides-over",
-            title: "1. Buitenmaat meten (adapter schuift eroverheen)",
+            title: "1. Buitenmaat meten (adapter schuift over uw aansluiting)",
             steps: [
               "Zet de grote buitenbekken van de schuifmaat haaks op de buitenwand van uw machinepoort of buis.",
               "Druk licht aan zonder zacht kunststof ovaal te knijpen en lees de maat tot op 0,1 mm af.",
-              "Vul deze waarde in en kies bij passing voor ‘Schuift eroverheen’."
+              "Vul dit getal in en kies ‘Adapter schuift over uw aansluiting’."
             ],
             mistake: "Veelgemaakte fout: meten op een opstaande ribbel of borgnok in plaats van op het gladde cilinderdeel."
           },
           {
             slug: "slides-in",
-            title: "2. Binnenmaat meten (adapter schuift erin)",
+            title: "2. Binnenmaat meten (adapter schuift in uw slang of mof)",
             steps: [
               "Steek de smalle bovenbekken van de schuifmaat recht in de slangmof of koker.",
               "Schuif open tot beide bekken het breedste punt van de binnenwand raken.",
-              "Vul deze waarde in en kies bij passing voor ‘Schuift erin’."
+              "Vul dit getal in en kies ‘Adapter schuift in uw slang of mof’."
             ],
             mistake: "Veelgemaakte fout: een zachte rubberen mof te ver oprekken met de schuifmaat, waardoor de adapter te ruim wordt."
           },
@@ -2243,10 +2479,47 @@ ___SELLER_JSON___
         subtitle: "Precision 3D-printed in durable PETG to fit your vacuum or power tool. Dispatched in 2 working days in the Netherlands.",
         guideBtn: "Photo measuring guide",
         guideBtnShort: "Guide",
+        adaptersBtn: "Choose brand & model",
+        adaptersBtnShort: "Models",
         blogBtn: "Blog",
         contactBtn: "Contact",
         linkAdapters: "All adapter combinations",
         linkBlog: "Blog & guides",
+        linkCookies: "Cookie settings",
+        presetComboLead: "Know your brand and model?",
+        presetComboLink: "Choose the combination →",
+        nlOnlyPill: "Shipping within the Netherlands only (PostNL)",
+        checkoutNlBanner: (contactHref) => `<strong>Netherlands shipping only:</strong> online checkout delivers to Dutch addresses via PostNL only. Outside the Netherlands? <a href="${contactHref}">Ask about shipping via Contact</a> before ordering.`,
+        termsAcceptHtml: (termsUrl, returnsUrl, privacyUrl) =>
+          `I agree to the <a href="${termsUrl}" target="_blank" rel="noopener">terms &amp; conditions</a>, the <a href="${returnsUrl}" target="_blank" rel="noopener">30-day fit guarantee</a>, and the <a href="${privacyUrl}" target="_blank" rel="noopener">privacy policy</a>, and understand this is made to measure (no 14-day withdrawal right).`,
+        termsRequiredErr: "Please confirm you agree to the terms, fit guarantee, and privacy policy before paying.",
+        finishedTitle: "Examples of finished printed PETG adapters",
+        finishedSub: "What the finished part looks like: matte-black industrial PETG with dense walls and a 0.8 mm lead-in chamfer. Questions before ordering? Reach Jeroen directly via the contact form or email.",
+        finishedCards: [
+          {
+            img: "finished-cleantec-d27.jpg",
+            alt: "Finished matte-black 3D-printed PETG Festool CLEANTEC D27 adapter connected to a sander",
+            title: "Festool CLEANTEC D27 to orbital sander",
+            text: "Locked onto a Festool D27 bayonet hose and sized to slide cleanly over a round orbital sander exhaust port.",
+            cta: "Open Festool D27 starting point →",
+            preset: "festool-d27-to-32",
+          },
+          {
+            img: "finished-32-to-35-reducer.jpg",
+            alt: "Finished matte-black 3D-printed PETG 32 mm to 35 mm vacuum reducer on a workbench",
+            title: "32 mm to 35 mm stepped reducer",
+            text: "Solid straight reducer printed in impact-resistant PETG bridging a 32 mm hose cuff and a 35 mm vacuum wand.",
+            cta: "Open 32 → 35 mm starting point →",
+            preset: "tube-32-to-35",
+          },
+        ],
+        printedReadout: (idStr, odStr, allowStr) =>
+          `Printed size: ${idStr} mm inner · ${odStr} mm outer${allowStr ? ` (incl. ${allowStr} mm clearance)` : " (clearance off)"}`,
+        consentTitle: "Cookies & analytics",
+        consentDesc: "We use essential storage for your cart and address draft. Only with your consent do we load Google Tag Manager and anonymous configurator analytics.",
+        consentPrivacy: "Read privacy policy",
+        consentDeny: "Essential only",
+        consentAccept: "Accept analytics",
         backToBuilder: "Back to builder",
         spec1: "Tough industrial PETG (to 75 °C)",
         spec2: "0.1 mm sizing precision",
@@ -2281,10 +2554,10 @@ ___SELLER_JSON___
         diameter: "Diameter (0.1 mm steps)",
         length: "Engagement length (15–60 mm)",
         fitFace: "How does this end connect?",
-        slidesOverMain: "Slides over",
-        slidesOverSub: "Measure outside of port (inner Ø)",
-        slidesInMain: "Slides in",
-        slidesInSub: "Measure inside of cuff (outer Ø)",
+        slidesOverMain: "Adapter slides over your port",
+        slidesOverSub: "Measure the outside with the outer jaws and enter that number",
+        slidesInMain: "Adapter slides into your hose or cuff",
+        slidesInSub: "Measure the inside with the inner jaws and enter that number",
         wall: "Wall thickness (2.0–4.0 mm)",
         wallWarn: "Wall thickness below 2.4 mm reduces strength under side load from the hose.",
         angle: "Bend angle (−90° to 90°)",
@@ -2363,28 +2636,28 @@ ___SELLER_JSON___
         stlNeedsServer: "STL generation is temporarily busy; please try again in a moment or order your adapter directly in PETG.",
         manualTitle: "Measuring guide: measure your hose or tool port to 0.1 mm",
         manualIntro: "Half a millimetre separates a snug airtight seal from a loose wobble. Always measure the part your adapter connects to. Our automatic 0.2 mm print clearance and 0.8 mm lead-in chamfer handle the rest.",
-        fitOverTitle: "Pick ‘Slides over’ (inner diameter)",
-        fitOverText: "Your tool port or wand inserts INTO our adapter. Measure the outside diameter of your port with the caliper’s outer jaws.",
-        fitInTitle: "Pick ‘Slides in’ (outer diameter)",
-        fitInText: "Our adapter inserts INTO your rubber hose cuff or socket. Measure the inside bore diameter of the opening.",
+        fitOverTitle: "Pick ‘Adapter slides over your port’",
+        fitOverText: "Your tool port or wand inserts INTO our adapter. Measure the outside of your port with the caliper’s main outer jaws and enter that number.",
+        fitInTitle: "Pick ‘Adapter slides into your hose or cuff’",
+        fitInText: "Our adapter inserts INTO your rubber hose cuff or socket. Measure the inside with the smaller inner jaws and enter that number.",
         guides: [
           {
             slug: "slides-over",
-            title: "1. Measure outer diameter (adapter slides over)",
+            title: "1. Measure outer diameter (adapter slides over your port)",
             steps: [
               "Place the caliper’s main outer jaws square across the smooth outer wall of your tool port or wand.",
               "Close gently without squashing soft plastic and read the measurement to 0.1 mm.",
-              "Enter that number and select ‘Slides over’ as the fit face."
+              "Enter that number and select ‘Adapter slides over your port’."
             ],
             mistake: "Common mistake: measuring across a raised rib or locking tab instead of the smooth cylindrical barrel."
           },
           {
             slug: "slides-in",
-            title: "2. Measure inner bore (adapter slides in)",
+            title: "2. Measure inner bore (adapter slides into your hose or cuff)",
             steps: [
               "Insert the caliper’s smaller upper inside jaws squarely into the hose cuff or socket opening.",
               "Expand until both jaws touch the widest opposing points of the inner wall.",
-              "Enter that number and select ‘Slides in’ as the fit face."
+              "Enter that number and select ‘Adapter slides into your hose or cuff’."
             ],
             mistake: "Common mistake: stretching a soft rubber cuff outward with the jaws, making the ordered adapter too loose."
           },
@@ -2509,6 +2782,7 @@ ___SELLER_JSON___
 
     function sendTelemetry(eventType, cfg, qty) {
       if (location.protocol === "file:") return;
+      if (!window.vacuumHasAnalyticsConsent || !window.vacuumHasAnalyticsConsent()) return;
       try {
         const ids = getVisitorIds();
         fetch(`${basePath()}/api/telemetry`, {
@@ -3133,6 +3407,20 @@ ___SELLER_JSON___
       const c = COPY[appState.lang];
       const prefix = basePath();
 
+      const fgEl = document.getElementById("finished-grid");
+      if (fgEl && c.finishedCards) {
+        fgEl.innerHTML = c.finishedCards.map((fc) => `
+          <article class="finished-card">
+            <img src="${prefix}/static/gallery/${fc.img}" alt="${escHtml(fc.alt)}" loading="lazy">
+            <div class="finished-card-body">
+              <h3>${escHtml(fc.title)}</h3>
+              <p>${escHtml(fc.text)}</p>
+              <a href="${prefix}/?lang=${appState.lang}&preset=${fc.preset}" data-gallery-preset="${fc.preset}">${escHtml(fc.cta)}</a>
+            </div>
+          </article>
+        `).join("");
+      }
+
       document.getElementById("fit-compare").innerHTML = `
         <div class="fit-card">
           <svg viewBox="0 0 110 76" aria-hidden="true">
@@ -3227,7 +3515,12 @@ ___SELLER_JSON___
       document.documentElement.lang = appState.lang;
       document.title = c.title + " — MeloenCreations";
       const map = {
-        "t-title": c.title, "t-subtitle": c.subtitle, "t-guide-btn": c.guideBtn, "t-guide-btn-short": c.guideBtnShort, "t-blog-btn": c.blogBtn, "t-contact-btn": c.contactBtn,
+        "t-title": c.title, "t-subtitle": c.subtitle, "t-guide-btn": c.guideBtn, "t-guide-btn-short": c.guideBtnShort,
+        "t-adapters-btn": c.adaptersBtn, "t-adapters-btn-short": c.adaptersBtnShort,
+        "t-blog-btn": c.blogBtn, "t-contact-btn": c.contactBtn,
+        "t-nl-only-pill": c.nlOnlyPill, "t-finished-title": c.finishedTitle, "t-finished-sub": c.finishedSub,
+        "consent-title": c.consentTitle, "consent-desc": c.consentDesc,
+        "consent-privacy-link": c.consentPrivacy, "btn-consent-deny": c.consentDeny, "btn-consent-accept": c.consentAccept,
         "t-spec-1": c.spec1, "t-spec-2": c.spec2, "t-spec-3": c.spec3, "t-spec-4": c.spec4,
         "t-preset-heading": c.presetHeading, "t-preset-sub": c.presetSub,
         "t-cat-workshop": c.catWorkshop, "t-cat-household": c.catHousehold, "t-cat-cordless": c.catCordless,
@@ -3304,9 +3597,39 @@ ___SELLER_JSON___
             <a href="${legalUrl("voorwaarden")}">${c.linkTerms}</a>
             <a href="${legalUrl("retour-en-pasgarantie")}">${c.linkReturns}</a>
             <a href="${legalUrl("privacy")}">${c.linkPrivacy}</a>
+            <a href="#cookie-settings" id="link-cookie-settings">${c.linkCookies}</a>
           </div>
         </div>
       `;
+      const cookieLink = document.getElementById("link-cookie-settings");
+      if (cookieLink) {
+        cookieLink.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          if (window.openCookieSettings) window.openCookieSettings();
+        });
+      }
+
+      const nlBanner = document.getElementById("checkout-nl-banner");
+      if (nlBanner) nlBanner.innerHTML = c.checkoutNlBanner(legalUrl("contact"));
+
+      const termsLbl = document.getElementById("t-terms-accept-label");
+      if (termsLbl) {
+        termsLbl.innerHTML = c.termsAcceptHtml(
+          legalUrl("voorwaarden"),
+          legalUrl("retour-en-pasgarantie"),
+          legalUrl("privacy")
+        );
+      }
+
+      const presetComboLine = document.getElementById("t-preset-combo-line");
+      if (presetComboLine) {
+        presetComboLine.innerHTML = `${escHtml(c.presetComboLead)} <a href="${legalUrl("adapters")}" id="preset-adapters-link">${escHtml(c.presetComboLink)}</a>`;
+      }
+
+      const adaptersLink = document.getElementById("tab-adapters");
+      if (adaptersLink) adaptersLink.href = legalUrl("adapters");
+      const consentPriv = document.getElementById("consent-privacy-link");
+      if (consentPriv) consentPriv.href = legalUrl("privacy");
 
       document.getElementById("checkout-seller-bar").innerHTML = appState.lang === "nl"
         ? `<strong>Verkoper:</strong> ${SELLER.company_name}${ownerPart} · ${SELLER.address} · ${regLine} · <a href="mailto:${email}">${email}</a>`
@@ -3637,6 +3960,9 @@ ___SELLER_JSON___
       const drawn = drawDiagram(spec, document.getElementById("diagram"), false);
       drawDiagram(spec, document.getElementById("mobile-diagram"), true);
 
+      const topReadout = document.getElementById("top-printed-readout");
+      const botReadout = document.getElementById("bottom-printed-readout");
+      const allowDisp = appState.optimize && appState.print_allowance > 0 ? fmtLocal(appState.print_allowance) : "";
       if (!spec.error) {
         document.getElementById("rd-height-val").textContent = `${display(drawn.spanZ || spec.total)} mm`;
         document.getElementById("rd-bottom-val").textContent = `${display(spec.tubeId)} / ${display(spec.tubeOd)} mm`;
@@ -3644,19 +3970,40 @@ ___SELLER_JSON___
         document.getElementById("summary").textContent = appState.lang === "nl"
           ? `Geprinte maat onder: ${display(spec.tubeId)} mm binnen en ${display(spec.tubeOd)} mm buiten, hoek ${fmtLocal(spec.angle)}°.`
           : `Printed bottom size: ${display(spec.tubeId)} mm inside and ${display(spec.tubeOd)} mm outside, angle ${fmtLocal(spec.angle)}°.`;
+        if (topReadout) {
+          if (appState.top_style === "tube" && Number.isFinite(spec.topId) && Number.isFinite(spec.topOd)) {
+            topReadout.hidden = false;
+            topReadout.textContent = c.printedReadout(display(spec.topId), display(spec.topOd), allowDisp);
+          } else {
+            topReadout.hidden = true;
+          }
+        }
+        if (botReadout) {
+          botReadout.hidden = false;
+          botReadout.textContent = c.printedReadout(display(spec.tubeId), display(spec.tubeOd), allowDisp);
+        }
       } else {
         document.getElementById("rd-height-val").textContent = "—";
         document.getElementById("rd-bottom-val").textContent = "—";
         document.getElementById("rd-wall-val").textContent = "—";
         document.getElementById("summary").textContent = "";
+        if (topReadout) topReadout.hidden = true;
+        if (botReadout) botReadout.hidden = true;
       }
       renderCart();
       renderCheckoutSummary(spec);
 
-      document.getElementById("mp-title").textContent = preset ? preset.label[appState.lang] : c.customStart;
+      document.getElementById("mp-title").textContent = selectedToolModel
+        ? `${selectedToolModel.brand} ${selectedToolModel.model_number}`
+        : (preset ? preset.label[appState.lang] : c.customStart);
       document.getElementById("mp-dims").textContent = Number.isFinite(appState.diameter)
         ? `Ø ${display(appState.diameter)} mm, ${fmtLocal(appState.angle)}°`
         : "—";
+      const mpPrice = document.getElementById("mp-price");
+      if (mpPrice) {
+        const displayCents = hasCart ? cartTotals.subtotal : p.subtotal;
+        mpPrice.textContent = `€${fmtEur(displayCents)}`;
+      }
       syncUrl();
     }
 
@@ -3780,6 +4127,13 @@ ___SELLER_JSON___
       }
       const errBox = document.getElementById("checkout-error");
       errBox.hidden = true;
+      const termsCb = document.getElementById("c-terms-accept");
+      if (termsCb && !termsCb.checked) {
+        errBox.hidden = false;
+        errBox.textContent = COPY[appState.lang].termsRequiredErr;
+        termsCb.focus();
+        return;
+      }
       saveCheckoutDraft();
       appState.orderBusy = true;
       refresh();
@@ -4217,7 +4571,16 @@ ___SELLER_JSON___
               populateModelDropdown(matched.brand, matched.id);
               if (searchIn) searchIn.value = `${matched.brand} ${matched.model_number}`;
               renderModelSelectedBadge();
-              syncUrl();
+              refresh();
+              setTimeout(() => {
+                const picker = document.getElementById("bottom-model-picker");
+                if (picker) {
+                  const pin = document.getElementById("mobile-pin");
+                  const pinH = pin && getComputedStyle(pin).display !== "none" ? pin.offsetHeight + 12 : 16;
+                  const top = Math.max(0, picker.getBoundingClientRect().top + window.scrollY - pinH);
+                  window.scrollTo({ top, behavior: "smooth" });
+                }
+              }, 140);
             }
             pendingUrlModel = null;
           }
@@ -4317,6 +4680,57 @@ ___SELLER_JSON___
         if (box && !box.hidden) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }, 120);
     }
+
+    (function initConsentGate() {
+      const KEY = "vacuum_consent_v1";
+      const GTM_ID = "GTM-PLHG9L2K";
+      let gtmLoaded = false;
+
+      function loadGtmOnce() {
+        if (gtmLoaded || location.protocol === "file:") return;
+        gtmLoaded = true;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = window.gtag || function() { window.dataLayer.push(arguments); };
+        window.gtag("js", new Date());
+        const s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(GTM_ID);
+        document.head.appendChild(s);
+      }
+
+      function getChoice() {
+        try { return localStorage.getItem(KEY) || ""; } catch (_) { return ""; }
+      }
+
+      window.vacuumHasAnalyticsConsent = function() {
+        return getChoice() === "granted";
+      };
+
+      window.openCookieSettings = function() {
+        const b = document.getElementById("cookie-consent-banner");
+        if (b) b.hidden = false;
+      };
+
+      function applyChoice(choice) {
+        try { localStorage.setItem(KEY, choice); } catch (_) {}
+        const b = document.getElementById("cookie-consent-banner");
+        if (b) b.hidden = true;
+        if (choice === "granted") loadGtmOnce();
+      }
+
+      const existing = getChoice();
+      if (existing === "granted") {
+        loadGtmOnce();
+      } else if (existing !== "denied") {
+        const b = document.getElementById("cookie-consent-banner");
+        if (b) b.hidden = false;
+      }
+
+      const denyBtn = document.getElementById("btn-consent-deny");
+      const acceptBtn = document.getElementById("btn-consent-accept");
+      if (denyBtn) denyBtn.addEventListener("click", () => applyChoice("denied"));
+      if (acceptBtn) acceptBtn.addEventListener("click", () => applyChoice("granted"));
+    })();
   </script>
 </body>
 </html>

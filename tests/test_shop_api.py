@@ -461,7 +461,8 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertIn("checkout-summary", root_html)
         self.assertIn("Binnen- / buitendiameter onder", root_html)
         self.assertIn('href="/static/favicon.svg"', root_html)
-        self.assertIn("https://www.googletagmanager.com/gtm.js?id=GTM-PLHG9L2K", root_html)
+        self.assertIn("GTM-PLHG9L2K", root_html)
+        self.assertNotIn('<script async src="https://www.googletagmanager.com/gtm.js', root_html)
         for icon_path in ("/favicon.ico", "/apple-touch-icon.png", "/static/favicon.svg", "/static/favicon-32x32.png"):
             ir = self.client.get(f"/vacuum{icon_path}")
             self.assertEqual(ir.status_code, 200, f"{icon_path} failed")
@@ -1499,6 +1500,87 @@ class ShopEndToEndTests(unittest.TestCase):
         sm = self.client.get("/vacuum/sitemap.xml")
         self.assertIn("/adapters?lang=nl", sm.text)
         self.assertIn("/adapters?lang=en", sm.text)
+
+    def test_buyer_review_brief_improvements(self):
+        # 1.1 Clear connection labels & live printed readout
+        home = self.client.get("/vacuum/")
+        self.assertEqual(home.status_code, 200)
+        self.assertIn("Adapter schuift over uw aansluiting", home.text)
+        self.assertIn("Adapter schuift in uw slang of mof", home.text)
+        self.assertIn("Adapter slides over your port", home.text)
+        self.assertIn("Adapter slides into your hose or cuff", home.text)
+        self.assertNotIn("U meet de buitenkant (binnen Ø)", home.text)
+        self.assertNotIn("U meet de binnenkant (buiten Ø)", home.text)
+        self.assertIn('id="top-printed-readout"', home.text)
+        self.assertIn('id="bottom-printed-readout"', home.text)
+
+        # 1.2 Finished printed adapter photos served & linked
+        self.assertIn('id="finished-examples"', home.text)
+        for img_path in (
+            "/vacuum/static/gallery/finished-cleantec-d27.jpg",
+            "/vacuum/static/gallery/finished-32-to-35-reducer.jpg",
+        ):
+            r_img = self.client.get(img_path)
+            self.assertEqual(r_img.status_code, 200)
+            self.assertGreater(len(r_img.content), 100_000)
+
+        # 1.3 No unconditional GTM script anywhere; consent banner & accurate privacy policy
+        for pub_path in (
+            "/vacuum/",
+            "/vacuum/adapters?lang=nl",
+            "/vacuum/blog?lang=nl",
+            "/vacuum/contact?lang=nl",
+            "/vacuum/privacy?lang=nl",
+        ):
+            r = self.client.get(pub_path)
+            self.assertEqual(r.status_code, 200)
+            self.assertNotIn('<script async src="https://www.googletagmanager.com/gtm.js', r.text)
+            self.assertIn('id="cookie-consent-banner"', r.text)
+            self.assertIn("vacuum_consent_v1", r.text)
+
+        for lang in ("nl", "en"):
+            priv = self.client.get(f"/vacuum/privacy?lang={lang}")
+            self.assertEqual(priv.status_code, 200)
+            self.assertNotIn("zonder advertentietrackers", priv.text.lower())
+            self.assertNotIn("no advertising trackers", priv.text.lower())
+            self.assertIn("GTM-PLHG9L2K", priv.text)
+            self.assertIn("/api/telemetry", priv.text)
+
+        # 1.4 Unified VAC-2026-0001 order-number format (zero MC-2026 leftovers)
+        for p in (
+            "/vacuum/retour-en-pasgarantie?lang=nl",
+            "/vacuum/retour-en-pasgarantie?lang=en",
+            "/vacuum/contact?lang=nl",
+            "/vacuum/contact?lang=en",
+        ):
+            r = self.client.get(p)
+            self.assertEqual(r.status_code, 200)
+            self.assertNotIn("MC-2026", r.text)
+            self.assertIn("VAC-2026-0001", r.text)
+
+        # 1.5 NL-only shipping notice next to price & before checkout address form
+        self.assertIn("Verzending alleen in Nederland (PostNL)", home.text)
+        self.assertIn('id="checkout-nl-banner"', home.text)
+
+        # 2 & 3 Catalogue links on homepage + fixed /adapters filters, card text & empty state
+        self.assertIn('id="tab-adapters"', home.text)
+        self.assertIn("Kies merk en model", home.text)
+        self.assertIn("Weet u merk en model?", home.text)
+
+        ad_nl = self.client.get("/vacuum/adapters?lang=nl")
+        self.assertEqual(ad_nl.status_code, 200)
+        self.assertIn("[hidden] { display: none !important; }", ad_nl.text)
+        self.assertIn('id="brand-filter-pills"', ad_nl.text)
+        self.assertIn("Meet zelf na", ad_nl.text)
+        self.assertIn("vanaf €16,95", ad_nl.text)
+        self.assertIn("insteeklengte 25 mm", ad_nl.text)
+        self.assertIn("Adapter schuift over uw aansluiting", ad_nl.text)
+        self.assertIn('id="adapter-empty-state"', ad_nl.text)
+
+        # 4 Sticky mobile price + order summary above address + required terms checkbox
+        self.assertIn('id="mp-price"', home.text)
+        self.assertIn('id="c-terms-accept"', home.text)
+        self.assertLess(home.text.index('id="checkout-summary"'), home.text.index('id="c-name"'))
 
 
 if __name__ == "__main__":

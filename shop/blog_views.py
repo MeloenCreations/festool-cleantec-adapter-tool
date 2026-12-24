@@ -6,7 +6,7 @@ import html
 import json
 from typing import Any
 
-from shop import blog_data, domain
+from shop import blog_data, consent, domain
 from shop.config import Settings
 
 BLOG_STYLE = """
@@ -430,12 +430,6 @@ def _render_blog_shell(
   <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
   <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PLHG9L2K"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){{dataLayer.push(arguments);}}
-    gtag('js', new Date());
-  </script>
   {ld_script}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -480,9 +474,11 @@ def _render_blog_shell(
         <a href="{_esc(base)}/voorwaarden?lang={lang}">{"Voorwaarden" if lang == "nl" else "Terms"}</a>
         <a href="{_esc(base)}/retour-en-pasgarantie?lang={lang}">{"Retour & pasgarantie" if lang == "nl" else "Returns"}</a>
         <a href="{_esc(base)}/privacy?lang={lang}">Privacy</a>
+        <a href="#cookie-settings" onclick="window.openCookieSettings&&window.openCookieSettings();return false;">{"Cookie-instellingen" if lang == "nl" else "Cookie settings"}</a>
       </div>
     </footer>
   </main>
+  {consent.render_consent_widget(base_prefix=base, lang=lang)}
 </body>
 </html>"""
 

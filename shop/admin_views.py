@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import urlencode, urlparse
 
-from shop import domain
+from shop import consent, domain
 from shop.config import Settings
 
 BASE_STYLE = """
@@ -290,12 +290,6 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
   <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
   <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PLHG9L2K"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){{dataLayer.push(arguments);}}
-    gtag('js', new Date());
-  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -342,6 +336,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
     </div>
   </main>
   {poll_script}
+  {consent.render_consent_widget(base_prefix=base, lang=lang)}
 </body>
 </html>"""
 

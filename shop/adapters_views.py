@@ -14,6 +14,7 @@ from collections import defaultdict
 from typing import Any
 from urllib.parse import urlencode
 
+from shop import consent
 from shop.config import Settings
 
 TOP_CONNECTORS: list[dict[str, Any]] = [
@@ -115,9 +116,9 @@ def build_combinations(
             else str(m.get("description_en") or m.get("description_nl") or "").strip()
         )
         fit_label = (
-            ("Schuift eroverheen" if meas == "inner" else "Schuift erin")
+            ("Adapter schuift over uw aansluiting" if meas == "inner" else "Adapter schuift in uw slang/mof")
             if nl
-            else ("Slides over" if meas == "inner" else "Slides in")
+            else ("Adapter slides over your port" if meas == "inner" else "Adapter slides into your hose")
         )
         diam_disp = _fmt_mm(diam, lang)
 
@@ -186,6 +187,7 @@ ADAPTERS_STYLE = """
     --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html { scroll-behavior: smooth; }
   body {
     margin: 0;
@@ -401,9 +403,65 @@ ADAPTERS_STYLE = """
     margin-top: 3px;
     font-size: 12.5px;
     color: var(--muted);
-    line-height: 1.35;
+    line-height: 1.4;
   }
   .combo-sub .mono { font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
+  .combo-badges {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .combo-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--ink);
+  }
+  .combo-badge.warn {
+    background: #fdf3e7;
+    border-color: #f0d4b2;
+    color: #96490b;
+  }
+  .combo-badge.price {
+    background: var(--emerald-wash);
+    border-color: #b8e2cc;
+    color: var(--emerald);
+    font-family: var(--font-mono);
+  }
+  .empty-state {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 20px;
+    text-align: center;
+    margin-bottom: 18px;
+  }
+  .empty-state h2 { margin: 0 0 6px; font-size: 18px; color: var(--slate); }
+  .empty-state p { margin: 0 auto 14px; max-width: 54ch; font-size: 14px; color: var(--muted); }
+  .empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 0 16px;
+    border-radius: 8px;
+    background: var(--well);
+    border: 1px solid var(--border-strong);
+    color: var(--slate);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-outline:hover { border-color: var(--cobalt); color: var(--cobalt); }
   .combo-cta {
     flex: none;
     padding: 7px 11px;
@@ -524,7 +582,14 @@ def render_adapters_directory(
         )
         search_ph = "Filter op merk, model of stofzuiger (bijv. Festool Makita BO5041, Dyson SP6000J, DeWalt)..."
         all_top_lbl = f"Alle aansluitingen ({len(combos)})"
+        all_brand_lbl = f"Alle merken ({len(sorted_brands)})"
         cta_btn = "Open op maat →"
+        verify_badge = "Meet zelf na"
+        price_badge = "vanaf €16,95"
+        ins_len_word = "insteeklengte"
+        empty_h = "Geen adaptercombinatie gevonden"
+        empty_p = "Uw zoekopdracht of filter gaf geen resultaten. Vul uw gemeten maten direct in de configurator in of vraag uw model aan."
+        empty_reset = "Filters wissen"
         not_found_h = "Staat uw merk of modelcombinatie er niet bij?"
         not_found_p = "U kunt elke diameter van 10 tot 120 mm tot op 0,1 mm nauwkeurig zelf instellen, of uw machine via ons contactformulier doorgeven."
         not_found_cfg = "Zelf maat invullen"
@@ -544,7 +609,14 @@ def render_adapters_directory(
         )
         search_ph = "Filter by brand, model, or vacuum (e.g. Festool Makita BO5041, Dyson SP6000J, DeWalt)..."
         all_top_lbl = f"All vacuum hoses ({len(combos)})"
+        all_brand_lbl = f"All brands ({len(sorted_brands)})"
         cta_btn = "Customize →"
+        verify_badge = "Verify by measuring"
+        price_badge = "from €16.95"
+        ins_len_word = "insertion length"
+        empty_h = "No matching adapter combination"
+        empty_p = "Nothing matched your current search or filter. Enter your measured diameters directly in the builder or request your model."
+        empty_reset = "Reset filters"
         not_found_h = "Don't see your brand or model combination?"
         not_found_p = "Enter any custom diameter from 10 to 120 mm in 0.1 mm steps in the builder, or request your model through our contact form."
         not_found_cfg = "Enter custom size"
@@ -595,10 +667,12 @@ def render_adapters_directory(
             f'<button type="button" class="pill-btn" data-top="{_esc(t["id"])}">{_esc(lbl)} ({cnt})</button>'
         )
 
-    brand_jumps = "".join(
-        f'<a class="brand-jump" href="#brand-{_esc(_slug_id(b))}">{_esc(b)}</a>'
-        for b in sorted_brands
-    )
+    brand_pills = [f'<button type="button" class="pill-btn active" data-brand="all">{_esc(all_brand_lbl)}</button>']
+    for b in sorted_brands:
+        b_cnt = len(by_brand[b])
+        brand_pills.append(
+            f'<button type="button" class="pill-btn" data-brand="{_esc(b.lower())}">{_esc(b)} ({b_cnt})</button>'
+        )
 
     sections_html = []
     for brand in sorted_brands:
@@ -609,17 +683,21 @@ def render_adapters_directory(
         for c in b_combos:
             desc_bit = f"{_esc(c['description'])} · " if c["description"] else ""
             cards_html.append(
-                f'<a class="combo-card" href="{_esc(c["href"])}" data-top="{_esc(c["top_id"])}" data-search="{_esc(c["search_text"])}">'
+                f'<a class="combo-card" href="{_esc(c["href"])}" data-top="{_esc(c["top_id"])}" data-brand="{_esc(brand.lower())}" data-search="{_esc(c["search_text"])}">'
                 f'  <div class="combo-info">'
                 f'    <div class="combo-title">{_esc(c["title"])}</div>'
-                f'    <div class="combo-sub">{desc_bit}<span class="mono">Ø {_esc(c["diameter_disp"])} mm</span> · {_esc(c["fit_label"])} ({c["length_mm"]} mm)</div>'
+                f'    <div class="combo-sub">{desc_bit}<span class="mono">Ø {_esc(c["diameter_disp"])} mm</span> · {_esc(c["fit_label"])} · {_esc(ins_len_word)} {c["length_mm"]} mm</div>'
+                f'    <div class="combo-badges">'
+                f'      <span class="combo-badge price">{_esc(price_badge)}</span>'
+                f'      <span class="combo-badge warn">{_esc(verify_badge)}</span>'
+                f'    </div>'
                 f'  </div>'
                 f'  <span class="combo-cta">{_esc(cta_btn)}</span>'
                 f'</a>'
             )
         sec_heading = f"{brand} stofzuigeradapters" if nl else f"{brand} vacuum adapters"
         sections_html.append(
-            f'<section class="brand-section" id="brand-{_esc(_slug_id(brand))}" data-brand-section="1">'
+            f'<section class="brand-section" id="brand-{_esc(_slug_id(brand))}" data-brand-section="{_esc(brand.lower())}">'
             f'  <div class="brand-section-head">'
             f'    <h2>{_esc(sec_heading)}</h2>'
             f'    <div class="brand-meta">{_esc(model_list_str)}</div>'
@@ -657,8 +735,6 @@ def render_adapters_directory(
   <meta name="twitter:description" content="{_esc(description)}">
   <meta name="twitter:image" content="{_esc(og_image)}">
   <script type="application/ld+json">{safe_ld}</script>
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PLHG9L2K"></script>
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -704,9 +780,19 @@ def render_adapters_directory(
     <div class="filter-panel">
       <input id="adapter-dir-search" class="search-input" type="search" placeholder="{_esc(search_ph)}" autocomplete="off">
       <div class="pill-row" id="top-filter-pills">{"".join(top_pills)}</div>
-      <div class="pill-row" style="margin-top:8px">{brand_jumps}</div>
+      <div class="pill-row" id="brand-filter-pills" style="margin-top:8px">{"".join(brand_pills)}</div>
       <div class="count-note" id="adapter-count-note"></div>
     </div>
+
+    <section class="empty-state" id="adapter-empty-state" hidden>
+      <h2>{_esc(empty_h)}</h2>
+      <p>{_esc(empty_p)}</p>
+      <div class="empty-actions">
+        <a class="btn-primary" href="{_esc(base)}/?lang={lang}">{_esc(not_found_cfg)}</a>
+        <a class="btn-outline" href="{_esc(base)}/contact?lang={lang}">{_esc(not_found_contact)}</a>
+        <button type="button" class="btn-outline" id="btn-empty-reset">{_esc(empty_reset)}</button>
+      </div>
+    </section>
 
     {"".join(sections_html)}
 
@@ -731,28 +817,35 @@ def render_adapters_directory(
       <a href="{_esc(base)}/voorwaarden?lang={lang}">{"Voorwaarden" if nl else "Terms"}</a>
       <a href="{_esc(base)}/retour-en-pasgarantie?lang={lang}">{"Pasgarantie" if nl else "Fit guarantee"}</a>
       <a href="{_esc(base)}/privacy?lang={lang}">Privacy</a>
+      <a href="#cookie-settings" onclick="window.openCookieSettings&&window.openCookieSettings();return false;">{"Cookie-instellingen" if nl else "Cookie settings"}</a>
     </div>
     <div>{_esc(settings.shop_company_name)} · Den Haag · KvK {_esc(settings.shop_kvk)}</div>
   </footer>
+  {consent.render_consent_widget(base_prefix=base, lang=lang)}
 
   <script>
     (function() {{
       const searchEl = document.getElementById("adapter-dir-search");
-      const pills = Array.from(document.querySelectorAll("#top-filter-pills .pill-btn"));
+      const topPills = Array.from(document.querySelectorAll("#top-filter-pills .pill-btn"));
+      const brandPills = Array.from(document.querySelectorAll("#brand-filter-pills .pill-btn"));
       const cards = Array.from(document.querySelectorAll(".combo-card"));
       const sections = Array.from(document.querySelectorAll("[data-brand-section]"));
       const noteEl = document.getElementById("adapter-count-note");
+      const emptyEl = document.getElementById("adapter-empty-state");
+      const resetBtn = document.getElementById("btn-empty-reset");
       const isNl = {str(nl).lower()};
       let activeTop = "all";
+      let activeBrand = "all";
 
       function applyFilter() {{
         const tokens = (searchEl.value || "").trim().toLowerCase().split(/\\s+/).filter(Boolean);
         let shown = 0;
         cards.forEach((card) => {{
           const topOk = activeTop === "all" || card.dataset.top === activeTop;
+          const brandOk = activeBrand === "all" || card.dataset.brand === activeBrand;
           const hay = card.dataset.search || "";
           const qOk = tokens.every((t) => hay.includes(t));
-          const vis = topOk && qOk;
+          const vis = topOk && brandOk && qOk;
           card.hidden = !vis;
           if (vis) shown += 1;
         }});
@@ -760,18 +853,38 @@ def render_adapters_directory(
           const anyVis = Boolean(sec.querySelector(".combo-card:not([hidden])"));
           sec.hidden = !anyVis;
         }});
+        if (emptyEl) emptyEl.hidden = shown > 0;
         noteEl.textContent = isNl
           ? `Toont ${{shown}} van ${{cards.length}} adaptercombinaties`
           : `Showing ${{shown}} of ${{cards.length}} adapter combinations`;
       }}
 
-      pills.forEach((btn) => {{
+      topPills.forEach((btn) => {{
         btn.addEventListener("click", () => {{
           activeTop = btn.dataset.top || "all";
-          pills.forEach((b) => b.classList.toggle("active", b === btn));
+          topPills.forEach((b) => b.classList.toggle("active", b === btn));
           applyFilter();
         }});
       }});
+      brandPills.forEach((btn) => {{
+        btn.addEventListener("click", () => {{
+          const picked = btn.dataset.brand || "all";
+          activeBrand = (picked !== "all" && activeBrand === picked) ? "all" : picked;
+          brandPills.forEach((b) => b.classList.toggle("active", (b.dataset.brand || "all") === activeBrand));
+          applyFilter();
+        }});
+      }});
+      if (resetBtn) {{
+        resetBtn.addEventListener("click", () => {{
+          searchEl.value = "";
+          activeTop = "all";
+          activeBrand = "all";
+          topPills.forEach((b) => b.classList.toggle("active", b.dataset.top === "all"));
+          brandPills.forEach((b) => b.classList.toggle("active", b.dataset.brand === "all"));
+          applyFilter();
+          searchEl.focus();
+        }});
+      }}
       searchEl.addEventListener("input", applyFilter);
       applyFilter();
     }})();
