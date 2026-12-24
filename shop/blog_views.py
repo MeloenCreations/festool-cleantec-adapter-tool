@@ -256,12 +256,16 @@ BLOG_STYLE = """
   .btn-cta {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
+    max-width: 100%;
     padding: 11px 16px;
     border-radius: 9px;
     background: var(--cobalt);
     color: #fff;
     font-weight: 700;
     font-size: 14px;
+    line-height: 1.3;
     text-decoration: none;
     white-space: nowrap;
   }
@@ -300,13 +304,50 @@ BLOG_STYLE = """
   .footer-links { display: flex; flex-wrap: wrap; gap: 14px; }
 
   @media (max-width: 760px) {
-    main { padding: 18px 14px 56px; }
-    .hero { padding: 20px 18px; }
-    .post-grid, .related-grid { grid-template-columns: 1fr; }
-    .article-head { padding: 20px 18px 16px; }
-    .article-figure figcaption { padding: 8px 18px; }
-    .article-prose { padding: 20px 18px 26px; font-size: 15.5px; }
+    .topbar-inner { padding: 10px 14px; gap: 8px; }
+    .brand-logo { width: 30px; height: 30px; }
+    .brand-name { font-size: 15px; }
     .brand-sub { display: none; }
+    .top-actions { width: 100%; justify-content: space-between; gap: 6px; }
+    .nav-link { padding: 6px 10px; font-size: 12.5px; }
+    .lang-links a { padding: 6px 9px; font-size: 11.5px; }
+
+    main { padding: 14px 12px 52px; }
+    main.is-article { padding: 0 0 52px; }
+    .hero { padding: 18px 16px; border-radius: 12px; margin-bottom: 14px; }
+    .hero p { font-size: 14.5px; }
+    .cat-bar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; gap: 6px; }
+    .cat-pill { flex: none; white-space: nowrap; font-size: 12.5px; padding: 6px 11px; }
+
+    .post-grid { grid-template-columns: 1fr; gap: 14px; }
+    .post-card-body { padding: 15px 16px 17px; }
+    .post-card h2 { font-size: 17.5px; }
+
+    .article-shell { border-radius: 0; border-left: 0; border-right: 0; border-top: 0; }
+    .article-head { padding: 18px 16px 14px; }
+    .article-head h1 { font-size: 23px; line-height: 1.22; }
+    .article-lead { font-size: 15.5px; margin-bottom: 8px; }
+    .article-figure figcaption { padding: 8px 16px; font-size: 12px; }
+    .article-prose { padding: 18px 16px 24px; font-size: 15.5px; line-height: 1.66; }
+    .article-prose h2 { font-size: 19px; margin-top: 24px; }
+    .table-wrap { margin: 14px -2px 18px; -webkit-overflow-scrolling: touch; }
+    .spec-table { min-width: 440px; font-size: 13px; }
+    .spec-table th, .spec-table td { padding: 8px 10px; }
+    .note-box { padding: 13px 14px; font-size: 14.5px; margin: 18px 0; }
+
+    .cta-banner { padding: 16px; gap: 12px; margin-top: 22px; flex-direction: column; align-items: stretch; }
+    .cta-banner h3 { font-size: 16px; }
+    .cta-banner p { font-size: 13.5px; }
+    .btn-cta { width: 100%; white-space: normal; padding: 12px 14px; font-size: 14px; }
+
+    .related-section { padding: 0 16px; margin-top: 22px; }
+    .related-grid { grid-template-columns: 1fr; gap: 10px; }
+    .related-card { display: grid; grid-template-columns: 112px 1fr; align-items: stretch; }
+    .related-card img { width: 100%; height: 100%; min-height: 82px; aspect-ratio: auto; }
+    .related-card-body { padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; }
+    .related-card-title { font-size: 13.5px; margin-top: 4px; }
+
+    main.is-article footer { padding: 18px 16px 0; margin-top: 26px; }
   }
 """
 
@@ -408,7 +449,7 @@ def _render_blog_shell(
     </div>
   </header>
 
-  <main>
+  <main class="{"is-article" if og_type == "article" else ""}">
     {body_html}
     <footer>
       <div>
