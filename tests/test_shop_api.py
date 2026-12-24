@@ -943,6 +943,85 @@ class ShopEndToEndTests(unittest.TestCase):
             self.assertIn(f"/blog/{p['slug']}?lang=nl", sitemap.text)
             self.assertIn(f"/blog/{p['slug']}?lang=en", sitemap.text)
 
+    def test_googlebot_full_site_seo_scraper_audit(self):
+        import re
+        import xml.etree.ElementTree as ET
+
+        # 1) Robots.txt disallows private areas & points to sitemap
+        robots = self.client.get("/vacuum/robots.txt")
+        self.assertEqual(robots.status_code, 200)
+        self.assertIn("Disallow: /admin", robots.text)
+        self.assertIn("Disallow: /orders/", robots.text)
+        self.assertIn("Disallow: /api/", robots.text)
+        self.assertIn("Sitemap:", robots.text)
+
+        # 2) Parse sitemap.xml strictly and crawl EVERY listed URL with GET + HEAD
+        sm_resp = self.client.get("/vacuum/sitemap.xml")
+        self.assertEqual(sm_resp.status_code, 200)
+        root = ET.fromstring(sm_resp.text)
+        ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        locs = [el.text for el in root.findall("sm:url/sm:loc", ns) if el.text]
+        self.assertGreaterEqual(len(locs), 20)
+
+        origin = self.settings.public_base_url.rstrip("/")
+        for loc in locs:
+            rel = loc[len(origin):] if loc.startswith(origin) else loc
+            head_r = self.client.head(rel)
+            self.assertEqual(head_r.status_code, 200, f"HEAD {rel} failed with {head_r.status_code}")
+            resp = self.client.get(rel)
+            self.assertEqual(resp.status_code, 200, f"GET {rel} failed")
+            text = resp.text
+
+            # Core meta tags & viewport
+            self.assertIn('<meta name="viewport"', text, f"{rel} missing viewport")
+            m_title = re.search(r"<title>(.*?)</title>", text, re.S)
+            self.assertIsNotNone(m_title, f"{rel} missing <title>")
+            self.assertGreater(len(m_title.group(1).strip()), 15, f"{rel} title too short")
+            m_desc = re.search(r'<meta name="description" content="([^"]+)"', text)
+            self.assertIsNotNone(m_desc, f"{rel} missing meta description")
+            self.assertGreater(len(m_desc.group(1).strip()), 40, f"{rel} meta description too short")
+
+            # Self-referencing canonical + hreflang + x-default + OG
+            self.assertIn(f'<link rel="canonical" href="{loc}">', text, f"{rel} canonical mismatch")
+            self.assertIn('rel="alternate" hreflang="nl"', text, f"{rel} missing hreflang=nl")
+            self.assertIn('rel="alternate" hreflang="en"', text, f"{rel} missing hreflang=en")
+            self.assertIn('rel="alternate" hreflang="x-default"', text, f"{rel} missing x-default")
+            self.assertIn('property="og:image"', text, f"{rel} missing og:image")
+            self.assertIn('name="twitter:card"', text, f"{rel} missing twitter:card")
+
+            # Valid JSON-LD structured data on every indexable page
+            ld_blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', text, re.S)
+            self.assertGreaterEqual(len(ld_blocks), 1, f"{rel} missing JSON-LD")
+            for block in ld_blocks:
+                parsed = json.loads(block)
+                self.assertEqual(parsed.get("@context"), "https://schema.org")
+
+            # Single non-empty H1 and zero empty H2 tags in raw SSR HTML
+            h1s = re.findall(r"<h1[^>]*>(.*?)</h1>", text, re.S)
+            self.assertEqual(len(h1s), 1, f"{rel} should have exactly 1 <h1>, found {len(h1s)}")
+            self.assertTrue(h1s[0].strip(), f"{rel} has empty <h1>")
+            for h2_inner in re.findall(r"<h2[^>]*>(.*?)</h2>", text, re.S):
+                self.assertTrue(re.sub(r"<[^>]+>", "", h2_inner).strip(), f"{rel} has empty <h2>")
+
+        # 3) Parameterized configurator URL & legal aliases canonicalize cleanly (no duplicate content)
+        param_home = self.client.get("/vacuum/?preset=festool-d27-to-32&bd=32.4")
+        self.assertIn(f'<link rel="canonical" href="{origin}/vacuum/">', param_home.text)
+        terms_alias = self.client.get("/vacuum/terms?lang=en")
+        self.assertIn(f'<link rel="canonical" href="{origin}/vacuum/voorwaarden?lang=en">', terms_alias.text)
+        returns_alias = self.client.get("/vacuum/returns?lang=en")
+        self.assertIn(f'<link rel="canonical" href="{origin}/vacuum/retour-en-pasgarantie?lang=en">', returns_alias.text)
+
+        # 4) Private pages emit noindex meta + X-Robots-Tag header
+        admin_r = self.client.get("/vacuum/admin", headers=_basic_auth("workshop", "secret-bench-pw"))
+        self.assertEqual(admin_r.headers.get("x-robots-tag"), "noindex, nofollow")
+        self.assertIn('content="noindex, nofollow, noarchive"', admin_r.text)
+
+        # 5) Static icons/images support HEAD + Cache-Control
+        for asset in ("/vacuum/apple-touch-icon.png", "/vacuum/favicon.ico", "/vacuum/static/blog/vacuum-hose-sizes.jpg"):
+            hr = self.client.head(asset)
+            self.assertEqual(hr.status_code, 200, f"HEAD {asset} failed")
+            self.assertIn("max-age=", hr.headers.get("cache-control", ""))
+
 
 if __name__ == "__main__":
     unittest.main()

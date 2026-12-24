@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import json
 from typing import Any
 
 from shop.config import Settings
@@ -222,13 +223,54 @@ def _render_shell(
         f"{settings.shop_company_name} ({settings.shop_owner_name}) · {settings.shop_address}"
         f" · KvK {settings.shop_kvk} · Btw-id {settings.shop_btw_id}"
     )
+    meta_descriptions = {
+        ("contact", "nl"): f"Contact- en bedrijfsgegevens van {settings.shop_company_name} (vacuumadapter.com) in Den Haag. KvK {settings.shop_kvk}, e-mail {settings.shop_support_email}.",
+        ("contact", "en"): f"Contact and seller registration details for {settings.shop_company_name} (vacuumadapter.com) in The Hague, NL. KvK {settings.shop_kvk}, email {settings.shop_support_email}.",
+        ("voorwaarden", "nl"): "Algemene voorwaarden van vacuumadapter.com (MeloenCreations) voor op maat gemaakte PETG-stofzuigeradapters, levering via PostNL en 30 dagen pasgarantie.",
+        ("voorwaarden", "en"): "Terms and conditions of vacuumadapter.com (MeloenCreations) for custom-made PETG vacuum hose adapters, PostNL delivery, and 30-day fit guarantee.",
+        ("retour", "nl"): "Retourbeleid en 30 dagen pasgarantie van vacuumadapter.com: gratis herdruk bij onze maatfout, voordelige herdruk bij een eigen meetfout.",
+        ("retour", "en"): "Returns and 30-day fit guarantee at vacuumadapter.com: free reprint on our fit error, subsidized €9.95 reprint if you mis-measured.",
+        ("privacy", "nl"): "Privacyverklaring (AVG) van vacuumadapter.com (MeloenCreations): hoe wij omgaan met verzendgegevens, bestellingen en configuratorgebruik.",
+        ("privacy", "en"): "GDPR privacy policy of vacuumadapter.com (MeloenCreations): how we process shipping details, orders, and configurator usage.",
+    }
+    meta_desc = meta_descriptions.get((active_slug, lang), f"{title} — vacuumadapter.com")
+    nl_url = settings.absolute_url(f"{current_path}?lang=nl")
+    en_url = settings.absolute_url(f"{current_path}?lang=en")
+    canonical_url = en_url if lang == "en" else nl_url
+    og_image = settings.absolute_url("/static/blog/vacuum-hose-sizes.jpg")
+    page_type = "ContactPage" if active_slug == "contact" else "WebPage"
+    ld = {
+        "@context": "https://schema.org",
+        "@type": page_type,
+        "name": title,
+        "description": meta_desc,
+        "url": canonical_url,
+        "inLanguage": lang,
+        "isPartOf": {"@type": "WebSite", "name": "vacuumadapter.com", "url": settings.absolute_url("/")},
+    }
+    safe_ld = json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c")
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#16202a">
-  <title>{_esc(title)} — {_esc(settings.shop_company_name)}</title>
+  <title>{_esc(title)} — vacuumadapter.com</title>
+  <meta name="description" content="{_esc(meta_desc)}">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="{_esc(canonical_url)}">
+  <link rel="alternate" hreflang="nl" href="{_esc(nl_url)}">
+  <link rel="alternate" hreflang="en" href="{_esc(en_url)}">
+  <link rel="alternate" hreflang="x-default" href="{_esc(nl_url)}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="vacuumadapter.com">
+  <meta property="og:title" content="{_esc(title)} — vacuumadapter.com">
+  <meta property="og:description" content="{_esc(meta_desc)}">
+  <meta property="og:url" content="{_esc(canonical_url)}">
+  <meta property="og:image" content="{_esc(og_image)}">
+  <meta property="og:locale" content="{"en_US" if lang == "en" else "nl_NL"}">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{safe_ld}</script>
   <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
   <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">

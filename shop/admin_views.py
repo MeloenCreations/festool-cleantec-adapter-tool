@@ -281,6 +281,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="#16202a">
   <title>{_esc(order['order_id'])} — {_esc(settings.shop_company_name)}</title>
   <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
@@ -501,6 +502,7 @@ def render_admin_dashboard(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="#16202a">
   <title>Workshop Admin — {_esc(settings.shop_company_name)}</title>
   <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
@@ -709,6 +711,7 @@ def render_activity_dashboard(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="#16202a">
   <title>Market Demand &amp; Activity — {_esc(settings.shop_company_name)}</title>
   <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
@@ -929,6 +932,7 @@ def render_security_dashboard(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="#16202a">
   <title>Admin Security &amp; Login History — {_esc(settings.shop_company_name)}</title>
   <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
@@ -1022,6 +1026,7 @@ def render_packing_slip(order: dict[str, Any], settings: Settings) -> str:
 <html lang="{lang}">
 <head>
   <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <title>Packing Slip — {_esc(order['order_id'])}</title>
   <style>
     * {{ box-sizing: border-box; }}

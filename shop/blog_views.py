@@ -374,9 +374,12 @@ def _render_blog_shell(
     meta_description: str,
     path_without_query: str,
     og_image_path: str,
+    og_image_alt: str = "vacuumadapter.com",
     og_type: str,
     body_html: str,
     json_ld: dict[str, Any] | None = None,
+    published_at: str | None = None,
+    updated_at: str | None = None,
 ) -> str:
     base = settings.external_path_prefix
     canonical_url = settings.absolute_url(f"{path_without_query}?lang={lang}")
@@ -387,6 +390,12 @@ def _render_blog_shell(
     if json_ld is not None:
         safe_ld = json.dumps(json_ld, ensure_ascii=False).replace("<", "\\u003c")
         ld_script = f'<script type="application/ld+json">{safe_ld}</script>'
+    article_meta = ""
+    if og_type == "article" and published_at:
+        article_meta = (
+            f'\n  <meta property="article:published_time" content="{_esc(published_at)}">'
+            f'\n  <meta property="article:modified_time" content="{_esc(updated_at or published_at)}">'
+        )
 
     legal = domain.LEGAL_COPY[lang]
     return f"""<!DOCTYPE html>
@@ -397,16 +406,22 @@ def _render_blog_shell(
   <meta name="theme-color" content="#16202a">
   <title>{_esc(title)} — vacuumadapter.com</title>
   <meta name="description" content="{_esc(meta_description)}">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <link rel="canonical" href="{_esc(canonical_url)}">
   <link rel="alternate" hreflang="nl" href="{_esc(nl_url)}">
   <link rel="alternate" hreflang="en" href="{_esc(en_url)}">
   <link rel="alternate" hreflang="x-default" href="{_esc(nl_url)}">
   <meta property="og:type" content="{_esc(og_type)}">
+  <meta property="og:site_name" content="vacuumadapter.com">
   <meta property="og:title" content="{_esc(title)}">
   <meta property="og:description" content="{_esc(meta_description)}">
   <meta property="og:url" content="{_esc(canonical_url)}">
   <meta property="og:image" content="{_esc(og_img_url)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="675">
+  <meta property="og:image:alt" content="{_esc(og_image_alt)}">
   <meta property="og:locale" content="{"en_US" if lang == "en" else "nl_NL"}">
+  <meta property="og:locale:alternate" content="{"nl_NL" if lang == "en" else "en_US"}">{article_meta}
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{_esc(title)}">
   <meta name="twitter:description" content="{_esc(meta_description)}">
@@ -501,7 +516,7 @@ def render_blog_index(settings: Settings, raw_lang: str | None = "nl", category:
         cards_html.append(f"""
           <article class="post-card">
             <a class="post-card-img-wrap" href="{_esc(href)}">
-              <img class="post-card-img" src="{_esc(base)}{_esc(p['image'])}" alt="{_esc(loc['image_alt'])}" loading="lazy">
+              <img class="post-card-img" src="{_esc(base)}{_esc(p['image'])}" alt="{_esc(loc['image_alt'])}" width="1200" height="675" loading="lazy">
             </a>
             <div class="post-card-body">
               <div class="meta-row">
@@ -589,7 +604,7 @@ def render_blog_post(post: dict[str, Any], settings: Settings, raw_lang: str | N
         rhref = f"{base}/blog/{rp['slug']}?lang={lang}"
         related_cards.append(f"""
           <a class="related-card" href="{_esc(rhref)}">
-            <img src="{_esc(base)}{_esc(rp['image'])}" alt="{_esc(rloc['image_alt'])}" loading="lazy">
+            <img src="{_esc(base)}{_esc(rp['image'])}" alt="{_esc(rloc['image_alt'])}" width="1200" height="675" loading="lazy">
             <div class="related-card-body">
               <span class="cat-badge">{_esc(rloc['category'])}</span>
               <div class="related-card-title">{_esc(rloc['title'])}</div>
@@ -618,7 +633,7 @@ def render_blog_post(post: dict[str, Any], settings: Settings, raw_lang: str | N
         </header>
 
         <figure class="article-figure">
-          <img src="{_esc(base)}{_esc(post['image'])}" alt="{_esc(loc['image_alt'])}">
+          <img src="{_esc(base)}{_esc(post['image'])}" alt="{_esc(loc['image_alt'])}" width="1200" height="675">
           <figcaption>{_esc(loc['image_alt'])}</figcaption>
         </figure>
 
@@ -643,20 +658,32 @@ def render_blog_post(post: dict[str, Any], settings: Settings, raw_lang: str | N
 
     json_ld = {
         "@context": "https://schema.org",
-        "@type": "BlogPosting",
-        "headline": loc["title"],
-        "description": loc["meta_description"],
-        "image": settings.absolute_url(post["image"]),
-        "datePublished": post["published_at"],
-        "dateModified": post["updated_at"],
-        "inLanguage": lang,
-        "author": {"@type": "Person", "name": post["author"]},
-        "publisher": {
-            "@type": "Organization",
-            "name": settings.shop_company_name,
-            "logo": {"@type": "ImageObject", "url": settings.absolute_url("/apple-touch-icon.png")},
-        },
-        "mainEntityOfPage": settings.absolute_url(f"/blog/{slug}?lang={lang}"),
+        "@graph": [
+            {
+                "@type": "BlogPosting",
+                "headline": loc["title"],
+                "description": loc["meta_description"],
+                "image": [settings.absolute_url(post["image"])],
+                "datePublished": post["published_at"],
+                "dateModified": post["updated_at"],
+                "inLanguage": lang,
+                "author": {"@type": "Person", "name": post["author"]},
+                "publisher": {
+                    "@type": "Organization",
+                    "name": settings.shop_company_name,
+                    "logo": {"@type": "ImageObject", "url": settings.absolute_url("/apple-touch-icon.png")},
+                },
+                "mainEntityOfPage": settings.absolute_url(f"/blog/{slug}?lang={lang}"),
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Home", "item": settings.absolute_url("/" if lang == "nl" else "/?lang=en")},
+                    {"@type": "ListItem", "position": 2, "name": "Kennisbank" if lang == "nl" else "Blog", "item": settings.absolute_url(f"/blog?lang={lang}")},
+                    {"@type": "ListItem", "position": 3, "name": loc["title"], "item": settings.absolute_url(f"/blog/{slug}?lang={lang}")},
+                ],
+            },
+        ],
     }
     return _render_blog_shell(
         settings=settings,
@@ -665,9 +692,12 @@ def render_blog_post(post: dict[str, Any], settings: Settings, raw_lang: str | N
         meta_description=loc["meta_description"],
         path_without_query=f"/blog/{slug}",
         og_image_path=post["image"],
+        og_image_alt=loc["image_alt"],
         og_type="article",
         body_html=body_html,
         json_ld=json_ld,
+        published_at=post["published_at"],
+        updated_at=post["updated_at"],
     )
 
 
@@ -678,36 +708,43 @@ def render_robots_txt(settings: Settings) -> str:
         "Allow: /\n"
         "Disallow: /admin\n"
         "Disallow: /api/\n"
+        "Disallow: /orders/\n"
         f"Sitemap: {sitemap_url}\n"
     )
 
 
 def render_sitemap_xml(settings: Settings) -> str:
-    urls: list[tuple[str, str, str]] = [
-        ("/", "2026-12-24", "weekly"),
-        ("/blog", "2026-12-24", "weekly"),
-        ("/contact", "2026-12-24", "monthly"),
-        ("/voorwaarden", "2026-12-24", "monthly"),
-        ("/retour-en-pasgarantie", "2026-12-24", "monthly"),
-        ("/privacy", "2026-12-24", "monthly"),
-    ]
-    for p in blog_data.list_posts():
-        urls.append((f"/blog/{p['slug']}", p["updated_at"], "monthly"))
+    entries: list[str] = []
 
-    entries = []
-    for path, lastmod, freq in urls:
-        nl_loc = _esc(settings.absolute_url(f"{path}?lang=nl"))
-        en_loc = _esc(settings.absolute_url(f"{path}?lang=en"))
+    def add_bilingual(nl_path: str, en_path: str, lastmod: str, freq: str, priority: str) -> None:
+        nl_loc = _esc(settings.absolute_url(nl_path))
+        en_loc = _esc(settings.absolute_url(en_path))
         for loc in (nl_loc, en_loc):
             entries.append(
                 f"  <url>\n"
                 f"    <loc>{loc}</loc>\n"
                 f"    <lastmod>{_esc(lastmod)}</lastmod>\n"
                 f"    <changefreq>{freq}</changefreq>\n"
+                f"    <priority>{priority}</priority>\n"
                 f'    <xhtml:link rel="alternate" hreflang="nl" href="{nl_loc}"/>\n'
                 f'    <xhtml:link rel="alternate" hreflang="en" href="{en_loc}"/>\n'
+                f'    <xhtml:link rel="alternate" hreflang="x-default" href="{nl_loc}"/>\n'
                 f"  </url>"
             )
+
+    add_bilingual("/", "/?lang=en", "2026-12-24", "weekly", "1.0")
+    add_bilingual("/blog?lang=nl", "/blog?lang=en", "2026-12-24", "weekly", "0.9")
+    for p in blog_data.list_posts():
+        add_bilingual(
+            f"/blog/{p['slug']}?lang=nl",
+            f"/blog/{p['slug']}?lang=en",
+            p["updated_at"],
+            "monthly",
+            "0.8",
+        )
+    for path in ("/contact", "/voorwaarden", "/retour-en-pasgarantie", "/privacy"):
+        add_bilingual(f"{path}?lang=nl", f"{path}?lang=en", "2026-12-24", "monthly", "0.5")
+
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '

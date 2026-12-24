@@ -28,6 +28,8 @@ PLACEHOLDER = "___SCAD_SOURCE___"
 GEOMETRY_PLACEHOLDER = "___GEOMETRY_JSON___"
 PRESETS_PLACEHOLDER = "___PRESETS_JSON___"
 SELLER_PLACEHOLDER = "___SELLER_JSON___"
+SEO_HEAD_PLACEHOLDER = "___SEO_HEAD___"
+HTML_LANG_PLACEHOLDER = "___HTML_LANG___"
 PRESETS_PATH = ROOT / "presets.json"
 DEFAULT_SELLER = {
     "company_name": "MeloenCreations",
@@ -623,9 +625,26 @@ def build_page(
     template: str | None = None,
     presets_json: str | None = None,
     seller: dict[str, object] | None = None,
+    *,
+    lang: str = "nl",
+    public_base_url: str = "https://vacuumadapter.com",
+    path_prefix: str = "",
 ) -> str:
     source = template if template is not None else load_template()
     page = PAGE_TEMPLATE.read_text(encoding="utf-8")
+    norm_lang = "en" if str(lang).lower() == "en" else "nl"
+    if HTML_LANG_PLACEHOLDER in page:
+        page = page.replace(HTML_LANG_PLACEHOLDER, norm_lang)
+    if SEO_HEAD_PLACEHOLDER in page:
+        from shop.seo import build_homepage_seo_head
+
+        seo_head = build_homepage_seo_head(
+            lang=norm_lang,
+            public_base_url=public_base_url,
+            path_prefix=path_prefix,
+            seller=seller or DEFAULT_SELLER,
+        )
+        page = page.replace(SEO_HEAD_PLACEHOLDER, seo_head)
     if GEOMETRY_PLACEHOLDER in page:
         geom_json = json.dumps(extract_geometry_constants(source), ensure_ascii=False)
         page = page.replace(GEOMETRY_PLACEHOLDER, geom_json)

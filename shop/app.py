@@ -146,6 +146,18 @@ def create_app(
     app.state.worker = worker
     app.state.public_stl = public_stl
 
+    @app.middleware("http")
+    async def seo_and_cache_headers(request: Request, call_next):
+        response = await call_next(request)
+        path = request.url.path
+        rel = path[len(cfg.base_path):] if cfg.base_path and path.startswith(cfg.base_path) else path
+        if rel.startswith("/admin") or rel.startswith("/orders/") or rel.startswith("/api/"):
+            response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
+        elif rel.startswith("/static/") or rel in ("/favicon.ico", "/apple-touch-icon.png"):
+            if response.status_code == 200:
+                response.headers.setdefault("Cache-Control", "public, max-age=86400")
+        return response
+
     router = APIRouter(prefix=cfg.base_path)
 
     def _raise_ip_locked(block: dict[str, Any]) -> None:
@@ -325,65 +337,72 @@ def create_app(
             store.mark_terminal_unpaid(payment_id, p_status)
         return store.get_order_by_payment_id(payment_id)
 
-    @router.get("/", response_class=HTMLResponse)
-    async def index_page() -> HTMLResponse:
-        return HTMLResponse(generate.build_page(seller=cfg.seller_dict()))
+    @router.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
+    async def index_page(lang: str = "nl") -> HTMLResponse:
+        return HTMLResponse(
+            generate.build_page(
+                seller=cfg.seller_dict(),
+                lang=lang,
+                public_base_url=cfg.public_base_url,
+                path_prefix=cfg.external_path_prefix,
+            )
+        )
 
     if cfg.base_path:
-        router.add_api_route("", index_page, methods=["GET"], response_class=HTMLResponse)
+        router.add_api_route("", index_page, methods=["GET", "HEAD"], response_class=HTMLResponse)
 
-    @router.get("/contact", response_class=HTMLResponse)
+    @router.api_route("/contact", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def contact_page(lang: str = "nl") -> HTMLResponse:
         return HTMLResponse(legal_views.render_contact_page(cfg, lang))
 
-    @router.get("/voorwaarden", response_class=HTMLResponse)
-    @router.get("/terms", response_class=HTMLResponse)
+    @router.api_route("/voorwaarden", methods=["GET", "HEAD"], response_class=HTMLResponse)
+    @router.api_route("/terms", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def terms_page(lang: str = "nl") -> HTMLResponse:
         return HTMLResponse(legal_views.render_terms_page(cfg, lang))
 
-    @router.get("/retour-en-pasgarantie", response_class=HTMLResponse)
-    @router.get("/returns", response_class=HTMLResponse)
+    @router.api_route("/retour-en-pasgarantie", methods=["GET", "HEAD"], response_class=HTMLResponse)
+    @router.api_route("/returns", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def returns_page(lang: str = "nl") -> HTMLResponse:
         return HTMLResponse(legal_views.render_returns_page(cfg, lang))
 
-    @router.get("/privacy", response_class=HTMLResponse)
+    @router.api_route("/privacy", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def privacy_page(lang: str = "nl") -> HTMLResponse:
         return HTMLResponse(legal_views.render_privacy_page(cfg, lang))
 
-    @router.get("/blog", response_class=HTMLResponse)
+    @router.api_route("/blog", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def blog_index_page(lang: str = "nl", cat: str = "") -> HTMLResponse:
         return HTMLResponse(blog_views.render_blog_index(cfg, lang, category=cat))
 
-    @router.get("/blog/{slug}", response_class=HTMLResponse)
+    @router.api_route("/blog/{slug}", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def blog_article_page(slug: str, lang: str = "nl") -> HTMLResponse:
         post = blog_data.get_post(slug)
         if post is None:
             raise HTTPException(status_code=404, detail="Article not found.")
         return HTMLResponse(blog_views.render_blog_post(post, cfg, lang))
 
-    @router.get("/robots.txt", include_in_schema=False)
+    @router.api_route("/robots.txt", methods=["GET", "HEAD"], include_in_schema=False)
     async def robots_txt() -> Response:
         return Response(content=blog_views.render_robots_txt(cfg), media_type="text/plain; charset=utf-8")
 
-    @router.get("/sitemap.xml", include_in_schema=False)
+    @router.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
     async def sitemap_xml() -> Response:
         return Response(content=blog_views.render_sitemap_xml(cfg), media_type="application/xml; charset=utf-8")
 
-    @router.get("/favicon.ico", include_in_schema=False)
+    @router.api_route("/favicon.ico", methods=["GET", "HEAD"], include_in_schema=False)
     async def favicon_ico() -> FileResponse:
         target = (ROOT / "static" / "favicon.ico").resolve()
         if not target.is_file():
             raise HTTPException(status_code=404, detail="Favicon not found.")
         return FileResponse(target, media_type="image/x-icon")
 
-    @router.get("/apple-touch-icon.png", include_in_schema=False)
+    @router.api_route("/apple-touch-icon.png", methods=["GET", "HEAD"], include_in_schema=False)
     async def apple_touch_icon() -> FileResponse:
         target = (ROOT / "static" / "apple-touch-icon.png").resolve()
         if not target.is_file():
             raise HTTPException(status_code=404, detail="Icon not found.")
         return FileResponse(target, media_type="image/png")
 
-    @router.get("/static/{file_path:path}")
+    @router.api_route("/static/{file_path:path}", methods=["GET", "HEAD"])
     async def static_asset(file_path: str) -> FileResponse:
         static_root = (ROOT / "static").resolve()
         target = (static_root / file_path).resolve()
