@@ -562,6 +562,221 @@ def render_posted_email(order: dict[str, Any], settings: Settings) -> tuple[str,
     return subject, plain, html_body
 
 
+_CONTACT_TOPIC_LABELS = {
+    "nl": {
+        "model_request": "Specifiek model / stofzuiger aanvragen",
+        "shipping_country": "Verzending naar een ander land",
+        "payment_question": "Vraag over betaling of factuur",
+        "measuring_help": "Hulp bij het opmeten",
+        "existing_order": "Bestaande bestelling of pasgarantie",
+        "other": "Overige vraag",
+    },
+    "en": {
+        "model_request": "Request a specific vacuum / tool model",
+        "shipping_country": "Shipping to another country",
+        "payment_question": "Payment or invoice question",
+        "measuring_help": "Help with measuring",
+        "existing_order": "Existing order or fit guarantee",
+        "other": "Other question",
+    },
+}
+
+
+def render_contact_confirmation_email(
+    msg_row: dict[str, Any], settings: Settings
+) -> tuple[str, str, str]:
+    lang = "en" if str(msg_row.get("language", "nl")).lower() == "en" else "nl"
+    topic_key = str(msg_row.get("topic") or "other")
+    topic_lbl = _CONTACT_TOPIC_LABELS[lang].get(topic_key, topic_key)
+    msg_id = msg_row.get("id", "")
+    name = str(msg_row.get("name") or "")
+    country = str(msg_row.get("country") or "").strip()
+    model_ref = str(msg_row.get("model_or_order") or "").strip()
+    message_text = str(msg_row.get("message") or "").strip()
+    home_url = settings.absolute_url(f"/?lang={lang}")
+
+    summary_rows: list[tuple[str, str]] = [
+        ("Topic" if lang == "en" else "Onderwerp", topic_lbl),
+    ]
+    if country:
+        summary_rows.append(("Country" if lang == "en" else "Land", country))
+    if model_ref:
+        summary_rows.append(
+            ("Model / order no." if lang == "en" else "Model / bestelnummer", model_ref)
+        )
+
+    rows_html = ""
+    for k, v in summary_rows:
+        rows_html += (
+            f'<tr>'
+            f'<td style="padding:7px 0;font-size:13px;color:#526170;vertical-align:top;width:155px;">{_esc(k)}</td>'
+            f'<td style="padding:7px 0;font-size:13.5px;font-weight:600;color:#16202A;vertical-align:top;">{_esc(v)}</td>'
+            f'</tr>'
+        )
+
+    msg_html_block = _esc(message_text).replace("\n", "<br>")
+    plain_meta = "\n".join(f"{k}: {v}" for k, v in summary_rows)
+
+    if lang == "en":
+        subject = f"We received your message (#{msg_id}) — vacuumadapter.com"
+        plain = (
+            f"Hi {name},\n\n"
+            f"Thank you for contacting vacuumadapter.com. We have received your message "
+            f"(reference #{msg_id}) and will get back to you by email.\n\n"
+            f"Your inquiry:\n"
+            f"{plain_meta}\n\n"
+            f"Message:\n{message_text}\n\n"
+            f"Want to add a photo or extra measurement? Simply reply to this email.\n\n"
+            f"Best regards,\n"
+            f"{settings.shop_company_name} — {settings.shop_support_email}\n"
+            f"{home_url}\n"
+        )
+        body_html = f"""
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;margin-bottom:14px;">
+            <tr>
+              <td style="padding:14px 18px;">
+                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Your message (#{_esc(msg_id)})</div>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{rows_html}</table>
+                <div style="margin-top:10px;padding-top:10px;border-top:1px solid #E2E8F0;font-size:14px;line-height:1.6;color:#16202A;">{msg_html_block}</div>
+              </td>
+            </tr>
+          </table>
+          <p style="margin:0;font-size:14px;line-height:1.6;color:#3B4A59;">
+            Want to add a photo of your vacuum port or an extra measurement? Simply reply directly to this email.
+          </p>
+        """
+        html_body = _render_email_shell(
+            settings=settings,
+            lang="en",
+            preheader=f"We received your contact inquiry (#{msg_id}) and will reply by email.",
+            badge_text=f"MESSAGE RECEIVED · #{msg_id}",
+            badge_bg="#E8F5EE",
+            badge_fg="#0F6B3E",
+            heading="We received your message",
+            lead_html=f"Hi {_esc(name)}, thank you for reaching out. We have received your inquiry and will reply to you by email.",
+            body_html=body_html,
+            cta_label="Open adapter configurator",
+            cta_url=home_url,
+        )
+    else:
+        subject = f"We hebben uw bericht ontvangen (#{msg_id}) — vacuumadapter.com"
+        plain = (
+            f"Beste {name},\n\n"
+            f"Bedankt voor uw bericht aan vacuumadapter.com. Wij hebben uw vraag goed ontvangen "
+            f"(referentie #{msg_id}) en antwoorden u per e-mail.\n\n"
+            f"Uw aanvraag:\n"
+            f"{plain_meta}\n\n"
+            f"Bericht:\n{message_text}\n\n"
+            f"Wilt u nog een foto van uw aansluiting of een extra maat meesturen? "
+            f"Beantwoord dan gerust direct deze e-mail.\n\n"
+            f"Met vriendelijke groet,\n"
+            f"{settings.shop_company_name} — {settings.shop_support_email}\n"
+            f"{home_url}\n"
+        )
+        body_html = f"""
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;margin-bottom:14px;">
+            <tr>
+              <td style="padding:14px 18px;">
+                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Uw bericht (#{_esc(msg_id)})</div>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{rows_html}</table>
+                <div style="margin-top:10px;padding-top:10px;border-top:1px solid #E2E8F0;font-size:14px;line-height:1.6;color:#16202A;">{msg_html_block}</div>
+              </td>
+            </tr>
+          </table>
+          <p style="margin:0;font-size:14px;line-height:1.6;color:#3B4A59;">
+            Wilt u nog een foto van uw stofzuigeraansluiting of een extra maat meesturen? Beantwoord gerust direct deze e-mail.
+          </p>
+        """
+        html_body = _render_email_shell(
+            settings=settings,
+            lang="nl",
+            preheader=f"Uw bericht (#{msg_id}) is ontvangen. Wij antwoorden u per e-mail.",
+            badge_text=f"BERICHT ONTVANGEN · #{msg_id}",
+            badge_bg="#E8F5EE",
+            badge_fg="#0F6B3E",
+            heading="We hebben uw bericht ontvangen",
+            lead_html=f"Beste {_esc(name)}, bedankt voor uw bericht. Wij hebben uw aanvraag goed ontvangen en nemen per e-mail contact met u op.",
+            body_html=body_html,
+            cta_label="Open adapterconfigurator",
+            cta_url=home_url,
+        )
+    return subject, plain, html_body
+
+
+def render_contact_inquiry_email(
+    msg_row: dict[str, Any], settings: Settings
+) -> tuple[str, str, str]:
+    topic_key = str(msg_row.get("topic") or "other")
+    topic_lbl = _CONTACT_TOPIC_LABELS["nl"].get(topic_key, topic_key)
+    msg_id = msg_row.get("id", "")
+    admin_url = settings.absolute_url("/admin/messages")
+    subject = f"[vacuumadapter.com] #{msg_id} {topic_lbl} — {msg_row['name']}"
+    country = str(msg_row.get("country") or "—")
+    model_ref = str(msg_row.get("model_or_order") or "—")
+    lang_code = str(msg_row.get("language") or "nl").upper()
+    ip_addr = str(msg_row.get("ip_address") or "—")
+    message_text = str(msg_row.get("message") or "").strip()
+
+    plain = (
+        f"Nieuw bericht via het contactformulier op vacuumadapter.com (#{msg_id}):\n\n"
+        f"Onderwerp: {topic_lbl}\n"
+        f"Naam: {msg_row['name']}\n"
+        f"E-mail: {msg_row['email']}\n"
+        f"Land: {country}\n"
+        f"Model / bestelnummer: {model_ref}\n"
+        f"Taal / IP: {lang_code} / {ip_addr}\n\n"
+        f"Bericht:\n{message_text}\n\n"
+        f"Beantwoorden kan direct via Reply, of bekijk in admin:\n{admin_url}\n"
+    )
+    meta_rows = [
+        ("Onderwerp", topic_lbl),
+        ("Naam", str(msg_row["name"])),
+        ("E-mail", str(msg_row["email"])),
+        ("Land", country),
+        ("Model / bestelnummer", model_ref),
+        ("Taal / IP", f"{lang_code} · {ip_addr}"),
+    ]
+    rows_html = "".join(
+        f'<tr>'
+        f'<td style="padding:6px 0;font-size:13px;color:#526170;vertical-align:top;width:155px;">{_esc(k)}</td>'
+        f'<td style="padding:6px 0;font-size:13.5px;font-weight:600;color:#16202A;vertical-align:top;">{_esc(v)}</td>'
+        f'</tr>'
+        for k, v in meta_rows
+    )
+    msg_html_block = _esc(message_text).replace("\n", "<br>")
+    body_html = f"""
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;margin-bottom:14px;">
+        <tr>
+          <td style="padding:14px 18px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{rows_html}</table>
+          </td>
+        </tr>
+      </table>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#FFFFFF;">
+        <tr>
+          <td style="padding:16px 18px;">
+            <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:8px;">Inhoud van het bericht</div>
+            <div style="font-size:14.5px;line-height:1.65;color:#16202A;">{msg_html_block}</div>
+          </td>
+        </tr>
+      </table>
+    """
+    html_body = _render_email_shell(
+        settings=settings,
+        lang="nl",
+        preheader=f"{msg_row['name']} ({topic_lbl}): {message_text[:90]}",
+        badge_text=f"CONTACTAANVRAAG · #{msg_id}",
+        badge_bg="#EBF2FE",
+        badge_fg="#1D5FD6",
+        heading=f"Nieuw contactbericht van {msg_row['name']}",
+        lead_html=f"Beantwoord deze e-mail direct (<strong>Reply-To</strong> staat op {_esc(msg_row['email'])}) of beheer de aanvraag in het admin-overzicht.",
+        body_html=body_html,
+        cta_label="Open in admin-inbox",
+        cta_url=admin_url,
+    )
+    return subject, plain, html_body
+
+
 class Mailer:
     def __init__(
         self,
@@ -703,33 +918,24 @@ class Mailer:
         target = (self.settings.shop_support_email or "").strip()
         if not target:
             return "skipped"
-        topic_labels = {
-            "model_request": "Model / stofzuiger aanvraag",
-            "shipping_country": "Verzending buitenland",
-            "payment_question": "Betaal- / factuurvraag",
-            "measuring_help": "Hulp bij opmeten",
-            "existing_order": "Bestelling / pasgarantie",
-            "other": "Overige vraag",
-        }
-        topic_lbl = topic_labels.get(msg_row.get("topic", ""), msg_row.get("topic", "Contact"))
-        admin_url = self.settings.absolute_url("/admin/messages")
-        subject = f"[vacuumadapter.com] {topic_lbl} — {msg_row['name']}"
-        country = msg_row.get("country") or "—"
-        model_ref = msg_row.get("model_or_order") or "—"
-        body = (
-            f"Nieuw bericht via het contactformulier op vacuumadapter.com:\n\n"
-            f"Onderwerp: {topic_lbl}\n"
-            f"Naam: {msg_row['name']}\n"
-            f"E-mail: {msg_row['email']}\n"
-            f"Land: {country}\n"
-            f"Model / bestelnummer: {model_ref}\n"
-            f"Taal / IP: {msg_row['language'].upper()} / {msg_row['ip_address']}\n\n"
-            f"Bericht:\n{msg_row['message']}\n\n"
-            f"Beantwoorden kan direct via Reply, of bekijk in admin:\n{admin_url}\n"
-        )
+        subject, body, html_body = render_contact_inquiry_email(msg_row, self.settings)
         return await self.send(
             to_email=target,
             subject=subject,
             body=body,
+            html_body=html_body,
             reply_to=msg_row["email"],
+        )
+
+    async def send_contact_confirmation(self, msg_row: dict[str, Any]) -> str:
+        recipient = (msg_row.get("email") or "").strip()
+        if not recipient:
+            return "skipped"
+        subject, body, html_body = render_contact_confirmation_email(msg_row, self.settings)
+        return await self.send(
+            to_email=recipient,
+            subject=subject,
+            body=body,
+            html_body=html_body,
+            reply_to=(self.settings.shop_support_email or "").strip() or None,
         )

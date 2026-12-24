@@ -693,7 +693,11 @@ def create_app(
         try:
             await mail.send_contact_inquiry(saved)
         except Exception:  # noqa: BLE001
-            logger.exception("Failed to email contact inquiry #%s", saved["id"])
+            logger.exception("Failed to email contact inquiry #%s to support", saved["id"])
+        try:
+            await mail.send_contact_confirmation(saved)
+        except Exception:  # noqa: BLE001
+            logger.exception("Failed to email contact confirmation #%s to customer", saved["id"])
         return JSONResponse({"ok": True, "id": saved["id"], "message": ok_msg})
 
     @router.post("/api/telemetry")

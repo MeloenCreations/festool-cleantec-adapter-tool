@@ -1133,7 +1133,7 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertEqual(r_val.status_code, 422)
         self.assertEqual(len(self.mailer.sent_log), 0)
 
-        # 7) Legitimate inquiry: stored, emailed to support with Reply-To, visible in /admin/messages
+        # 7) Legitimate inquiry: stored, emailed to support AND confirmation to consumer, visible in /admin/messages
         r_ok = self.client.post(
             "/vacuum/api/contact",
             headers={"X-Forwarded-For": "82.161.42.20"},
@@ -1151,13 +1151,49 @@ class ShopEndToEndTests(unittest.TestCase):
         )
         self.assertEqual(r_ok.status_code, 200)
         self.assertTrue(r_ok.json().get("ok"))
-        self.assertEqual(len(self.mailer.sent_log), 1)
-        sent = self.mailer.sent_log[0]
-        self.assertEqual(sent["to"], "support@meloencreations.com")
-        self.assertEqual(sent["reply_to"], "sophie@example.be")
-        self.assertIn("Sophie Peeters", sent["body"])
-        self.assertIn("België", sent["body"])
-        self.assertIn("Dyson V15 Detect", sent["body"])
+        self.assertEqual(len(self.mailer.sent_log), 2)
+        sent_support = self.mailer.sent_log[0]
+        self.assertEqual(sent_support["to"], "support@meloencreations.com")
+        self.assertEqual(sent_support["reply_to"], "sophie@example.be")
+        self.assertIn("Sophie Peeters", sent_support["body"])
+        self.assertIn("België", sent_support["body"])
+        self.assertIn("Dyson V15 Detect", sent_support["body"])
+        self.assertIn("Bancontact", sent_support["body"])
+        self.assertIn("vacuumadapter.com", sent_support.get("html", ""))
+
+        sent_customer = self.mailer.sent_log[1]
+        self.assertEqual(sent_customer["to"], "sophie@example.be")
+        self.assertEqual(sent_customer["reply_to"], "support@meloencreations.com")
+        self.assertIn("We hebben uw bericht ontvangen", sent_customer["subject"])
+        self.assertIn("Sophie Peeters", sent_customer["body"])
+        self.assertIn("Dyson V15 Detect", sent_customer["body"])
+        self.assertIn("Bancontact", sent_customer["body"])
+        self.assertIn("vacuumadapter.com", sent_customer.get("html", ""))
+        self.assertNotIn("1 werkdag", sent_customer["body"].lower())
+        self.assertNotIn("1 werkdag", sent_customer.get("html", "").lower())
+
+        # Also verify English consumer confirmation email
+        r_en = self.client.post(
+            "/vacuum/api/contact",
+            headers={"X-Forwarded-For": "82.161.42.21"},
+            json={
+                "topic": "model_request",
+                "name": "Mark Taylor",
+                "email": "mark@example.co.uk",
+                "country": "United Kingdom",
+                "model_or_order": "Henry Numatic 32mm",
+                "message": "Do you ship custom 32mm adapters to the UK and accept card payments?",
+                "website": "",
+                "form_token": valid_token,
+                "language": "en",
+            },
+        )
+        self.assertEqual(r_en.status_code, 200)
+        self.assertEqual(len(self.mailer.sent_log), 4)
+        en_customer = self.mailer.sent_log[3]
+        self.assertEqual(en_customer["to"], "mark@example.co.uk")
+        self.assertIn("We received your message", en_customer["subject"])
+        self.assertIn("Henry Numatic 32mm", en_customer["body"])
 
         # 8) Duplicate submission guard (24h) returns 429 & sends no extra email
         r_dup = self.client.post(
@@ -1176,7 +1212,7 @@ class ShopEndToEndTests(unittest.TestCase):
             },
         )
         self.assertEqual(r_dup.status_code, 429)
-        self.assertEqual(len(self.mailer.sent_log), 1)
+        self.assertEqual(len(self.mailer.sent_log), 4)
 
         # 9) IP Rate Limit: max 3 submissions per hour per IP
         for i in range(3):
