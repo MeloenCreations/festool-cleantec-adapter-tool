@@ -1399,6 +1399,77 @@ class ShopEndToEndTests(unittest.TestCase):
         after_del = self.client.get("/vacuum/api/models").json()["models"]
         self.assertIsNone(next((m for m in after_del if m["id"] == mid), None))
 
+    def test_descriptive_stl_download_filenames(self):
+        from dataclasses import replace
+
+        # 1) Festool CLEANTEC D27 -> Makita BO5041 (31mm slides over)
+        cfg_ct = replace(
+            domain.config_from_preset("festool-d27-to-32", lang="nl"),
+            bottom_diameter=31.0,
+            bottom_measurement="inner",
+        )
+        r1 = self.client.post(
+            "/vacuum/api/stl",
+            json={
+                "configuration": cfg_ct.to_dict(),
+                "bottom_brand": "Makita",
+                "bottom_model": "BO5041",
+            },
+        )
+        self.assertEqual(r1.status_code, 200)
+        self.assertEqual(
+            r1.headers.get("content-disposition"),
+            'attachment; filename="Festool-Cleantec-D27_to_Makita-BO5041-31mm-over.stl"',
+        )
+
+        # 2) Dyson V6 -> Makita BO5041 with 30 deg bend & flush edge
+        cfg_dy = replace(
+            domain.config_from_preset("dyson-v6-to-32", lang="nl"),
+            bottom_diameter=31.0,
+            bottom_measurement="inner",
+            angle=30.0,
+            alignment="edge",
+        )
+        r2 = self.client.post(
+            "/vacuum/api/stl",
+            json={
+                "configuration": cfg_dy.to_dict(),
+                "bottom_brand": "Makita",
+                "bottom_model": "BO5041",
+            },
+        )
+        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(
+            r2.headers.get("content-disposition"),
+            'attachment; filename="Dyson-V6_to_Makita-BO5041-31mm-over_30deg_edge.stl"',
+        )
+
+        # 3) Direct domain helper checks for presets, umlauts & custom dimensions
+        cfg_karcher = replace(
+            domain.config_from_preset("karcher-wd-mv-dn35", lang="nl"),
+            bottom_diameter=35.0,
+            bottom_measurement="outer",
+        )
+        self.assertEqual(
+            domain.build_stl_filename(cfg_karcher, bottom_brand="Kärcher", bottom_model="NT 30/1"),
+            "Karcher-WD-35mm-in_to_Karcher-NT-30-1-35mm-in.stl"
+            if cfg_karcher.top_measurement == "outer"
+            else "Karcher-WD-35mm-over_to_Karcher-NT-30-1-35mm-in.stl",
+        )
+        cfg_plain = domain.Configuration(
+            preset_id=None,
+            top_style="tube",
+            top_diameter=35.0,
+            top_measurement="inner",
+            bottom_diameter=25.4,
+            bottom_measurement="inner",
+            stopper_side="inside",
+        )
+        self.assertEqual(
+            domain.build_stl_filename(cfg_plain, bottom_brand="Mirka", bottom_model="DEROS"),
+            "35mm-over_to_Mirka-DEROS-25.4mm-over_stop-inside.stl",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

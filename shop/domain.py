@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -775,3 +776,85 @@ def describe_ends_bilingual(config: Configuration, lang: str = "nl") -> tuple[st
 
     bottom_desc = f"{fmt_mm(config.bottom_diameter)} mm {face_label(config.bottom_measurement)} ({config.bottom_length:.0f} mm)"
     return top_desc, bottom_desc
+
+
+_TOP_PRESET_FILENAME_PREFIX: dict[str, str] = {
+    "henry-numatic-32": "Numatic-Henry",
+    "miele-35-plain": "Miele",
+    "philips-32-or-35": "Philips",
+    "karcher-wd-mv-dn35": "Karcher-WD",
+    "bosch-karcher-dn35-plain": "Bosch-Karcher-DN35",
+    "makita-sander-cuff": "Makita-Cuff",
+}
+
+
+def _slug_token(raw: str) -> str:
+    """Transliterate and sanitize a filename segment into clean ASCII tokens."""
+    norm = unicodedata.normalize("NFKD", (raw or "").strip())
+    ascii_str = norm.encode("ascii", "ignore").decode("ascii")
+    cleaned = re.sub(r"[^A-Za-z0-9.]+", "-", ascii_str)
+    cleaned = re.sub(r"-{2,}", "-", cleaned).strip("-.")
+    return cleaned
+
+
+def _fmt_dim_token(val: float | None) -> str:
+    if val is None:
+        return ""
+    rounded = round(float(val), 1)
+    if abs(rounded - round(rounded)) < 1e-6:
+        return f"{int(round(rounded))}mm"
+    return f"{rounded:.1f}mm"
+
+
+def build_stl_filename(
+    config: Configuration,
+    *,
+    bottom_brand: str = "",
+    bottom_model: str = "",
+) -> str:
+    """Build a descriptive, filesystem-safe STL filename for organizing an adapter library."""
+    # Top side segment
+    if config.top_style == "cleantec":
+        top_part = "Festool-Cleantec-D27"
+    elif config.top_style == "dyson":
+        top_part = "Dyson-V6"
+    else:
+        top_fit = "over" if config.top_measurement == "inner" else "in"
+        top_dim = f"{_fmt_dim_token(config.top_diameter)}-{top_fit}"
+        prefix = _TOP_PRESET_FILENAME_PREFIX.get(config.preset_id or "", "")
+        top_part = f"{prefix}-{top_dim}" if prefix else top_dim
+
+    # Bottom side segment
+    bot_fit = "over" if config.bottom_measurement == "inner" else "in"
+    bot_dim = f"{_fmt_dim_token(config.bottom_diameter)}-{bot_fit}"
+    b_brand = _slug_token(bottom_brand)
+    b_model = _slug_token(bottom_model)
+    if b_brand and b_model:
+        # Avoid repeating brand if model_number already begins with it
+        if b_model.lower().startswith(b_brand.lower()):
+            bot_part = f"{b_model}-{bot_dim}"
+        else:
+            bot_part = f"{b_brand}-{b_model}-{bot_dim}"
+    elif b_model:
+        bot_part = f"{b_model}-{bot_dim}"
+    elif b_brand:
+        bot_part = f"{b_brand}-{bot_dim}"
+    else:
+        bot_part = bot_dim
+
+    extras: list[str] = []
+    if config.angle and abs(config.angle) > 1e-6:
+        ang = int(round(config.angle)) if abs(config.angle - round(config.angle)) < 1e-6 else round(config.angle, 1)
+        ang_str = f"neg{abs(ang)}" if ang < 0 else str(ang)
+        extras.append(f"{ang_str}deg")
+    if config.alignment == "edge":
+        extras.append("edge")
+    if config.stopper_side and config.stopper_side != "none":
+        extras.append(f"stop-{_slug_token(config.stopper_side)}")
+
+    stem = f"{top_part}_to_{bot_part}"
+    if extras:
+        stem = f"{stem}_{'_'.join(extras)}"
+    # Enforce safe length and strictly ASCII filename characters
+    safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "-", stem)[:120].strip("-._")
+    return f"{safe_stem or 'adapter'}.stl"

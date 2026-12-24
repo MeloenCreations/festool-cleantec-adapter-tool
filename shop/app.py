@@ -791,10 +791,18 @@ def create_app(
             )
         except Exception:  # noqa: BLE001
             logger.exception("Failed to log stl_download activity event")
+        filename = domain.build_stl_filename(
+            config,
+            bottom_brand=str(payload.get("bottom_brand") or ""),
+            bottom_model=str(payload.get("bottom_model") or ""),
+        )
         return Response(
             content=stl_bytes,
             media_type="model/stl",
-            headers={"Content-Disposition": 'attachment; filename="adapter.stl"'},
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Access-Control-Expose-Headers": "Content-Disposition",
+            },
         )
 
     @router.post("/api/orders")

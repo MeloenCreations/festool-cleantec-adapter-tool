@@ -3670,6 +3670,49 @@ ___SELLER_JSON___
       };
     }
 
+    function buildLocalStlFilename() {
+      const slug = (s) => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9.]+/g, "-").replace(/-{2,}/g, "-").replace(/^[-.]+|[-.]+$/g, "");
+      const dim = (v) => {
+        const r = Math.round(Number(v) * 10) / 10;
+        return (Math.abs(r - Math.round(r)) < 1e-6 ? String(Math.round(r)) : r.toFixed(1)) + "mm";
+      };
+      const topPresetMap = {
+        "henry-numatic-32": "Numatic-Henry",
+        "miele-35-plain": "Miele",
+        "philips-32-or-35": "Philips",
+        "karcher-wd-mv-dn35": "Karcher-WD",
+        "bosch-karcher-dn35-plain": "Bosch-Karcher-DN35",
+        "makita-sander-cuff": "Makita-Cuff",
+      };
+      let topPart = "Festool-Cleantec-D27";
+      if (appState.top_style === "dyson") {
+        topPart = "Dyson-V6";
+      } else if (appState.top_style === "tube") {
+        const tf = appState.top_measurement === "inner" ? "over" : "in";
+        const td = `${dim(appState.top_diameter)}-${tf}`;
+        const pref = topPresetMap[appState.presetId || ""] || "";
+        topPart = pref ? `${pref}-${td}` : td;
+      }
+      const bf = appState.measurement === "inner" ? "over" : "in";
+      const bd = `${dim(appState.diameter)}-${bf}`;
+      let botPart = bd;
+      if (selectedToolModel) {
+        const bb = slug(selectedToolModel.brand);
+        const bm = slug(selectedToolModel.model_number);
+        if (bb && bm) botPart = bm.toLowerCase().startsWith(bb.toLowerCase()) ? `${bm}-${bd}` : `${bb}-${bm}-${bd}`;
+        else if (bm) botPart = `${bm}-${bd}`;
+      }
+      const extras = [];
+      if (appState.angle && Math.abs(appState.angle) > 1e-6) {
+        const ang = Math.round(appState.angle * 10) / 10;
+        extras.push(`${ang < 0 ? "neg" + Math.abs(ang) : ang}deg`);
+      }
+      if (appState.alignment === "edge") extras.push("edge");
+      if (appState.stopper_side && appState.stopper_side !== "none") extras.push(`stop-${slug(appState.stopper_side)}`);
+      const stem = `${topPart}_to_${botPart}${extras.length ? "_" + extras.join("_") : ""}`;
+      return `${stem.slice(0, 120)}.stl`;
+    }
+
     async function downloadStl() {
       const spec = describe();
       if (spec.error) return;
@@ -3686,6 +3729,8 @@ ___SELLER_JSON___
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             configuration: configPayload(),
+            bottom_brand: selectedToolModel ? selectedToolModel.brand : "",
+            bottom_model: selectedToolModel ? selectedToolModel.model_number : "",
             visitor_id: ids.visitor_id,
             session_id: ids.session_id,
             referrer: ids.referrer,
@@ -3696,9 +3741,12 @@ ___SELLER_JSON___
           throw new Error(detail || c.stlNeedsServer);
         }
         const blob = await resp.blob();
+        const disp = resp.headers.get("Content-Disposition") || "";
+        const mFile = disp.match(/filename="([^"]+)"/i);
+        const fileName = (mFile && mFile[1]) ? mFile[1] : buildLocalStlFilename();
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `adapter-${appState.top_style}-${fmt(appState.diameter)}mm.stl`;
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         a.remove();
