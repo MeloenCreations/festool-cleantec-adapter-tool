@@ -1022,6 +1022,224 @@ class ShopEndToEndTests(unittest.TestCase):
             self.assertEqual(hr.status_code, 200, f"HEAD {asset} failed")
             self.assertIn("max-age=", hr.headers.get("cache-control", ""))
 
+    def test_contact_form_and_anti_spam_protections(self):
+        import re
+        import time
+
+        # 1) Bilingual /contact pages render form, topics, hidden honeypot & signed form_token
+        for lang, expected_heading in (
+            ("nl", "Stuur ons een bericht"),
+            ("en", "Send us a message"),
+        ):
+            page = self.client.get(f"/vacuum/contact?lang={lang}")
+            self.assertEqual(page.status_code, 200)
+            self.assertIn('id="contact-form"', page.text)
+            self.assertIn(expected_heading, page.text)
+            self.assertIn('value="model_request"', page.text)
+            self.assertIn('value="shipping_country"', page.text)
+            self.assertIn('value="payment_question"', page.text)
+            self.assertIn('name="website"', page.text)
+            m_tok = re.search(r'name="form_token" value="([^"]+)"', page.text)
+            self.assertIsNotNone(m_tok)
+
+        fresh_page = self.client.get("/vacuum/contact?lang=nl")
+        fresh_token = re.search(r'name="form_token" value="([^"]+)"', fresh_page.text).group(1)
+        valid_token = self.settings.make_contact_token(issued_at=int(time.time()) - 12)
+        expired_token = self.settings.make_contact_token(issued_at=int(time.time()) - 90_000)
+
+        # 2) Honeypot trap: shadow-drops silently (200) without sending email
+        r_hp = self.client.post(
+            "/vacuum/api/contact",
+            headers={"X-Forwarded-For": "82.161.42.10"},
+            json={
+                "topic": "other",
+                "name": "Spam Bot",
+                "email": "bot@spam.example",
+                "message": "Hello I am definitely a real human asking a question.",
+                "website": "https://spam-offer.example",
+                "form_token": valid_token,
+                "language": "en",
+            },
+        )
+        self.assertEqual(r_hp.status_code, 200)
+        self.assertEqual(len(self.mailer.sent_log), 0)
+
+        # 3) Timing guard (< 3s): rejects instant bot submission with 400 & no email
+        r_fast = self.client.post(
+            "/vacuum/api/contact",
+            headers={"X-Forwarded-For": "82.161.42.11"},
+            json={
+                "topic": "model_request",
+                "name": "Fast Bot",
+                "email": "fast@example.com",
+                "message": "Submitting in zero milliseconds after page load.",
+                "website": "",
+                "form_token": fresh_token,
+                "language": "nl",
+            },
+        )
+        self.assertEqual(r_fast.status_code, 400)
+        self.assertEqual(len(self.mailer.sent_log), 0)
+
+        # 4) Forged & expired tokens rejected with 400
+        for bad_tok in ("12345.forgedsig", expired_token, ""):
+            r_tok = self.client.post(
+                "/vacuum/api/contact",
+                headers={"X-Forwarded-For": "82.161.42.12"},
+                json={
+                    "topic": "other",
+                    "name": "Bad Token",
+                    "email": "bad@example.com",
+                    "message": "Trying to bypass the contact form token check.",
+                    "website": "",
+                    "form_token": bad_tok,
+                    "language": "en",
+                },
+            )
+            self.assertEqual(r_tok.status_code, 400)
+        self.assertEqual(len(self.mailer.sent_log), 0)
+
+        # 5) Content / URL spam filter: shadow-drops silently without sending email
+        r_spam = self.client.post(
+            "/vacuum/api/contact",
+            headers={"X-Forwarded-For": "82.161.42.13"},
+            json={
+                "topic": "other",
+                "name": "SEO Marketer",
+                "email": "seo@agency.example",
+                "message": "Boost your site today, buy backlinks at https://a.test https://b.test https://c.test",
+                "website": "",
+                "form_token": valid_token,
+                "language": "en",
+            },
+        )
+        self.assertEqual(r_spam.status_code, 200)
+        self.assertEqual(len(self.mailer.sent_log), 0)
+
+        # 6) Validation rejects invalid email / too-short message with 422
+        r_val = self.client.post(
+            "/vacuum/api/contact",
+            headers={"X-Forwarded-For": "82.161.42.14"},
+            json={
+                "topic": "payment_question",
+                "name": "A",
+                "email": "not-an-email",
+                "message": "short",
+                "website": "",
+                "form_token": valid_token,
+                "language": "nl",
+            },
+        )
+        self.assertEqual(r_val.status_code, 422)
+        self.assertEqual(len(self.mailer.sent_log), 0)
+
+        # 7) Legitimate inquiry: stored, emailed to support with Reply-To, visible in /admin/messages
+        r_ok = self.client.post(
+            "/vacuum/api/contact",
+            headers={"X-Forwarded-For": "82.161.42.20"},
+            json={
+                "topic": "shipping_country",
+                "name": "Sophie Peeters",
+                "email": "sophie@example.be",
+                "country": "België",
+                "model_or_order": "Dyson V15 Detect + Bosch GAS 18V",
+                "message": "Hallo, verzenden jullie ook een op maat gemaakte adapter naar Antwerpen en kan ik met Bancontact betalen?",
+                "website": "",
+                "form_token": valid_token,
+                "language": "nl",
+            },
+        )
+        self.assertEqual(r_ok.status_code, 200)
+        self.assertTrue(r_ok.json().get("ok"))
+        self.assertEqual(len(self.mailer.sent_log), 1)
+        sent = self.mailer.sent_log[0]
+        self.assertEqual(sent["to"], "support@meloencreations.com")
+        self.assertEqual(sent["reply_to"], "sophie@example.be")
+        self.assertIn("Sophie Peeters", sent["body"])
+        self.assertIn("België", sent["body"])
+        self.assertIn("Dyson V15 Detect", sent["body"])
+
+        # 8) Duplicate submission guard (24h) returns 429 & sends no extra email
+        r_dup = self.client.post(
+            "/vacuum/api/contact",
+            headers={"X-Forwarded-For": "82.161.42.20"},
+            json={
+                "topic": "shipping_country",
+                "name": "Sophie Peeters",
+                "email": "sophie@example.be",
+                "country": "België",
+                "model_or_order": "Dyson V15 Detect + Bosch GAS 18V",
+                "message": "Hallo, verzenden jullie ook een op maat gemaakte adapter naar Antwerpen en kan ik met Bancontact betalen?",
+                "website": "",
+                "form_token": valid_token,
+                "language": "nl",
+            },
+        )
+        self.assertEqual(r_dup.status_code, 429)
+        self.assertEqual(len(self.mailer.sent_log), 1)
+
+        # 9) IP Rate Limit: max 3 submissions per hour per IP
+        for i in range(3):
+            rr = self.client.post(
+                "/vacuum/api/contact",
+                headers={"X-Forwarded-For": "82.161.42.99"},
+                json={
+                    "topic": "model_request",
+                    "name": f"Klant {i}",
+                    "email": f"klant{i}@example.nl",
+                    "message": f"Vraag nummer {i} over een specifieke Makita stofzuiger aansluiting.",
+                    "website": "",
+                    "form_token": valid_token,
+                    "language": "nl",
+                },
+            )
+            self.assertEqual(rr.status_code, 200)
+        r_rl = self.client.post(
+            "/vacuum/api/contact",
+            headers={"X-Forwarded-For": "82.161.42.99"},
+            json={
+                "topic": "model_request",
+                "name": "Klant 4",
+                "email": "klant4@example.nl",
+                "message": "Vierde bericht binnen een uur vanaf hetzelfde IP-adres.",
+                "website": "",
+                "form_token": valid_token,
+                "language": "nl",
+            },
+        )
+        self.assertEqual(r_rl.status_code, 429)
+
+        # 10) /admin/messages requires auth, displays legit inbox & spam log, supports status updates
+        self.assertEqual(self.client.get("/vacuum/admin/messages").status_code, 401)
+        auth = _basic_auth("workshop", "secret-bench-pw")
+        inbox = self.client.get("/vacuum/admin/messages", headers=auth)
+        self.assertEqual(inbox.status_code, 200)
+        self.assertEqual(inbox.headers.get("x-robots-tag"), "noindex, nofollow")
+        self.assertIn("Sophie Peeters", inbox.text)
+        self.assertIn("sophie@example.be", inbox.text)
+        self.assertIn("Dyson V15 Detect", inbox.text)
+        self.assertNotIn("SEO Marketer", inbox.text)
+
+        spam_tab = self.client.get("/vacuum/admin/messages?status=spam", headers=auth)
+        self.assertEqual(spam_tab.status_code, 200)
+        self.assertIn("honeypot", spam_tab.text)
+        self.assertIn("too_fast", spam_tab.text)
+        self.assertIn("spam_content", spam_tab.text)
+
+        m_id = re.search(r'/vacuum/admin/messages/(\d+)/status', inbox.text)
+        self.assertIsNotNone(m_id)
+        msg_id = m_id.group(1)
+        upd = self.client.post(
+            f"/vacuum/admin/messages/{msg_id}/status",
+            headers=auth,
+            data={"status": "replied"},
+            follow_redirects=False,
+        )
+        self.assertEqual(upd.status_code, 303)
+        replied_tab = self.client.get("/vacuum/admin/messages?status=replied", headers=auth)
+        self.assertEqual(replied_tab.status_code, 200)
+        self.assertIn("replied", replied_tab.text)
+
 
 if __name__ == "__main__":
     unittest.main()

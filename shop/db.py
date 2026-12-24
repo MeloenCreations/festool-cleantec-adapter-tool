@@ -116,6 +116,26 @@ CREATE TABLE IF NOT EXISTS admin_ip_blocks (
     blocked_until TEXT NOT NULL,
     last_username TEXT NULL
 );
+
+CREATE TABLE IF NOT EXISTS contact_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    ip_address TEXT NOT NULL,
+    language TEXT NOT NULL DEFAULT 'nl',
+    topic TEXT NOT NULL,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    country TEXT NULL,
+    model_or_order TEXT NULL,
+    message TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new',
+    is_spam INTEGER NOT NULL DEFAULT 0,
+    spam_reason TEXT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_created ON contact_messages(created_at);
+CREATE INDEX IF NOT EXISTS idx_contact_ip ON contact_messages(ip_address);
+CREATE INDEX IF NOT EXISTS idx_contact_status ON contact_messages(status, is_spam);
 """
 
 
@@ -1297,6 +1317,109 @@ class OrderStore:
                 "unique_ips": int(unique_ips or 0),
             },
         }
+
+    def count_recent_contact_submissions(self, ip_address: str, *, hours: int = 1) -> int:
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
+        with self._tx() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM contact_messages WHERE ip_address = ? AND created_at >= ?",
+                (ip_address, cutoff),
+            ).fetchone()
+            return int(row[0] if row else 0)
+
+    def has_duplicate_contact_message(self, ip_address: str, email: str, message: str) -> bool:
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat(timespec="seconds")
+        norm_msg = message.strip().lower()
+        with self._tx() as conn:
+            rows = conn.execute(
+                "SELECT message FROM contact_messages "
+                "WHERE (ip_address = ? OR LOWER(email) = LOWER(?)) AND created_at >= ? AND is_spam = 0",
+                (ip_address, email.strip(), cutoff),
+            ).fetchall()
+            return any((r["message"] or "").strip().lower() == norm_msg for r in rows)
+
+    def create_contact_message(
+        self,
+        *,
+        ip_address: str,
+        language: str,
+        topic: str,
+        name: str,
+        email: str,
+        country: str = "",
+        model_or_order: str = "",
+        message: str,
+        is_spam: bool = False,
+        spam_reason: str | None = None,
+    ) -> dict[str, Any]:
+        now = _now_iso()
+        with self._tx() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO contact_messages (
+                    created_at, ip_address, language, topic, name, email,
+                    country, model_or_order, message, status, is_spam, spam_reason
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    now,
+                    (ip_address or "unknown").strip()[:64],
+                    "en" if language == "en" else "nl",
+                    topic.strip()[:64],
+                    name.strip()[:120],
+                    email.strip()[:160],
+                    country.strip()[:80] or None,
+                    model_or_order.strip()[:160] or None,
+                    message.strip()[:3000],
+                    "spam" if is_spam else "new",
+                    int(bool(is_spam)),
+                    (spam_reason or "").strip()[:80] or None,
+                ),
+            )
+            row = conn.execute("SELECT * FROM contact_messages WHERE id = ?", (cur.lastrowid,)).fetchone()
+            d = dict(row)
+            d["is_spam"] = bool(d["is_spam"])
+            return d
+
+    def list_contact_messages(self, status_filter: str = "active", limit: int = 150) -> dict[str, Any]:
+        with self._tx() as conn:
+            if status_filter == "spam":
+                rows = conn.execute(
+                    "SELECT * FROM contact_messages WHERE is_spam = 1 ORDER BY created_at DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
+            elif status_filter in ("new", "replied", "archived"):
+                rows = conn.execute(
+                    "SELECT * FROM contact_messages WHERE is_spam = 0 AND status = ? ORDER BY created_at DESC LIMIT ?",
+                    (status_filter, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM contact_messages WHERE is_spam = 0 ORDER BY created_at DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
+            counts = {
+                "new": conn.execute("SELECT COUNT(*) FROM contact_messages WHERE is_spam = 0 AND status = 'new'").fetchone()[0],
+                "replied": conn.execute("SELECT COUNT(*) FROM contact_messages WHERE is_spam = 0 AND status = 'replied'").fetchone()[0],
+                "total_legit": conn.execute("SELECT COUNT(*) FROM contact_messages WHERE is_spam = 0").fetchone()[0],
+                "spam": conn.execute("SELECT COUNT(*) FROM contact_messages WHERE is_spam = 1").fetchone()[0],
+            }
+        items = []
+        for r in rows:
+            d = dict(r)
+            d["is_spam"] = bool(d["is_spam"])
+            items.append(d)
+        return {"messages": items, "counts": counts}
+
+    def update_contact_status(self, message_id: int, new_status: str) -> bool:
+        if new_status not in ("new", "replied", "archived"):
+            raise ValueError(f"Unsupported contact message status: {new_status}")
+        with self._tx() as conn:
+            cur = conn.execute(
+                "UPDATE contact_messages SET status = ? WHERE id = ?",
+                (new_status, int(message_id)),
+            )
+            return cur.rowcount > 0
 
     def ping(self) -> bool:
         with self._tx() as conn:

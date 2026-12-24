@@ -179,9 +179,79 @@ LEGAL_STYLE = """
     flex-wrap: wrap;
     gap: 8px;
   }
+  .contact-form {
+    margin: 18px 0 24px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--well);
+  }
+  .cf-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .cf-field { margin-bottom: 12px; }
+  .cf-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--slate);
+    margin-bottom: 5px;
+  }
+  .cf-field input, .cf-field select, .cf-field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #bcc8d4;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14.5px;
+  }
+  .cf-field textarea { min-height: 120px; resize: vertical; line-height: 1.5; }
+  .cf-field input:focus, .cf-field select:focus, .cf-field textarea:focus {
+    outline: 2px solid var(--cobalt);
+    border-color: var(--cobalt);
+  }
+  .cf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 10px 20px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--cobalt);
+    color: #fff;
+    font: 700 15px/1.2 inherit;
+    cursor: pointer;
+  }
+  .cf-btn:hover:enabled { background: var(--cobalt-dark); }
+  .cf-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+  .cf-hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .cf-alert {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .cf-alert.ok { background: var(--emerald-wash); border-left: 3px solid var(--emerald); color: #0e4f36; }
+  .cf-alert.err { background: #fef3f2; border-left: 3px solid #b42318; color: #912018; }
+  .cf-alert[hidden] { display: none; }
   @media (max-width: 720px) {
     .card { padding: 20px 16px; }
-    .summary-grid { grid-template-columns: 1fr; }
+    .contact-form { padding: 16px 14px; }
+    .summary-grid, .cf-grid { grid-template-columns: 1fr; }
+    .cf-btn { width: 100%; }
     .kv-table th { width: 40%; }
   }
 """
@@ -321,19 +391,78 @@ def _render_shell(
 
 def render_contact_page(settings: Settings, raw_lang: str | None = "nl") -> str:
     lang = _norm_lang(raw_lang)
+    base = settings.external_path_prefix
     email = _esc(settings.shop_support_email)
     company = _esc(settings.shop_company_name)
     owner = _esc(settings.shop_owner_name)
     address = _esc(settings.shop_address)
     kvk = _esc(settings.shop_kvk)
     btw = _esc(settings.shop_btw_id)
+    form_token = _esc(settings.make_contact_token())
 
     if lang == "en":
+        topics = [
+            ("model_request", "Request a specific vacuum or power-tool model"),
+            ("shipping_country", "Shipping to my country (outside the Netherlands)"),
+            ("payment_question", "Payment, iDEAL, or invoice question"),
+            ("measuring_help", "Help measuring a hose or tapered port"),
+            ("existing_order", "Question about an existing order / fit guarantee"),
+            ("other", "Other question"),
+        ]
+        topic_opts = "".join(f'<option value="{v}">{_esc(lbl)}</option>' for v, lbl in topics)
+        contact_form = f"""
+        <form class="contact-form" id="contact-form" novalidate>
+          <h2 style="margin-top:0">Send us a message</h2>
+          <p style="font-size:14px;color:var(--muted);margin-bottom:14px">Ask about a missing vacuum/tool preset, shipping outside the Netherlands, payment options, or sizing advice.</p>
+          <input type="hidden" name="form_token" value="{form_token}">
+          <input type="hidden" name="language" value="en">
+          <div class="cf-hp" aria-hidden="true">
+            <label for="cf-website">Website</label>
+            <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="cf-field">
+            <label for="cf-topic">Topic</label>
+            <select id="cf-topic" name="topic">{topic_opts}</select>
+          </div>
+          <div class="cf-grid">
+            <div class="cf-field">
+              <label for="cf-name">Your name *</label>
+              <input id="cf-name" name="name" type="text" required autocomplete="name" placeholder="Jane Doe">
+            </div>
+            <div class="cf-field">
+              <label for="cf-email">Email address *</label>
+              <input id="cf-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
+            </div>
+          </div>
+          <div class="cf-grid">
+            <div class="cf-field">
+              <label for="cf-country">Country</label>
+              <input id="cf-country" name="country" type="text" autocomplete="country-name" placeholder="e.g. Belgium, Germany, Netherlands">
+            </div>
+            <div class="cf-field">
+              <label for="cf-model">Vacuum / tool model or order ID (optional)</label>
+              <input id="cf-model" name="model_or_order" type="text" placeholder="e.g. Dyson V15, Festool CTL 26, VAC-2026-...">
+            </div>
+          </div>
+          <div class="cf-field">
+            <label for="cf-message">Your question *</label>
+            <textarea id="cf-message" name="message" required placeholder="Tell us which vacuum/tool you want to connect, which country you want shipping to, or your payment question..."></textarea>
+          </div>
+          <button type="submit" class="cf-btn" id="cf-submit">Send message</button>
+          <div class="cf-alert ok" id="cf-ok" role="status" hidden></div>
+          <div class="cf-alert err" id="cf-err" role="alert" hidden></div>
+        </form>
+        """
+        sending_txt = "Sending..."
+        send_txt = "Send message"
+        ok_txt = "Thank you! Your message has been sent. We will reply by email."
+        err_generic = "Could not send your message. Please check the fields or email us directly."
         body = f"""
         <h1>Contact &amp; seller details</h1>
-        <p class="lead">Questions about measuring a port, choosing a preset, or checking a delivery? Send us an email and we will be glad to help.</p>
+        <p class="lead">Questions about measuring a port, requesting a specific vacuum model, international shipping, or payment options? Use the form below or email us directly.</p>
+        {contact_form}
         <div class="callout emerald">
-          <strong>Email:</strong> <a href="mailto:{email}">{email}</a>
+          <strong>Direct email (best for attaching photos):</strong> <a href="mailto:{email}">{email}</a>
         </div>
         <h2>Seller &amp; business registration</h2>
         <table class="kv-table">
@@ -343,22 +472,79 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "nl") -> str:
           <tr><th>Chamber of Commerce (KvK)</th><td class="mono">{kvk}</td></tr>
           <tr><th>VAT ID (Btw-id)</th><td class="mono">{btw}</td></tr>
           <tr><th>Customer support</th><td><a href="mailto:{email}">{email}</a></td></tr>
-          <tr><th>Shipping area &amp; carrier</th><td>The Netherlands via {_esc(settings.shop_carrier)}</td></tr>
+          <tr><th>Shipping area &amp; carrier</th><td>The Netherlands via {_esc(settings.shop_carrier)} (ask above for EU shipping)</td></tr>
         </table>
         <h2>How to get the fastest help</h2>
         <ul>
-          <li><strong>Before ordering:</strong> Send a photo of your hose or tool port next to a caliper or steel ruler, plus the brand/model if known.</li>
-          <li><strong>About an existing order:</strong> Include your order number (e.g. <span class="mono">MC-2026-0001</span>) so we can pull up your exact configuration directly.</li>
-          <li><strong>Fit issue:</strong> See our <a href="{_esc(settings.external_path_prefix)}/retour-en-pasgarantie?lang=en">Returns &amp; Fit Guarantee</a> page for our {settings.shop_fit_window_days}-day fit guarantee steps.</li>
+          <li><strong>Before ordering:</strong> Mention the brand/model or send a photo of your hose or tool port next to a caliper or steel ruler.</li>
+          <li><strong>About an existing order:</strong> Include your order number (e.g. <span class="mono">VAC-2026-0001</span>) so we can pull up your exact configuration directly.</li>
+          <li><strong>Fit issue:</strong> See our <a href="{_esc(base)}/retour-en-pasgarantie?lang=en">Returns &amp; Fit Guarantee</a> page for our {settings.shop_fit_window_days}-day fit guarantee steps.</li>
         </ul>
         """
         title = "Contact & seller details"
     else:
+        topics = [
+            ("model_request", "Specifiek model stofzuiger of gereedschap aanvragen"),
+            ("shipping_country", "Verzending naar mijn land (buiten Nederland)"),
+            ("payment_question", "Vraag over betaling, iDEAL of factuur"),
+            ("measuring_help", "Hulp bij opmeten of conische aansluiting"),
+            ("existing_order", "Vraag over mijn bestelling / pasgarantie"),
+            ("other", "Overige vraag"),
+        ]
+        topic_opts = "".join(f'<option value="{v}">{_esc(lbl)}</option>' for v, lbl in topics)
+        contact_form = f"""
+        <form class="contact-form" id="contact-form" novalidate>
+          <h2 style="margin-top:0">Stuur ons een bericht</h2>
+          <p style="font-size:14px;color:var(--muted);margin-bottom:14px">Vraag een specifiek stofzuiger- of machinemodel aan, informeer naar verzending naar België of een ander land, of stel een vraag over betaling of opmeten.</p>
+          <input type="hidden" name="form_token" value="{form_token}">
+          <input type="hidden" name="language" value="nl">
+          <div class="cf-hp" aria-hidden="true">
+            <label for="cf-website">Website</label>
+            <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="cf-field">
+            <label for="cf-topic">Onderwerp</label>
+            <select id="cf-topic" name="topic">{topic_opts}</select>
+          </div>
+          <div class="cf-grid">
+            <div class="cf-field">
+              <label for="cf-name">Uw naam *</label>
+              <input id="cf-name" name="name" type="text" required autocomplete="name" placeholder="Jan de Vries">
+            </div>
+            <div class="cf-field">
+              <label for="cf-email">E-mailadres *</label>
+              <input id="cf-email" name="email" type="email" required autocomplete="email" placeholder="naam@voorbeeld.nl">
+            </div>
+          </div>
+          <div class="cf-grid">
+            <div class="cf-field">
+              <label for="cf-country">Land</label>
+              <input id="cf-country" name="country" type="text" autocomplete="country-name" placeholder="bijv. Nederland, België, Duitsland">
+            </div>
+            <div class="cf-field">
+              <label for="cf-model">Model stofzuiger / machine of bestelnummer (optioneel)</label>
+              <input id="cf-model" name="model_or_order" type="text" placeholder="bijv. Dyson V15, Festool CTL 26, VAC-2026-...">
+            </div>
+          </div>
+          <div class="cf-field">
+            <label for="cf-message">Uw vraag *</label>
+            <textarea id="cf-message" name="message" required placeholder="Vertel welk model u wilt aansluiten, naar welk land u wilt laten verzenden of wat uw vraag is..."></textarea>
+          </div>
+          <button type="submit" class="cf-btn" id="cf-submit">Bericht versturen</button>
+          <div class="cf-alert ok" id="cf-ok" role="status" hidden></div>
+          <div class="cf-alert err" id="cf-err" role="alert" hidden></div>
+        </form>
+        """
+        sending_txt = "Versturen..."
+        send_txt = "Bericht versturen"
+        ok_txt = "Bedankt! Uw bericht is verstuurd. Wij antwoorden per e-mail."
+        err_generic = "Versturen is niet gelukt. Controleer uw velden of mail ons rechtstreeks."
         body = f"""
         <h1>Contact &amp; bedrijfsgegevens</h1>
-        <p class="lead">Twijfelt u over een maat, een conische aansluiting of een bestelling? Mail ons gerust, dan helpen we u graag verder.</p>
+        <p class="lead">Twijfelt u over een maat, zoekt u een specifiek model, wilt u verzending naar het buitenland of heeft u een betaalvraag? Vul het formulier in of mail ons gerust.</p>
+        {contact_form}
         <div class="callout emerald">
-          <strong>E-mail:</strong> <a href="mailto:{email}">{email}</a>
+          <strong>Direct mailen (handig voor het meesturen van foto&rsquo;s):</strong> <a href="mailto:{email}">{email}</a>
         </div>
         <h2>Gegevens van de verkoper</h2>
         <table class="kv-table">
@@ -368,16 +554,58 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "nl") -> str:
           <tr><th>KvK-nummer</th><td class="mono">{kvk}</td></tr>
           <tr><th>Btw-identificatienummer</th><td class="mono">{btw}</td></tr>
           <tr><th>Klantenservice</th><td><a href="mailto:{email}">{email}</a></td></tr>
-          <tr><th>Verzendgebied &amp; vervoerder</th><td>Nederland via {_esc(settings.shop_carrier)}</td></tr>
+          <tr><th>Verzendgebied &amp; vervoerder</th><td>Nederland via {_esc(settings.shop_carrier)} (vraag hierboven naar verzending buiten NL)</td></tr>
         </table>
         <h2>Snel geholpen worden</h2>
         <ul>
-          <li><strong>Vóór uw bestelling:</strong> Stuur een foto van uw slang of machinepoort met een schuifmaat of stalen liniaal erbij, en eventueel het merk en type.</li>
-          <li><strong>Over een bestelling:</strong> Vermeld uw bestelnummer (bijv. <span class="mono">MC-2026-0001</span>), dan openen wij uw exacte configuratie direct terug.</li>
-          <li><strong>Past een adapter niet?</strong> Bekijk onze pagina <a href="{_esc(settings.external_path_prefix)}/retour-en-pasgarantie?lang=nl">Retour &amp; pasgarantie</a> voor onze {settings.shop_fit_window_days}-dagen pasgarantie.</li>
+          <li><strong>Vóór uw bestelling:</strong> Vermeld merk en type, of mail een foto van uw slang of machinepoort met een schuifmaat of stalen liniaal erbij.</li>
+          <li><strong>Over een bestelling:</strong> Vermeld uw bestelnummer (bijv. <span class="mono">VAC-2026-0001</span>), dan openen wij uw exacte configuratie direct terug.</li>
+          <li><strong>Past een adapter niet?</strong> Bekijk onze pagina <a href="{_esc(base)}/retour-en-pasgarantie?lang=nl">Retour &amp; pasgarantie</a> voor onze {settings.shop_fit_window_days}-dagen pasgarantie.</li>
         </ul>
         """
         title = "Contact & bedrijfsgegevens"
+
+    body += f"""
+    <script>
+      (function() {{
+        const form = document.getElementById("contact-form");
+        if (!form) return;
+        const btn = document.getElementById("cf-submit");
+        const okBox = document.getElementById("cf-ok");
+        const errBox = document.getElementById("cf-err");
+        form.addEventListener("submit", async (e) => {{
+          e.preventDefault();
+          okBox.hidden = true;
+          errBox.hidden = true;
+          btn.disabled = true;
+          btn.textContent = {json.dumps(sending_txt)};
+          try {{
+            const fd = new FormData(form);
+            const payload = Object.fromEntries(fd.entries());
+            const resp = await fetch("{_esc(base)}/api/contact", {{
+              method: "POST",
+              headers: {{ "Content-Type": "application/json" }},
+              body: JSON.stringify(payload),
+            }});
+            const data = await resp.json().catch(() => ({{}}));
+            if (!resp.ok) {{
+              const msg = Array.isArray(data.detail) ? data.detail.join(" ") : (data.detail || {json.dumps(err_generic)});
+              throw new Error(msg);
+            }}
+            okBox.textContent = data.message || {json.dumps(ok_txt)};
+            okBox.hidden = false;
+            form.reset();
+          }} catch (err) {{
+            errBox.textContent = (err && err.message) ? err.message : {json.dumps(err_generic)};
+            errBox.hidden = false;
+          }} finally {{
+            btn.disabled = false;
+            btn.textContent = {json.dumps(send_txt)};
+          }}
+        }});
+      }})();
+    </script>
+    """
     return _render_shell(settings=settings, lang=lang, active_slug="contact", title=title, body_html=body)
 
 

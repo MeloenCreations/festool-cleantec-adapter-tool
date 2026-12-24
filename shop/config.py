@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -48,6 +49,7 @@ class Settings:
     render_timeout_seconds: int = 60
     render_max_retries: int = 3
     stl_rate_limit_per_hour: int = 20
+    contact_min_submit_seconds: float = 3.0
     start_background_worker: bool = True
 
     @property
@@ -99,6 +101,39 @@ class Settings:
         if not self.worker_api_token or not token:
             return False
         return hmac.compare_digest(token.strip(), self.worker_api_token)
+
+    def _contact_hmac_key(self) -> bytes:
+        seed = (
+            self.worker_api_token
+            or self.admin_password_hash
+            or self.admin_password_plain
+            or "vacuumadapter-contact-fallback-key"
+        )
+        return hashlib.sha256(f"contact-form:{seed}".encode("utf-8")).digest()
+
+    def make_contact_token(self, issued_at: int | None = None) -> str:
+        ts = int(issued_at if issued_at is not None else time.time())
+        sig = hmac.new(self._contact_hmac_key(), str(ts).encode("ascii"), hashlib.sha256).hexdigest()[:24]
+        return f"{ts}.{sig}"
+
+    def verify_contact_token(self, token: str, now_ts: float | None = None) -> tuple[bool, str]:
+        """Verify signed timestamp token. Returns (ok, reason)."""
+        raw = (token or "").strip()
+        if "." not in raw:
+            return False, "invalid_token"
+        ts_str, sig = raw.split(".", 1)
+        if not ts_str.isdigit() or len(sig) < 16:
+            return False, "invalid_token"
+        expected = hmac.new(self._contact_hmac_key(), ts_str.encode("ascii"), hashlib.sha256).hexdigest()[:24]
+        if not hmac.compare_digest(sig, expected):
+            return False, "invalid_token"
+        now = float(now_ts if now_ts is not None else time.time())
+        elapsed = now - int(ts_str)
+        if elapsed < self.contact_min_submit_seconds:
+            return False, "too_fast"
+        if elapsed > 14400:  # 4 hours
+            return False, "expired"
+        return True, "ok"
 
     def verify_admin_credentials(self, username: str, password: str) -> bool:
         if not hmac.compare_digest(username, self.admin_username):

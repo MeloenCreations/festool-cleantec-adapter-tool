@@ -580,10 +580,13 @@ class Mailer:
         subject: str,
         body: str,
         html_body: str | None = None,
+        reply_to: str | None = None,
     ) -> str:
         record = {"to": to_email, "subject": subject, "body": body}
         if html_body:
             record["html"] = html_body
+        if reply_to:
+            record["reply_to"] = reply_to
         if self.settings.resend_api_key:
             payload: dict[str, Any] = {
                 "from": self.settings.email_from,
@@ -593,6 +596,8 @@ class Mailer:
             }
             if html_body:
                 payload["html"] = html_body
+            if reply_to:
+                payload["reply_to"] = reply_to
             async with httpx.AsyncClient(timeout=10.0, transport=self._transport) as client:
                 resp = await client.post(
                     "https://api.resend.com/emails",
@@ -606,7 +611,7 @@ class Mailer:
             return "resend"
 
         if self.settings.smtp_host:
-            await asyncio.to_thread(self._send_smtp, to_email, subject, body, html_body)
+            await asyncio.to_thread(self._send_smtp, to_email, subject, body, html_body, reply_to)
             record["provider"] = "smtp"
             self.sent_log.append(record)
             return "smtp"
@@ -621,6 +626,7 @@ class Mailer:
         subject: str,
         body: str,
         html_body: str | None = None,
+        reply_to: str | None = None,
     ) -> None:
         _, from_addr = parseaddr(self.settings.email_from)
         domain_part = from_addr.split("@", 1)[1] if "@" in from_addr else "meloencreations.com"
@@ -628,8 +634,9 @@ class Mailer:
         msg["Subject"] = subject
         msg["From"] = self.settings.email_from
         msg["To"] = to_email
-        if self.settings.shop_support_email:
-            msg["Reply-To"] = self.settings.shop_support_email
+        effective_reply_to = (reply_to or self.settings.shop_support_email or "").strip()
+        if effective_reply_to:
+            msg["Reply-To"] = effective_reply_to
         msg["Date"] = formatdate(localtime=True)
         msg["Message-ID"] = make_msgid(domain=domain_part)
         msg.set_content(body)
@@ -690,4 +697,39 @@ class Mailer:
             subject=subject,
             body=body,
             html_body=html_body,
+        )
+
+    async def send_contact_inquiry(self, msg_row: dict[str, Any]) -> str:
+        target = (self.settings.shop_support_email or "").strip()
+        if not target:
+            return "skipped"
+        topic_labels = {
+            "model_request": "Model / stofzuiger aanvraag",
+            "shipping_country": "Verzending buitenland",
+            "payment_question": "Betaal- / factuurvraag",
+            "measuring_help": "Hulp bij opmeten",
+            "existing_order": "Bestelling / pasgarantie",
+            "other": "Overige vraag",
+        }
+        topic_lbl = topic_labels.get(msg_row.get("topic", ""), msg_row.get("topic", "Contact"))
+        admin_url = self.settings.absolute_url("/admin/messages")
+        subject = f"[vacuumadapter.com] {topic_lbl} — {msg_row['name']}"
+        country = msg_row.get("country") or "—"
+        model_ref = msg_row.get("model_or_order") or "—"
+        body = (
+            f"Nieuw bericht via het contactformulier op vacuumadapter.com:\n\n"
+            f"Onderwerp: {topic_lbl}\n"
+            f"Naam: {msg_row['name']}\n"
+            f"E-mail: {msg_row['email']}\n"
+            f"Land: {country}\n"
+            f"Model / bestelnummer: {model_ref}\n"
+            f"Taal / IP: {msg_row['language'].upper()} / {msg_row['ip_address']}\n\n"
+            f"Bericht:\n{msg_row['message']}\n\n"
+            f"Beantwoorden kan direct via Reply, of bekijk in admin:\n{admin_url}\n"
+        )
+        return await self.send(
+            to_email=target,
+            subject=subject,
+            body=body,
+            reply_to=msg_row["email"],
         )

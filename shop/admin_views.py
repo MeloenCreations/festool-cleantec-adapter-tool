@@ -178,6 +178,7 @@ def _render_admin_topbar(settings: Settings, active: str) -> str:
           </a>
           <nav class="topbar-nav">
             <a href="{_esc(base)}/admin" class="{"active" if active == "orders" else ""}">Orders</a>
+            <a href="{_esc(base)}/admin/messages" class="{"active" if active == "messages" else ""}">Messages</a>
             <a href="{_esc(base)}/admin/activity" class="{"active" if active == "activity" else ""}">Market &amp; Activity</a>
             <a href="{_esc(base)}/admin/security" class="{"active" if active == "security" else ""}">Security</a>
             <a href="{_esc(base)}/">← Shop</a>
@@ -833,6 +834,141 @@ def render_activity_dashboard(
     <h2 style="font-size:17px;margin:6px 0 10px">{_esc(events_heading)}</h2>
     <div class="event-list">
       {"".join(ev_cards) if ev_cards else '<div class="card" style="color:var(--muted)">No events recorded for this filter yet.</div>'}
+    </div>
+  </main>
+</body>
+</html>"""
+
+
+def render_messages_dashboard(
+    data: dict[str, Any],
+    status_filter: str,
+    settings: Settings,
+    flash: str = "",
+) -> str:
+    base = settings.external_path_prefix
+    counts = data["counts"]
+    messages = data["messages"]
+    tabs = [
+        ("active", f"All ({counts['total_legit']})"),
+        ("new", f"New ({counts['new']})"),
+        ("replied", f"Replied ({counts['replied']})"),
+        ("archived", "Archived"),
+        ("spam", f"Spam Blocked ({counts['spam']})"),
+    ]
+    tabs_html = "".join(
+        f'<a href="{_esc(base)}/admin/messages?status={k}" class="{"active" if status_filter == k else ""}">{lbl}</a>'
+        for k, lbl in tabs
+    )
+
+    topic_names = {
+        "model_request": "Model request",
+        "shipping_country": "Intl shipping",
+        "payment_question": "Payment",
+        "measuring_help": "Measuring help",
+        "existing_order": "Order / fit",
+        "other": "Other",
+    }
+
+    cards = []
+    for m in messages:
+        mid = m["id"]
+        t_lbl = topic_names.get(m["topic"], m["topic"])
+        if m["is_spam"]:
+            st_badge = f'<span class="badge failed">SPAM: {_esc(m.get("spam_reason") or "blocked")}</span>'
+        else:
+            b_cls = "paid" if m["status"] == "replied" else ("pending_payment" if m["status"] == "new" else "creator_try")
+            st_badge = f'<span class="badge {b_cls}">{_esc(m["status"])}</span>'
+        mailto_subj = f"Re: vacuumadapter.com — {t_lbl}"
+        mailto_href = f"mailto:{m['email']}?{urlencode({'subject': mailto_subj})}"
+        meta_bits = []
+        if m.get("country"):
+            meta_bits.append(f'<span class="chip">Country: {_esc(m["country"])}</span>')
+        if m.get("model_or_order"):
+            meta_bits.append(f'<span class="chip">Model/Order: {_esc(m["model_or_order"])}</span>')
+        meta_bits.append(f'<a class="chip mono" href="{_esc(base)}/admin/activity?days=0&amp;q={_esc(m["ip_address"])}">IP {_esc(m["ip_address"])}</a>')
+        meta_bits.append(f'<span class="chip">{_esc(m["language"].upper())}</span>')
+
+        actions_html = ""
+        if not m["is_spam"]:
+            actions_html = f"""
+              <div class="actions" style="margin-top:10px">
+                <a class="btn sm primary" href="{_esc(mailto_href)}">Reply by email ↗</a>
+                <form method="post" action="{_esc(base)}/admin/messages/{mid}/status" style="display:inline">
+                  <input type="hidden" name="status" value="replied">
+                  <button class="btn sm" type="submit">Mark replied</button>
+                </form>
+                <form method="post" action="{_esc(base)}/admin/messages/{mid}/status" style="display:inline">
+                  <input type="hidden" name="status" value="archived">
+                  <button class="btn sm" type="submit">Archive</button>
+                </form>
+              </div>
+            """
+        cards.append(f"""
+          <article class="demand-card">
+            <div class="demand-top">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                {st_badge}
+                <span class="badge stl_download">{_esc(t_lbl)}</span>
+                <span class="mono" style="font-size:12px;color:var(--muted)">{_esc(_fmt_ts(m['created_at']))}</span>
+              </div>
+              <span class="mono" style="font-size:12px;color:var(--muted)">#{mid}</span>
+            </div>
+            <div class="demand-title" style="margin-top:6px">{_esc(m['name'])} <span style="font-weight:500;font-size:13.5px;color:var(--muted)">&lt;{_esc(m['email'])}&gt;</span></div>
+            <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px">{"".join(meta_bits)}</div>
+            <div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--well);border:1px solid var(--line);font-size:14px;white-space:pre-wrap;word-break:break-word">{_esc(m['message'])}</div>
+            {actions_html}
+          </article>
+        """)
+
+    flash_html = f'<div class="card" style="background:var(--green-tint);border-color:var(--green)">{_esc(flash)}</div>' if flash else ""
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#16202a">
+  <title>Contact Messages — {_esc(settings.shop_company_name)}</title>
+  <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
+  <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>{BASE_STYLE}</style>
+</head>
+<body>
+  {_render_admin_topbar(settings, active="messages")}
+  <main>
+    {flash_html}
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">New Inquiries</div>
+        <div class="kpi-val">{counts['new']}</div>
+        <div class="kpi-sub">awaiting reply</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Replied</div>
+        <div class="kpi-val">{counts['replied']}</div>
+        <div class="kpi-sub">handled</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Legit</div>
+        <div class="kpi-val">{counts['total_legit']}</div>
+        <div class="kpi-sub">real messages</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Spam Blocked</div>
+        <div class="kpi-val">{counts['spam']}</div>
+        <div class="kpi-sub">dropped silently</div>
+      </div>
+    </div>
+
+    <nav class="tabs">{tabs_html}</nav>
+    <div class="event-list">
+      {"".join(cards) if cards else '<div class="card" style="color:var(--muted)">No messages in this tab yet.</div>'}
     </div>
   </main>
 </body>

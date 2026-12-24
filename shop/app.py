@@ -89,6 +89,35 @@ def classify_device(user_agent: str) -> str:
     return "desktop"
 
 
+class ContactSubmitRequest(BaseModel):
+    topic: str = "other"
+    name: str = ""
+    email: str = ""
+    country: str = ""
+    model_or_order: str = ""
+    message: str = ""
+    language: str = "nl"
+    form_token: str = ""
+    website: str = ""
+
+
+_SPAM_KEYWORDS_RE = re.compile(
+    r"(?:<a\s+href=|\[url=|\bviagra\b|\bcialis\b|\bcasino\b|\bcrypto\s+signal|"
+    r"\bbuy\s+backlinks\b|\bseo\s+agency\b|\bguest\s+post\b|\btelegram\s*@|"
+    r"\bwhatsapp\s+me\b|\bporn\b|\bescort\b)",
+    re.IGNORECASE,
+)
+_URL_RE = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
+_ALLOWED_TOPICS = {
+    "model_request",
+    "shipping_country",
+    "payment_question",
+    "measuring_help",
+    "existing_order",
+    "other",
+}
+
+
 class OrderItemInput(BaseModel):
     configuration: dict[str, Any]
     quantity: int = 1
@@ -512,6 +541,161 @@ def create_app(
         result = domain.evaluate(config, quantity=quantity)
         return JSONResponse(result.to_dict())
 
+    @router.post("/api/contact")
+    async def api_contact_submit(body: ContactSubmitRequest, request: Request) -> JSONResponse:
+        lang = "en" if str(body.language).lower() == "en" else "nl"
+        client_ip = extract_client_ip(request)
+        ok_msg = (
+            "Thank you! Your message has been sent. We will reply by email."
+            if lang == "en"
+            else "Bedankt! Uw bericht is verstuurd. Wij antwoorden per e-mail."
+        )
+
+        # 1) Persistent IP rate limits (3/hour, 6/day)
+        if (
+            store.count_recent_contact_submissions(client_ip, hours=1) >= 3
+            or store.count_recent_contact_submissions(client_ip, hours=24) >= 6
+        ):
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "Too many messages from your connection. Please try again later or email us directly."
+                    if lang == "en"
+                    else "U heeft te veel berichten in korte tijd verstuurd. Probeer het later opnieuw of mail ons direct."
+                ),
+            )
+
+        topic = body.topic if body.topic in _ALLOWED_TOPICS else "other"
+
+        # 2) Hidden honeypot trap -> shadow-drop silently without emailing
+        if (body.website or "").strip():
+            store.create_contact_message(
+                ip_address=client_ip,
+                language=lang,
+                topic=topic,
+                name=body.name or "(bot)",
+                email=body.email or "spam@invalid",
+                country=body.country,
+                model_or_order=body.model_or_order,
+                message=body.message or "(honeypot)",
+                is_spam=True,
+                spam_reason="honeypot",
+            )
+            return JSONResponse({"ok": True, "message": ok_msg})
+
+        # 3) Signed HMAC timestamp token (blocks instant bots & forged cross-site posts)
+        token_ok, token_reason = cfg.verify_contact_token(body.form_token)
+        if not token_ok:
+            if token_reason in ("too_fast", "invalid_token"):
+                store.create_contact_message(
+                    ip_address=client_ip,
+                    language=lang,
+                    topic=topic,
+                    name=body.name or "(bot)",
+                    email=body.email or "spam@invalid",
+                    country=body.country,
+                    model_or_order=body.model_or_order,
+                    message=body.message or f"({token_reason})",
+                    is_spam=True,
+                    spam_reason=token_reason,
+                )
+            if token_reason == "too_fast":
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        "Please take a moment before submitting the form."
+                        if lang == "en"
+                        else "Even geduld — verstuur het formulier niet direct na het openen van de pagina."
+                    ),
+                )
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "This form session expired. Please refresh the page and try again."
+                    if lang == "en"
+                    else "De formuliersessie is verlopen. Vernieuw de pagina en probeer het opnieuw."
+                ),
+            )
+
+        # 4) Input validation
+        errors: list[str] = []
+        if len(body.name.strip()) < 2:
+            errors.append("Please enter your name." if lang == "en" else "Vul uw naam in.")
+        if not domain.EMAIL_RE.match(body.email.strip()):
+            errors.append("Please enter a valid email address." if lang == "en" else "Vul een geldig e-mailadres in.")
+        if len(body.message.strip()) < 10:
+            errors.append(
+                "Please enter a message of at least 10 characters."
+                if lang == "en"
+                else "Vul een bericht in van minimaal 10 tekens."
+            )
+        if len(body.message.strip()) > 3000:
+            errors.append(
+                "Message is too long (max 3000 characters)."
+                if lang == "en"
+                else "Uw bericht is te lang (maximaal 3000 tekens)."
+            )
+        if errors:
+            raise HTTPException(status_code=422, detail=errors)
+
+        # 5) Content & link spam filter -> shadow-drop silently without emailing
+        combined_text = f"{body.name} {body.model_or_order} {body.message}"
+        url_count = len(_URL_RE.findall(combined_text))
+        if url_count > 2 or _SPAM_KEYWORDS_RE.search(combined_text):
+            store.create_contact_message(
+                ip_address=client_ip,
+                language=lang,
+                topic=topic,
+                name=body.name,
+                email=body.email,
+                country=body.country,
+                model_or_order=body.model_or_order,
+                message=body.message,
+                is_spam=True,
+                spam_reason="spam_content",
+            )
+            return JSONResponse({"ok": True, "message": ok_msg})
+
+        # 6) Duplicate message guard (24h)
+        if store.has_duplicate_contact_message(client_ip, body.email, body.message):
+            store.create_contact_message(
+                ip_address=client_ip,
+                language=lang,
+                topic=topic,
+                name=body.name,
+                email=body.email,
+                country=body.country,
+                model_or_order=body.model_or_order,
+                message=body.message,
+                is_spam=True,
+                spam_reason="duplicate",
+            )
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "You already sent this message recently."
+                    if lang == "en"
+                    else "U heeft dit bericht recent al verstuurd."
+                ),
+            )
+
+        saved = store.create_contact_message(
+            ip_address=client_ip,
+            language=lang,
+            topic=topic,
+            name=body.name,
+            email=body.email,
+            country=body.country,
+            model_or_order=body.model_or_order,
+            message=body.message,
+            is_spam=False,
+        )
+        try:
+            await mail.send_contact_inquiry(saved)
+        except Exception:  # noqa: BLE001
+            logger.exception("Failed to email contact inquiry #%s", saved["id"])
+        return JSONResponse({"ok": True, "id": saved["id"], "message": ok_msg})
+
     @router.post("/api/telemetry")
     async def api_telemetry(request: Request) -> JSONResponse:
         try:
@@ -755,6 +939,32 @@ def create_app(
         orders = store.list_orders(status_filter=status, search_query=q)
         return HTMLResponse(
             admin_views.render_admin_dashboard(orders, status, cfg, flash=flash, search_query=q)
+        )
+
+    @router.get("/admin/messages", response_class=HTMLResponse)
+    async def admin_messages(
+        status: str = "active",
+        flash: str = "",
+        _user: str = Depends(require_admin),
+    ) -> HTMLResponse:
+        safe_status = status if status in ("active", "new", "replied", "archived", "spam") else "active"
+        data = store.list_contact_messages(status_filter=safe_status)
+        return HTMLResponse(
+            admin_views.render_messages_dashboard(data, safe_status, cfg, flash=flash)
+        )
+
+    @router.post("/admin/messages/{message_id}/status")
+    async def admin_update_message_status(
+        message_id: int,
+        status: str = Form(...),
+        _user: str = Depends(require_admin),
+    ) -> RedirectResponse:
+        if status not in ("new", "replied", "archived"):
+            raise HTTPException(status_code=400, detail="Invalid message status.")
+        store.update_contact_status(message_id, status)
+        return RedirectResponse(
+            url=f"{cfg.external_path_prefix}/admin/messages?flash=Updated+message+%23{message_id}+to+{status}",
+            status_code=303,
         )
 
     @router.get("/admin/security", response_class=HTMLResponse)
