@@ -204,6 +204,7 @@ def _render_shell(
 ) -> str:
     base = settings.external_path_prefix
     nav_items = [
+        ("blog", "/blog", "Kennisbank & Blog", "Blog & Guides"),
         ("contact", "/contact", "Contact", "Contact"),
         ("voorwaarden", "/voorwaarden", "Algemene voorwaarden", "Terms & conditions"),
         ("retour", "/retour-en-pasgarantie", "Retour & pasgarantie", "Returns & fit guarantee"),

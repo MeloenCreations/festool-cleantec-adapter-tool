@@ -25,7 +25,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 
 import generate
-from shop import admin_views, domain, legal_views
+from shop import admin_views, blog_data, blog_views, domain, legal_views
 from shop.config import ROOT, Settings
 from shop.db import OrderStore
 from shop.mailer import Mailer
@@ -349,6 +349,25 @@ def create_app(
     @router.get("/privacy", response_class=HTMLResponse)
     async def privacy_page(lang: str = "nl") -> HTMLResponse:
         return HTMLResponse(legal_views.render_privacy_page(cfg, lang))
+
+    @router.get("/blog", response_class=HTMLResponse)
+    async def blog_index_page(lang: str = "nl", cat: str = "") -> HTMLResponse:
+        return HTMLResponse(blog_views.render_blog_index(cfg, lang, category=cat))
+
+    @router.get("/blog/{slug}", response_class=HTMLResponse)
+    async def blog_article_page(slug: str, lang: str = "nl") -> HTMLResponse:
+        post = blog_data.get_post(slug)
+        if post is None:
+            raise HTTPException(status_code=404, detail="Article not found.")
+        return HTMLResponse(blog_views.render_blog_post(post, cfg, lang))
+
+    @router.get("/robots.txt", include_in_schema=False)
+    async def robots_txt() -> Response:
+        return Response(content=blog_views.render_robots_txt(cfg), media_type="text/plain; charset=utf-8")
+
+    @router.get("/sitemap.xml", include_in_schema=False)
+    async def sitemap_xml() -> Response:
+        return Response(content=blog_views.render_sitemap_xml(cfg), media_type="application/xml; charset=utf-8")
 
     @router.get("/favicon.ico", include_in_schema=False)
     async def favicon_ico() -> FileResponse:

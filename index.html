@@ -1317,6 +1317,12 @@
           </svg>
           <span id="t-guide-btn"></span>
         </a>
+        <a href="/blog?lang=nl" class="guide-jump-btn" id="tab-blog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span id="t-blog-btn"></span>
+        </a>
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" id="lang-nl" aria-pressed="true">NL</button>
           <button type="button" id="lang-en" aria-pressed="false">EN</button>
@@ -2165,6 +2171,8 @@
         title: "Stofzuigeradapter op maat",
         subtitle: "Precisie-geprint in slagvast PETG op maat van uw stofzuiger of gereedschap. Binnen 2 werkdagen verzonden vanuit Nederland.",
         guideBtn: "Meetgids met foto’s",
+        blogBtn: "Kennisbank",
+        linkBlog: "Kennisbank & blog",
         backToBuilder: "Verder met bouwen",
         spec1: "Slagvast PETG (tot 75 °C)",
         spec2: "0,1 mm nauwkeurige maatvoering",
@@ -2358,6 +2366,8 @@
         title: "Custom vacuum hose adapter",
         subtitle: "Precision 3D-printed in durable PETG to fit your vacuum or power tool. Dispatched in 2 working days in the Netherlands.",
         guideBtn: "Photo measuring guide",
+        blogBtn: "Blog",
+        linkBlog: "Blog & guides",
         backToBuilder: "Back to builder",
         spec1: "Tough industrial PETG (to 75 °C)",
         spec2: "0.1 mm sizing precision",
@@ -3318,7 +3328,7 @@
       document.documentElement.lang = appState.lang;
       document.title = c.title + " — MeloenCreations";
       const map = {
-        "t-title": c.title, "t-subtitle": c.subtitle, "t-guide-btn": c.guideBtn,
+        "t-title": c.title, "t-subtitle": c.subtitle, "t-guide-btn": c.guideBtn, "t-blog-btn": c.blogBtn,
         "t-spec-1": c.spec1, "t-spec-2": c.spec2, "t-spec-3": c.spec3, "t-spec-4": c.spec4,
         "t-preset-heading": c.presetHeading, "t-preset-sub": c.presetSub,
         "t-cat-workshop": c.catWorkshop, "t-cat-household": c.catHousehold, "t-cat-cordless": c.catCordless,
@@ -3387,6 +3397,7 @@
         <div class="seller-col">
           <h3>${c.linksHeading}</h3>
           <div class="footer-links">
+            <a href="${legalUrl("blog")}">${c.linkBlog}</a>
             <a href="${legalUrl("contact")}">${c.linkContact}</a>
             <a href="${legalUrl("voorwaarden")}">${c.linkTerms}</a>
             <a href="${legalUrl("retour-en-pasgarantie")}">${c.linkReturns}</a>
@@ -3404,6 +3415,8 @@
         <a href="${legalUrl("retour-en-pasgarantie")}" target="_blank" rel="noopener">${c.linkReturns} ↗</a>
         <a href="${legalUrl("privacy")}" target="_blank" rel="noopener">${c.linkPrivacy} ↗</a>
       `;
+      const blogLink = document.getElementById("tab-blog");
+      if (blogLink) blogLink.href = legalUrl("blog");
     }
 
     function describeEndPlain(isTop) {

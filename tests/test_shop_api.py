@@ -895,6 +895,54 @@ class ShopEndToEndTests(unittest.TestCase):
         r_after = self.client.get("/vacuum/admin", headers={**good_auth, "X-Forwarded-For": attacker_ip})
         self.assertEqual(r_after.status_code, 200)
 
+    def test_multilingual_blog_seo_images_sitemap_and_non_ai_copy(self):
+        from shop import blog_data
+
+        posts = blog_data.list_posts()
+        self.assertGreaterEqual(len(posts), 4)
+
+        # Verify blog index & every post in NL and EN with SEO metadata and generated images
+        for lang in ("nl", "en"):
+            idx = self.client.get(f"/vacuum/blog?lang={lang}")
+            self.assertEqual(idx.status_code, 200)
+            self.assertIn('rel="alternate" hreflang="nl"', idx.text)
+            self.assertIn('rel="alternate" hreflang="en"', idx.text)
+            self.assertIn('application/ld+json', idx.text)
+
+        banned_ai_words = (
+            "delve", "tapestry", "pivotal", "underscore", "foster", "game-changer",
+            "seamless", "vibrant", "embark", "cutting-edge", "elevate", "testament",
+            "realm", "revolutionize", "in conclusion", "it is worth noting",
+            "duiken in", "baanbrekend", "naadloos", "al met al",
+        )
+        for p in posts:
+            img_r = self.client.get(f"/vacuum{p['image']}")
+            self.assertEqual(img_r.status_code, 200, f"Missing blog image {p['image']}")
+            self.assertGreater(len(img_r.content), 100_000)
+            for lang in ("nl", "en"):
+                art = self.client.get(f"/vacuum/blog/{p['slug']}?lang={lang}")
+                self.assertEqual(art.status_code, 200)
+                self.assertIn(p[lang]["title"], art.text)
+                self.assertIn("BlogPosting", art.text)
+                self.assertIn('rel="canonical"', art.text)
+                lower_body = (p[lang]["title"] + " " + p[lang]["excerpt"] + " " + p[lang]["body_html"]).lower()
+                for bad in banned_ai_words:
+                    self.assertNotIn(bad, lower_body, f"AI cliché '{bad}' found in {p['slug']} ({lang})")
+
+        self.assertEqual(self.client.get("/vacuum/blog/does-not-exist").status_code, 404)
+
+        robots = self.client.get("/vacuum/robots.txt")
+        self.assertEqual(robots.status_code, 200)
+        self.assertIn("Sitemap:", robots.text)
+        self.assertIn("Disallow: /admin", robots.text)
+
+        sitemap = self.client.get("/vacuum/sitemap.xml")
+        self.assertEqual(sitemap.status_code, 200)
+        self.assertIn("application/xml", sitemap.headers["content-type"])
+        for p in posts:
+            self.assertIn(f"/blog/{p['slug']}?lang=nl", sitemap.text)
+            self.assertIn(f"/blog/{p['slug']}?lang=en", sitemap.text)
+
 
 if __name__ == "__main__":
     unittest.main()
