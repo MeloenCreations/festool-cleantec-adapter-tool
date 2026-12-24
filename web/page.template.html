@@ -64,6 +64,7 @@ ___SEO_HEAD___
     a { color: var(--ink); text-underline-offset: 4px; }
     a:hover { color: var(--orange-text); }
     button, input, select { font: inherit; color: inherit; border-radius: 0; }
+    input[type="search"], input[type="text"], input[type="email"] { -webkit-appearance: none; appearance: none; }
     button { cursor: pointer; }
     :focus-visible {
       outline: 3px solid var(--ink);
@@ -214,14 +215,20 @@ ___SEO_HEAD___
       border: var(--rule);
       background: var(--field);
     }
-    .hero-search-row input {
-      flex: 1;
+    .hero-input-wrap {
+      position: relative;
+      flex: 1 1 auto;
       min-width: 0;
+    }
+    .hero-search-row input {
+      width: 100%;
+      display: block;
       border: 0;
       background: transparent;
-      padding: 0 16px;
-      height: 56px;
-      font-size: 18px;
+      padding: 0 14px;
+      height: var(--control-h);
+      min-height: var(--control-h);
+      font-size: 17px;
     }
     .hero-search-row input:focus-visible { outline: 0; box-shadow: none; }
     .hero-search-row:has(input:focus-visible) {
@@ -233,6 +240,7 @@ ___SEO_HEAD___
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      min-height: var(--control-h);
       padding: 0 24px;
       background: var(--orange);
       color: var(--ink);
@@ -1019,8 +1027,9 @@ ___SEO_HEAD___
       .hero-left h1 { font-size: clamp(42px, 11vw, 54px); }
       .hero-lead { font-size: 18px; }
       .hero-search-row { flex-direction: column; border: 0; background: transparent; gap: 8px; }
-      .hero-search-row input { border: var(--rule); background: var(--field); width: 100%; height: 56px; }
-      .hero-search-btn { border: var(--rule); min-height: 56px; width: 100%; font-size: 18px; }
+      .hero-input-wrap { width: 100%; flex: none; }
+      .hero-search-row input { border: var(--rule); background: var(--field); width: 100%; height: var(--control-h); min-height: var(--control-h); padding: 0 14px; font-size: 17px; }
+      .hero-search-btn { border: var(--rule); min-height: var(--control-h); width: 100%; font-size: 17px; }
       .hero-skip { align-self: center; }
 
       .combos-left .btn-ink { width: 100%; }
@@ -1133,34 +1142,36 @@ ___SEO_HEAD___
         <div class="hero-search-block">
           <label for="hero-search" id="t-hero-search-lbl">Welke stofzuiger of machine heeft u?</label>
           <div class="hero-search-row">
-            <input id="hero-search" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="hero-search-list" placeholder="Bijv. Festool, Henry of BO5041">
+            <div class="hero-input-wrap">
+              <input id="hero-search" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="hero-search-list" placeholder="Bijv. Festool, Henry of BO5041">
+              <div id="hero-search-list" class="combo-dropdown" role="listbox" hidden></div>
+            </div>
             <button type="button" class="hero-search-btn" id="hero-search-btn">Zoek maat</button>
           </div>
-          <div id="hero-search-list" class="combo-dropdown" role="listbox" hidden></div>
           <div class="sr-only" id="hero-search-status" aria-live="polite"></div>
           <a href="#samenstellen" class="hero-skip" id="hero-skip-link">Ik weet mijn maten al</a>
         </div>
       </div>
       <div class="split-right hero-right">
-        <img src="___BASE_PREFIX___/static/gallery/finished-32-to-35-reducer.jpg" width="1344" height="756" fetchpriority="high" decoding="async" id="hero-img" alt="Zwarte verloopadapter op een werkbank, tussen een slangmof en een stalen stofzuigerbuis">
+        <img src="___BASE_PREFIX___/static/gallery/finished-32-to-35-reducer.jpg?v=2" width="1344" height="756" fetchpriority="high" decoding="async" id="hero-img" alt="Zwarte verloopadapter op een werkbank: schuift links over een 35 mm slangmof en rechts in een 32 mm stalen stofzuigerbuis">
         <svg class="hero-overlay-svg hero-svg-desktop" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <g stroke="#FF6314" stroke-width="2.5" fill="none">
-            <path d="M318 190L336 295M318 190L306 122M313 200L318 190L326 198M328 288L336 295L341 285"></path>
-            <path d="M455 144L484 288M455 144L442 84M450 154L455 144L463 152M476 280L484 288L489 278"></path>
+            <path d="M318 168L344 314M318 168L304 108M313 179L318 168L326 177M336 306L344 314L349 304"></path>
+            <path d="M484 162L504 266M484 162L470 94M479 173L484 162L492 170M496 258L504 266L509 256"></path>
           </g>
           <g font-family="IBM Plex Mono, monospace" font-weight="600" font-size="17" text-anchor="middle">
-            <rect x="252" y="92" width="106" height="32" fill="#FBFAF7"></rect><text x="305" y="114" fill="#1C1F1D">Ø 32 mm</text>
-            <rect x="388" y="54" width="106" height="32" fill="#FBFAF7"></rect><text x="441" y="76" fill="#1C1F1D">Ø 35 mm</text>
+            <rect x="251" y="76" width="106" height="32" fill="#FBFAF7"></rect><text x="304" y="98" fill="#1C1F1D">Ø 35 mm</text>
+            <rect x="417" y="62" width="106" height="32" fill="#FBFAF7"></rect><text x="470" y="84" fill="#1C1F1D">Ø 32 mm</text>
           </g>
         </svg>
         <svg class="hero-overlay-svg hero-svg-mobile" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <g stroke="#FF6314" stroke-width="3.5" fill="none">
-            <path d="M318 190L336 295M318 190L306 122M313 200L318 190L326 198M328 288L336 295L341 285"></path>
-            <path d="M455 144L484 288M455 144L442 84M450 154L455 144L463 152M476 280L484 288L489 278"></path>
+            <path d="M318 168L344 314M318 168L304 106M313 179L318 168L326 177M336 306L344 314L349 304"></path>
+            <path d="M484 162L504 266M484 162L470 90M479 173L484 162L492 170M496 258L504 266L509 256"></path>
           </g>
           <g font-family="IBM Plex Mono, monospace" font-weight="600" font-size="24" text-anchor="middle">
-            <rect x="222" y="84" width="140" height="44" fill="#FBFAF7"></rect><text x="292" y="114" fill="#1C1F1D">Ø 32 mm</text>
-            <rect x="390" y="38" width="140" height="44" fill="#FBFAF7"></rect><text x="460" y="68" fill="#1C1F1D">Ø 35 mm</text>
+            <rect x="234" y="62" width="140" height="44" fill="#FBFAF7"></rect><text x="304" y="92" fill="#1C1F1D">Ø 35 mm</text>
+            <rect x="404" y="46" width="140" height="44" fill="#FBFAF7"></rect><text x="474" y="76" fill="#1C1F1D">Ø 32 mm</text>
           </g>
         </svg>
       </div>
@@ -1598,7 +1609,7 @@ ___SEO_HEAD___
         heroSearchPh: "Bijv. Festool, Henry of BO5041",
         heroSearchBtn: "Zoek maat",
         heroSkip: "Ik weet mijn maten al",
-        heroAlt: "Zwarte verloopadapter op een werkbank, tussen een slangmof en een stalen stofzuigerbuis",
+        heroAlt: "Zwarte verloopadapter op een werkbank: schuift links over een 35 mm slangmof en rechts in een 32 mm stalen stofzuigerbuis",
         tagVac: "Stofzuiger", tagMac: "Machine",
         brandH2: "Merk en model bekend? De maten staan al klaar.",
         brandP: (n) => `Kies uw stofzuiger en machine uit ${n} combinaties. Wij vullen de maten in, u meet ze voor het bestellen nog even na.`,
@@ -1700,7 +1711,7 @@ ___SEO_HEAD___
         heroSearchPh: "E.g. Festool, Henry or BO5041",
         heroSearchBtn: "Find size",
         heroSkip: "I already know my sizes",
-        heroAlt: "Black custom stepped vacuum adapter on a workbench between a hose cuff and steel wand",
+        heroAlt: "Black custom stepped vacuum adapter on a workbench: slides over a 35 mm hose cuff on the left and into a 32 mm steel wand on the right",
         tagVac: "Vacuum", tagMac: "Tool",
         brandH2: "Know the brand and model? The sizes are ready.",
         brandP: (n) => `Choose your vacuum and tool from ${n} combinations. We fill in the sizes; please check them before you order.`,
@@ -2441,7 +2452,8 @@ ___SEO_HEAD___
       refresh();
     }
 
-    function applyPresetById(id) {
+    function applyPresetById(id, opts) {
+      const preserveBottom = Boolean(opts && opts.preserveBottom);
       const preset = findPreset(id);
       if (!preset) {
         appState.presetId = null;
@@ -2454,10 +2466,17 @@ ___SEO_HEAD___
       if (d.top_diameter != null) appState.top_diameter = Number(d.top_diameter);
       if (d.top_measurement) appState.top_measurement = d.top_measurement;
       if (d.top_length != null) appState.top_length = Number(d.top_length);
-      if (d.bottom_diameter != null) appState.diameter = Number(d.bottom_diameter);
-      if (d.bottom_measurement) appState.measurement = d.bottom_measurement;
-      if (d.bottom_length != null) appState.length = Number(d.bottom_length);
-      if (d.wall_thickness != null) appState.thickness = Number(d.wall_thickness);
+      if (!preserveBottom) {
+        selectedToolModel = null;
+        const bSearch = document.getElementById("bottom-model-search");
+        if (bSearch) bSearch.value = "";
+        if (d.bottom_diameter != null) appState.diameter = Number(d.bottom_diameter);
+        if (d.bottom_measurement) appState.measurement = d.bottom_measurement;
+        if (d.bottom_length != null) appState.length = Number(d.bottom_length);
+      }
+      if (!preserveBottom || !appState.userTouchedWall) {
+        if (d.wall_thickness != null) appState.thickness = Number(d.wall_thickness);
+      }
       if (typeof d.optimize === "boolean") appState.optimize = d.optimize;
       if (d.print_allowance != null) appState.print_allowance = Number(d.print_allowance);
       if (d.alignment) appState.alignment = d.alignment;
@@ -2975,7 +2994,7 @@ ___SEO_HEAD___
       "hero-search", "hero-search-list", "hero-search-status",
       matchHeroItems,
       (item) => {
-        if (item.kind === "vac") { applyPresetById(item.presetId); refresh(); }
+        if (item.kind === "vac") { applyPresetById(item.presetId, { preserveBottom: Boolean(selectedToolModel || appState.userTouchedStep2) }); refresh(); }
         else if (item.model) { applySelectedModel(item.model); }
         document.getElementById("samenstellen").scrollIntoView({ behavior: "smooth" });
       },
@@ -3383,6 +3402,11 @@ ___SEO_HEAD___
             );
             if (matched) {
               selectedToolModel = matched;
+              if (!appState.userTouchedStep2) {
+                appState.diameter = Number(matched.diameter_mm);
+                appState.measurement = matched.measurement === "inner" ? "inner" : "outer";
+                appState.length = Math.max(15, Math.min(60, Math.round(Number(matched.length_mm || 28))));
+              }
               document.getElementById("bottom-model-search").value = `${matched.brand} ${matched.model_number}`;
               refresh();
               setTimeout(() => document.getElementById("samenstellen").scrollIntoView({ behavior: "smooth" }), 120);
