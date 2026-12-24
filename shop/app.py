@@ -27,7 +27,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 
 import generate
-from shop import admin_views, blog_data, blog_views, domain, legal_views
+from shop import adapters_views, admin_views, blog_data, blog_views, domain, legal_views
 from shop.config import ROOT, Settings
 from shop.db import OrderStore
 from shop.mailer import Mailer
@@ -399,6 +399,11 @@ def create_app(
     @router.api_route("/privacy", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def privacy_page(lang: str = "nl") -> HTMLResponse:
         return HTMLResponse(legal_views.render_privacy_page(cfg, lang))
+
+    @router.api_route("/adapters", methods=["GET", "HEAD"], response_class=HTMLResponse)
+    async def adapters_directory_page(lang: str = "nl") -> HTMLResponse:
+        models = store.list_tool_models(active_only=True)
+        return HTMLResponse(adapters_views.render_adapters_directory(models, cfg, lang))
 
     @router.api_route("/blog", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def blog_index_page(lang: str = "nl", cat: str = "") -> HTMLResponse:

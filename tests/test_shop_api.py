@@ -1470,6 +1470,36 @@ class ShopEndToEndTests(unittest.TestCase):
             "35mm-over_to_Mirka-DEROS-25.4mm-over_stop-inside.stl",
         )
 
+    def test_seo_adapters_combinations_directory(self):
+        import re
+
+        nl = self.client.get("/vacuum/adapters?lang=nl")
+        self.assertEqual(nl.status_code, 200)
+        self.assertIn("Festool CLEANTEC D27 naar Makita BO5041 adapter", nl.text)
+        self.assertIn("Dyson V6 naar Makita BO5041 adapter", nl.text)
+        self.assertIn("CollectionPage", nl.text)
+        self.assertIn("ItemList", nl.text)
+
+        en = self.client.get("/vacuum/adapters?lang=en")
+        self.assertEqual(en.status_code, 200)
+        self.assertIn("Festool CLEANTEC D27 to Makita BO5041 adapter", en.text)
+        self.assertIn("Dyson V6 to Makita BO5041 adapter", en.text)
+
+        # Verify the exact Makita BO5041 customization deep link works and carries brand & model params
+        m_href = re.search(
+            r'href="([^"]+top=cleantec[^"]+bd=31[^"]+bs=inner[^"]+brand=Makita[^"]+model=BO5041[^"]*)"',
+            en.text,
+        )
+        self.assertIsNotNone(m_href, "Missing deep link for Festool CLEANTEC D27 to Makita BO5041")
+        deep_url = m_href.group(1).replace("&amp;", "&")
+        deep_resp = self.client.get(deep_url)
+        self.assertEqual(deep_resp.status_code, 200)
+
+        # Sitemap includes both NL and EN /adapters URLs
+        sm = self.client.get("/vacuum/sitemap.xml")
+        self.assertIn("/adapters?lang=nl", sm.text)
+        self.assertIn("/adapters?lang=en", sm.text)
+
 
 if __name__ == "__main__":
     unittest.main()

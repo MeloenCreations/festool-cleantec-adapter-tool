@@ -454,6 +454,7 @@ def _render_blog_shell(
       </a>
       <div class="top-actions">
         <a class="nav-link" href="{_esc(base)}/?lang={lang}">{"Configurator" if lang == "nl" else "Configurator"}</a>
+        <a class="nav-link" href="{_esc(base)}/adapters?lang={lang}">{"Alle adapters" if lang == "nl" else "All adapters"}</a>
         <a class="nav-link active" href="{_esc(base)}/blog?lang={lang}">{"Kennisbank" if lang == "nl" else "Blog"}</a>
         <a class="nav-link" href="{_esc(base)}/contact?lang={lang}">Contact</a>
         <div class="lang-links" aria-label="Language">
@@ -473,6 +474,7 @@ def _render_blog_shell(
       </div>
       <div class="footer-links">
         <a href="{_esc(base)}/?lang={lang}">Configurator</a>
+        <a href="{_esc(base)}/adapters?lang={lang}">{"Alle adapters" if lang == "nl" else "All adapters"}</a>
         <a href="{_esc(base)}/blog?lang={lang}">{"Kennisbank" if lang == "nl" else "Blog"}</a>
         <a href="{_esc(base)}/contact?lang={lang}">Contact</a>
         <a href="{_esc(base)}/voorwaarden?lang={lang}">{"Voorwaarden" if lang == "nl" else "Terms"}</a>
@@ -733,6 +735,7 @@ def render_sitemap_xml(settings: Settings) -> str:
             )
 
     add_bilingual("/", "/?lang=en", "2026-12-24", "weekly", "1.0")
+    add_bilingual("/adapters?lang=nl", "/adapters?lang=en", "2026-12-24", "weekly", "0.9")
     add_bilingual("/blog?lang=nl", "/blog?lang=en", "2026-12-24", "weekly", "0.9")
     for p in blog_data.list_posts():
         add_bilingual(

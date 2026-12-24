@@ -2483,6 +2483,7 @@
         guideBtnShort: "Meetgids",
         blogBtn: "Kennisbank",
         contactBtn: "Contact",
+        linkAdapters: "Alle adaptercombinaties",
         linkBlog: "Kennisbank & blog",
         backToBuilder: "Verder met bouwen",
         spec1: "Slagvast PETG (tot 75 °C)",
@@ -2691,6 +2692,7 @@
         guideBtnShort: "Guide",
         blogBtn: "Blog",
         contactBtn: "Contact",
+        linkAdapters: "All adapter combinations",
         linkBlog: "Blog & guides",
         backToBuilder: "Back to builder",
         spec1: "Tough industrial PETG (to 75 °C)",
@@ -3529,8 +3531,14 @@
         p.set("sh", fmt(appState.stopper_height));
       }
       if (appState.quantity > 1) p.set("qty", String(appState.quantity));
+      if (typeof selectedToolModel !== "undefined" && selectedToolModel) {
+        p.set("brand", selectedToolModel.brand);
+        p.set("model", selectedToolModel.model_number);
+      }
       return "?" + p.toString();
     }
+
+    let pendingUrlModel = null;
 
     function loadFromUrl() {
       const p = new URLSearchParams(location.search);
@@ -3559,6 +3567,9 @@
       if (num("sh") !== null) appState.stopper_height = num("sh");
       if (num("qty") !== null) appState.quantity = Math.max(1, Math.min(20, Math.floor(num("qty"))));
       if (p.get("checkout") === "1") appState.checkoutOpen = true;
+      if (p.get("brand") && p.get("model")) {
+        pendingUrlModel = { brand: p.get("brand").trim(), model: p.get("model").trim() };
+      }
     }
 
     function syncUrl() {
@@ -3734,6 +3745,7 @@
         <div class="seller-col">
           <h3>${c.linksHeading}</h3>
           <div class="footer-links">
+            <a href="${legalUrl("adapters")}">${c.linkAdapters}</a>
             <a href="${legalUrl("blog")}">${c.linkBlog}</a>
             <a href="${legalUrl("contact")}">${c.linkContact}</a>
             <a href="${legalUrl("voorwaarden")}">${c.linkTerms}</a>
@@ -4638,6 +4650,24 @@
         if (data && Array.isArray(data.models)) {
           toolModelsCatalog = data.models;
           renderModelPickerOptions();
+          if (pendingUrlModel) {
+            const matched = toolModelsCatalog.find(
+              (m) =>
+                m.brand.toLowerCase() === pendingUrlModel.brand.toLowerCase() &&
+                m.model_number.toLowerCase() === pendingUrlModel.model.toLowerCase()
+            );
+            if (matched) {
+              selectedToolModel = matched;
+              const brandSel = document.getElementById("bottom-brand-select");
+              const searchIn = document.getElementById("bottom-model-search");
+              if (brandSel) brandSel.value = matched.brand;
+              populateModelDropdown(matched.brand, matched.id);
+              if (searchIn) searchIn.value = `${matched.brand} ${matched.model_number}`;
+              renderModelSelectedBadge();
+              syncUrl();
+            }
+            pendingUrlModel = null;
+          }
         }
       } catch (e) { /* keep manual controls usable even offline */ }
     }
