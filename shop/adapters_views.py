@@ -14,7 +14,7 @@ from collections import defaultdict
 from typing import Any
 from urllib.parse import urlencode
 
-from shop import consent
+from shop import chrome, consent
 from shop.config import Settings
 
 TOP_CONNECTORS: list[dict[str, Any]] = [
@@ -43,7 +43,7 @@ TOP_CONNECTORS: list[dict[str, Any]] = [
         "short_nl": "Kärcher 35 mm",
         "short_en": "Kärcher 35 mm",
         "skip_brands": {"kärcher", "karcher"},
-        "params": {"preset": "karcher-wd-mv-dn35", "top": "tube", "td": "35", "ts": "outer", "tl": "30"},
+        "params": {"preset": "karcher-wd-mv-dn35", "top": "tube", "td": "35", "ts": "inner", "tl": "30"},
     },
     {
         "id": "miele35",
@@ -166,190 +166,91 @@ def build_combinations(
     return combos
 
 
-ADAPTERS_STYLE = """
-  :root {
-    --slate: #16202a;
-    --slate-mid: #22303e;
-    --slate-soft: #2e3f50;
-    --canvas: #f2f5f8;
-    --surface: #ffffff;
-    --well: #f7f9fb;
-    --ink: #131b23;
-    --muted: #526170;
-    --border: #d8e0e8;
-    --border-strong: #bcc8d4;
-    --cobalt: #1d5fd6;
-    --cobalt-dark: #154ab0;
-    --cobalt-wash: #ebf2fe;
-    --emerald: #0f7a52;
-    --emerald-wash: #e8f6f0;
-    --font-ui: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  html { scroll-behavior: smooth; }
-  body {
-    margin: 0;
-    background: var(--canvas);
-    color: var(--ink);
-    font: 15px/1.55 var(--font-ui);
-    -webkit-font-smoothing: antialiased;
-  }
-  a { color: var(--cobalt); }
-  .topbar {
-    background: var(--slate);
-    color: #fff;
-    border-bottom: 1px solid #263544;
-  }
-  .topbar-inner {
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 14px 20px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    text-decoration: none;
-    color: #fff;
-  }
-  .brand-mark {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: var(--slate-mid);
-    border: 1px solid var(--slate-soft);
-    display: grid;
-    place-items: center;
-    flex: none;
-  }
-  .brand-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
-  .brand-sub { font-size: 12px; color: #9eb0c2; }
-  .top-nav {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .nav-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
-    padding: 0 12px;
-    border-radius: 7px;
-    border: 1px solid var(--slate-soft);
-    background: var(--slate-mid);
-    color: #fff;
-    text-decoration: none;
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .nav-link:hover { background: var(--slate-soft); }
-  .nav-link.active { background: var(--cobalt); border-color: var(--cobalt); }
-  .lang-switch {
-    display: inline-flex;
-    border: 1px solid var(--slate-soft);
-    border-radius: 7px;
-    overflow: hidden;
-    background: var(--slate-mid);
-  }
-  .lang-switch a {
-    color: #9eb0c2;
-    text-decoration: none;
-    padding: 7px 11px;
-    font-size: 12.5px;
-    font-weight: 700;
-  }
-  .lang-switch a.active { background: var(--cobalt); color: #fff; }
+def catalog_summary(models: list[dict[str, Any]]) -> dict[str, Any]:
+    """Return live total combination count and per-brand combination counts."""
+    combos = build_combinations(models, lang="nl", base_prefix="")
+    counts: dict[str, int] = defaultdict(int)
+    for c in combos:
+        counts[c["brand"]] += 1
+    brands = [
+        {"brand": b, "count": counts[b]}
+        for b in sorted(counts.keys(), key=lambda s: s.lower())
+    ]
+    return {"total": len(combos), "brands": brands}
 
+
+ADAPTERS_STYLE = """
   .hero {
-    background: linear-gradient(180deg, #1b2836 0%, #16202a 100%);
-    color: #fff;
-    padding: 28px 20px 30px;
-    border-bottom: 1px solid #263544;
+    background: var(--paper);
+    color: var(--ink);
+    padding: clamp(32px, 4.5vw, 56px) var(--gutter);
+    border-bottom: var(--rule);
   }
-  .hero-inner { max-width: 1120px; margin: 0 auto; }
   .hero-kicker {
     display: inline-block;
-    font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+    font: 600 13px/1.2 var(--font-num);
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #4ee6ae;
-    margin-bottom: 8px;
+    color: var(--green);
+    margin-bottom: 10px;
   }
   .hero h1 {
     margin: 0;
-    font-size: clamp(24px, 3.2vw, 34px);
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    line-height: 1.18;
+    font: 600 clamp(36px, 4.2vw, 56px)/1.02 var(--font-head);
+    letter-spacing: -0.015em;
+    max-width: 22ch;
   }
   .hero p {
-    margin: 10px 0 0;
-    max-width: 72ch;
-    color: #c2d0de;
-    font-size: 15px;
-    line-height: 1.55;
+    margin: 12px 0 0;
+    max-width: 68ch;
+    color: var(--ink-2);
+    font-size: 18px;
+    line-height: 1.5;
   }
 
-  main { max-width: 1120px; margin: 0 auto; padding: 22px 20px 56px; }
+  main { padding: clamp(24px, 4vw, 44px) var(--gutter) 64px; }
   .filter-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px;
-    margin-bottom: 20px;
+    background: var(--panel);
+    border: var(--rule);
+    padding: 18px;
+    margin-bottom: 24px;
   }
   .search-input {
     width: 100%;
-    min-height: 44px;
-    padding: 10px 14px;
-    border-radius: 9px;
-    border: 1px solid var(--border-strong);
+    height: 52px;
+    padding: 0 14px;
+    border: var(--rule);
     font: inherit;
-    font-size: 15px;
+    font-size: 17px;
     color: var(--ink);
-    background: #fff;
+    background: var(--field);
   }
-  .search-input:focus { outline: none; border-color: var(--cobalt); box-shadow: 0 0 0 3px var(--cobalt-wash); }
   .pill-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 7px;
+    gap: 8px;
     margin-top: 12px;
   }
-  .pill-btn, .brand-jump {
+  .pill-btn {
     display: inline-flex;
     align-items: center;
-    min-height: 36px;
-    padding: 0 12px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--well);
+    min-height: 40px;
+    padding: 0 13px;
+    border: 1.5px solid var(--tile-line);
+    background: var(--field);
     color: var(--ink);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
+    font: 500 15px/1 var(--font-body);
     cursor: pointer;
-    text-decoration: none;
   }
-  .pill-btn:hover, .brand-jump:hover { border-color: var(--cobalt); color: var(--cobalt); }
-  .pill-btn.active { background: var(--slate); border-color: var(--slate); color: #fff; }
-  .count-note { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .pill-btn:hover { border-color: var(--ink); }
+  .pill-btn.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .count-note { margin-top: 12px; font: 500 15px/1.4 var(--font-body); color: var(--ink-2-panel); }
 
   .brand-section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px 20px 20px;
-    margin-bottom: 18px;
+    background: var(--field);
+    border: var(--rule);
+    padding: 20px 22px 24px;
+    margin-bottom: 20px;
   }
   .brand-section-head {
     display: flex;
@@ -358,190 +259,161 @@ ADAPTERS_STYLE = """
     gap: 12px;
     flex-wrap: wrap;
     padding-bottom: 12px;
-    margin-bottom: 14px;
-    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+    border-bottom: var(--rule);
   }
   .brand-section h2 {
     margin: 0;
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: var(--slate);
+    font: 600 26px/1.15 var(--font-head);
+    color: var(--ink);
   }
-  .brand-meta { font-size: 13px; color: var(--muted); }
+  .brand-meta { font-size: 15px; color: var(--ink-2); }
 
   .combo-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 12px;
   }
   .combo-card {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--well);
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1.5px solid var(--tile-line);
+    background: var(--paper);
     text-decoration: none;
     color: var(--ink);
-    transition: border-color 0.12s ease, background 0.12s ease;
   }
   .combo-card:hover {
-    border-color: var(--cobalt);
-    background: var(--cobalt-wash);
+    border-color: var(--ink);
+    background: var(--orange-tint);
+    color: var(--ink);
   }
   .combo-info { min-width: 0; }
   .combo-title {
-    font-size: 14.5px;
-    font-weight: 700;
-    color: var(--slate);
-    line-height: 1.3;
+    font: 600 18px/1.25 var(--font-head);
+    color: var(--ink);
   }
   .combo-sub {
-    margin-top: 3px;
-    font-size: 12.5px;
-    color: var(--muted);
+    margin-top: 4px;
+    font-size: 15px;
+    color: var(--ink-2);
     line-height: 1.4;
   }
-  .combo-sub .mono { font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
+  .combo-sub .mono { font-family: var(--font-num); font-weight: 600; color: var(--ink); }
   .combo-badges {
-    margin-top: 6px;
+    margin-top: 8px;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
   }
   .combo-badge {
     display: inline-flex;
     align-items: center;
     padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    font-weight: 700;
-    background: #fff;
-    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--field);
+    border: 1px solid var(--tile-line);
     color: var(--ink);
   }
   .combo-badge.warn {
-    background: #fdf3e7;
-    border-color: #f0d4b2;
-    color: #96490b;
+    background: var(--panel);
+    border-color: var(--ink);
+    color: var(--ink);
   }
   .combo-badge.price {
-    background: var(--emerald-wash);
-    border-color: #b8e2cc;
-    color: var(--emerald);
-    font-family: var(--font-mono);
+    background: var(--field);
+    border-color: var(--green);
+    color: var(--green);
+    font-family: var(--font-num);
   }
-  .empty-state {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 24px 20px;
-    text-align: center;
-    margin-bottom: 18px;
-  }
-  .empty-state h2 { margin: 0 0 6px; font-size: 18px; color: var(--slate); }
-  .empty-state p { margin: 0 auto 14px; max-width: 54ch; font-size: 14px; color: var(--muted); }
-  .empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
-  .btn-outline {
-    display: inline-flex;
-    align-items: center;
-    min-height: 42px;
-    padding: 0 16px;
-    border-radius: 8px;
-    background: var(--well);
-    border: 1px solid var(--border-strong);
-    color: var(--slate);
-    text-decoration: none;
-    font-weight: 700;
-    font-size: 14px;
-    cursor: pointer;
-    font-family: inherit;
-  }
-  .btn-outline:hover { border-color: var(--cobalt); color: var(--cobalt); }
   .combo-cta {
     flex: none;
-    padding: 7px 11px;
-    border-radius: 7px;
-    background: #fff;
-    border: 1px solid var(--border-strong);
-    color: var(--cobalt);
-    font-size: 12.5px;
-    font-weight: 700;
+    padding: 9px 14px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 14px;
+    font-weight: 600;
     white-space: nowrap;
   }
-  .combo-card:hover .combo-cta { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+  .combo-card:hover .combo-cta { background: var(--orange); color: var(--ink); }
 
-  .cta-banner {
-    background: var(--slate);
-    color: #fff;
-    border-radius: 12px;
-    padding: 20px 22px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 14px;
-    margin-top: 22px;
+  .empty-state {
+    background: var(--panel);
+    border: var(--rule);
+    padding: 28px 22px;
+    text-align: center;
+    margin-bottom: 20px;
   }
-  .cta-banner h2 { margin: 0 0 4px; font-size: 18px; color: #fff; }
-  .cta-banner p { margin: 0; color: #b7c6d4; font-size: 14px; max-width: 58ch; }
-  .cta-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .empty-state h2 { margin: 0 0 8px; font: 600 26px/1.15 var(--font-head); color: var(--ink); }
+  .empty-state p { margin: 0 auto 16px; max-width: 54ch; font-size: 16px; color: var(--ink-2-panel); }
+  .empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
   .btn-primary {
     display: inline-flex;
     align-items: center;
-    min-height: 42px;
-    padding: 0 16px;
-    border-radius: 8px;
-    background: var(--cobalt);
-    color: #fff;
-    text-decoration: none;
-    font-weight: 700;
-    font-size: 14px;
-  }
-  .btn-primary:hover { background: var(--cobalt-dark); }
-  .btn-ghost {
-    display: inline-flex;
-    align-items: center;
-    min-height: 42px;
-    padding: 0 16px;
-    border-radius: 8px;
-    background: var(--slate-mid);
-    border: 1px solid var(--slate-soft);
-    color: #fff;
+    min-height: 48px;
+    padding: 0 20px;
+    background: var(--orange);
+    border: var(--rule);
+    color: var(--ink);
     text-decoration: none;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 16px;
   }
-  .btn-ghost:hover { background: var(--slate-soft); }
+  .btn-primary:hover { background: #ff7935; color: var(--ink); }
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 18px;
+    background: var(--field);
+    border: var(--rule);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .btn-outline:hover { background: var(--ink); color: var(--paper); }
 
-  footer {
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 0 20px 36px;
-    font-size: 13px;
-    color: var(--muted);
+  .cta-banner {
+    background: var(--ink);
+    color: var(--paper);
+    border: var(--rule);
+    padding: 28px 24px;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 10px;
+    align-items: center;
+    gap: 16px;
+    margin-top: 24px;
   }
-  footer a { color: var(--muted); text-decoration: none; margin-right: 12px; }
-  footer a:hover { color: var(--cobalt); text-decoration: underline; }
+  .cta-banner h2 { margin: 0 0 6px; font: 600 28px/1.1 var(--font-head); color: var(--paper); }
+  .cta-banner p { margin: 0; color: #C9CBC4; font-size: 16px; max-width: 58ch; }
+  .cta-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 18px;
+    background: transparent;
+    border: 1.5px solid var(--paper);
+    color: var(--paper);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .btn-ghost:hover { color: var(--orange-on-dark); border-color: var(--orange-on-dark); }
 
-  @media (max-width: 780px) {
+  @media (max-width: 820px) {
     .combo-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 600px) {
-    .topbar-inner { padding: 12px 14px; }
-    .hero { padding: 20px 14px 22px; }
-    main { padding: 14px 12px 44px; }
-    .filter-panel, .brand-section { padding: 14px 12px; }
-    .combo-card { flex-direction: column; align-items: flex-start; gap: 8px; padding: 11px 12px; }
-    .combo-cta { align-self: flex-start; }
+    .filter-panel, .brand-section { padding: 14px; }
+    .combo-card { flex-direction: column; align-items: flex-start; gap: 10px; }
   }
 """
 
@@ -711,11 +583,7 @@ def render_adapters_directory(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#16202a">
-  <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
-  <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
-  <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
+  <meta name="theme-color" content="#F1F0EB">
   <title>{_esc(title)}</title>
   <meta name="description" content="{_esc(description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
@@ -735,45 +603,22 @@ def render_adapters_directory(
   <meta name="twitter:description" content="{_esc(description)}">
   <meta name="twitter:image" content="{_esc(og_image)}">
   <script type="application/ld+json">{safe_ld}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>{ADAPTERS_STYLE}</style>
+{chrome.render_font_links(base)}
+  <style>{chrome.CHROME_CSS}{ADAPTERS_STYLE}</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="{_esc(base)}/?lang={lang}">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M5 4h14v5l-3 3v8H8v-8L5 9V4z" stroke="#4EE6AE" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M9 4v4.2M15 4v4.2" stroke="#8FB8FF" stroke-width="1.4"/>
-          </svg>
-        </span>
-        <div>
-          <div class="brand-name">vacuumadapter.com</div>
-          <div class="brand-sub">by {_esc(settings.shop_company_name)}</div>
-        </div>
-      </a>
-      <nav class="top-nav">
-        <a class="nav-link" href="{_esc(base)}/?lang={lang}">{"Configurator" if nl else "Builder"}</a>
-        <a class="nav-link active" href="{_esc(base)}/adapters?lang={lang}">{"Alle adapters" if nl else "All adapters"}</a>
-        <a class="nav-link" href="{_esc(base)}/blog?lang={lang}">{"Kennisbank" if nl else "Blog"}</a>
-        <a class="nav-link" href="{_esc(base)}/contact?lang={lang}">Contact</a>
-        <div class="lang-switch" role="group" aria-label="Language">
-          <a href="{_esc(base)}/adapters?lang=nl" class="{"active" if nl else ""}">NL</a>
-          <a href="{_esc(base)}/adapters?lang=en" class="{"active" if not nl else ""}">EN</a>
-        </div>
-      </nav>
-    </div>
-  </header>
+  {chrome.render_site_header(
+      settings=settings,
+      lang=lang,
+      active="adapters",
+      switch_nl_href=f"{base}/adapters?lang=nl",
+      switch_en_href=f"{base}/adapters?lang=en",
+  )}
 
   <section class="hero">
-    <div class="hero-inner">
-      <div class="hero-kicker">{_esc(kicker)}</div>
-      <h1>{_esc(h1)}</h1>
-      <p>{_esc(lead)}</p>
-    </div>
+    <div class="hero-kicker">{_esc(kicker)}</div>
+    <h1>{_esc(h1)}</h1>
+    <p>{_esc(lead)}</p>
   </section>
 
   <main>
@@ -808,19 +653,7 @@ def render_adapters_directory(
     </section>
   </main>
 
-  <footer>
-    <div>
-      <a href="{_esc(base)}/?lang={lang}">vacuumadapter.com</a>
-      <a href="{_esc(base)}/adapters?lang={lang}">{"Alle adapters" if nl else "All adapters"}</a>
-      <a href="{_esc(base)}/blog?lang={lang}">{"Kennisbank" if nl else "Blog"}</a>
-      <a href="{_esc(base)}/contact?lang={lang}">Contact</a>
-      <a href="{_esc(base)}/voorwaarden?lang={lang}">{"Voorwaarden" if nl else "Terms"}</a>
-      <a href="{_esc(base)}/retour-en-pasgarantie?lang={lang}">{"Pasgarantie" if nl else "Fit guarantee"}</a>
-      <a href="{_esc(base)}/privacy?lang={lang}">Privacy</a>
-      <a href="#cookie-settings" onclick="window.openCookieSettings&&window.openCookieSettings();return false;">{"Cookie-instellingen" if nl else "Cookie settings"}</a>
-    </div>
-    <div>{_esc(settings.shop_company_name)} · Den Haag · KvK {_esc(settings.shop_kvk)}</div>
-  </footer>
+  {chrome.render_site_footer(settings=settings, lang=lang)}
   {consent.render_consent_widget(base_prefix=base, lang=lang)}
 
   <script>
@@ -837,7 +670,37 @@ def render_adapters_directory(
       let activeTop = "all";
       let activeBrand = "all";
 
-      function applyFilter() {{
+      function initFromUrl() {{
+        const params = new URLSearchParams(location.search);
+        const rawBrand = (params.get("brand") || "").trim().toLowerCase();
+        const rawTop = (params.get("top") || "").trim().toLowerCase();
+        const rawQ = (params.get("q") || "").trim();
+        if (rawBrand) {{
+          const match = brandPills.find((b) => (b.dataset.brand || "") === rawBrand);
+          if (match) activeBrand = rawBrand;
+        }}
+        if (rawTop) {{
+          const matchTop = topPills.find((b) => (b.dataset.top || "") === rawTop);
+          if (matchTop) activeTop = rawTop;
+        }}
+        if (rawQ) searchEl.value = rawQ;
+        topPills.forEach((b) => b.classList.toggle("active", (b.dataset.top || "all") === activeTop));
+        brandPills.forEach((b) => b.classList.toggle("active", (b.dataset.brand || "all") === activeBrand));
+      }}
+
+      function syncFilterUrl() {{
+        try {{
+          const params = new URLSearchParams(location.search);
+          if (activeBrand !== "all") params.set("brand", activeBrand); else params.delete("brand");
+          if (activeTop !== "all") params.set("top", activeTop); else params.delete("top");
+          const qVal = (searchEl.value || "").trim();
+          if (qVal) params.set("q", qVal); else params.delete("q");
+          const qs = params.toString();
+          history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
+        }} catch (_) {{}}
+      }}
+
+      function applyFilter(updateUrl) {{
         const tokens = (searchEl.value || "").trim().toLowerCase().split(/\\s+/).filter(Boolean);
         let shown = 0;
         cards.forEach((card) => {{
@@ -857,13 +720,14 @@ def render_adapters_directory(
         noteEl.textContent = isNl
           ? `Toont ${{shown}} van ${{cards.length}} adaptercombinaties`
           : `Showing ${{shown}} of ${{cards.length}} adapter combinations`;
+        if (updateUrl) syncFilterUrl();
       }}
 
       topPills.forEach((btn) => {{
         btn.addEventListener("click", () => {{
           activeTop = btn.dataset.top || "all";
           topPills.forEach((b) => b.classList.toggle("active", b === btn));
-          applyFilter();
+          applyFilter(true);
         }});
       }});
       brandPills.forEach((btn) => {{
@@ -871,7 +735,7 @@ def render_adapters_directory(
           const picked = btn.dataset.brand || "all";
           activeBrand = (picked !== "all" && activeBrand === picked) ? "all" : picked;
           brandPills.forEach((b) => b.classList.toggle("active", (b.dataset.brand || "all") === activeBrand));
-          applyFilter();
+          applyFilter(true);
         }});
       }});
       if (resetBtn) {{
@@ -881,12 +745,13 @@ def render_adapters_directory(
           activeBrand = "all";
           topPills.forEach((b) => b.classList.toggle("active", b.dataset.top === "all"));
           brandPills.forEach((b) => b.classList.toggle("active", b.dataset.brand === "all"));
-          applyFilter();
+          applyFilter(true);
           searchEl.focus();
         }});
       }}
-      searchEl.addEventListener("input", applyFilter);
-      applyFilter();
+      searchEl.addEventListener("input", () => applyFilter(true));
+      initFromUrl();
+      applyFilter(false);
     }})();
   </script>
 </body>

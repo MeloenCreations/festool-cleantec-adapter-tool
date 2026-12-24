@@ -42,45 +42,40 @@ def render_consent_widget(*, base_prefix: str = "", lang: str = "nl", gtm_id: st
 <style>
   .consent-banner {{
     position: fixed;
-    left: 16px;
-    right: 16px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 95;
-    max-width: 720px;
-    margin: 0 auto;
-    background: #16202a;
-    color: #f3f6f9;
-    border: 1px solid #32465a;
-    border-radius: 12px;
-    padding: 14px 16px;
-    box-shadow: 0 14px 36px rgba(10, 18, 28, 0.36);
+    background: #1C1F1D;
+    color: #F1F0EB;
+    border-top: 1.5px solid #FF6314;
+    padding: 14px clamp(16px, 4.5vw, 64px) calc(14px + env(safe-area-inset-bottom, 0px));
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    font: 13.5px/1.45 "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    gap: 12px 24px;
+    font: 15px/1.45 'Barlow', system-ui, sans-serif;
   }}
   .consent-banner[hidden] {{ display: none !important; }}
-  .consent-copy {{ flex: 1 1 320px; min-width: 0; }}
-  .consent-copy strong {{ display: block; font-size: 14px; color: #ffffff; margin-bottom: 3px; }}
-  .consent-copy a {{ color: #8fb8ff; text-decoration: underline; }}
-  .consent-actions {{ display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }}
+  .consent-copy {{ flex: 1 1 340px; min-width: 0; }}
+  .consent-copy strong {{ display: inline; font-weight: 600; color: #F1F0EB; margin-right: 6px; }}
+  .consent-copy a {{ color: #FF8A4D; text-decoration: underline; text-underline-offset: 3px; }}
+  .consent-actions {{ display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }}
   .consent-btn {{
-    min-height: 38px;
-    padding: 0 13px;
-    border-radius: 8px;
-    font: 600 13px/1 inherit;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 0;
+    font: 600 15px/1 'Barlow', system-ui, sans-serif;
     cursor: pointer;
-    border: 1px solid #3b5066;
-    background: #22303e;
-    color: #ffffff;
+    border: 1.5px solid #F1F0EB;
+    background: transparent;
+    color: #F1F0EB;
   }}
-  .consent-btn:hover {{ background: #2e3f50; }}
-  .consent-btn.primary {{ background: #1d5fd6; border-color: #1d5fd6; }}
-  .consent-btn.primary:hover {{ background: #154ab0; }}
-  @media (max-width: 560px) {{
-    .consent-banner {{ left: 10px; right: 10px; padding: 13px 14px; }}
+  .consent-btn:hover {{ border-color: #FF8A4D; color: #FF8A4D; }}
+  .consent-btn.primary {{ background: #FF6314; border-color: #FF6314; color: #1C1F1D; }}
+  .consent-btn.primary:hover {{ background: #ff7935; border-color: #ff7935; color: #1C1F1D; }}
+  @media (max-width: 600px) {{
     .consent-actions {{ width: 100%; display: grid; grid-template-columns: 1fr 1fr; }}
     .consent-btn {{ text-align: center; }}
   }}

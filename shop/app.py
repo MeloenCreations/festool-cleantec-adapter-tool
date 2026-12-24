@@ -27,7 +27,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 
 import generate
-from shop import adapters_views, admin_views, blog_data, blog_views, domain, legal_views
+from shop import adapters_views, admin_views, blog_data, blog_views, domain, guide_views, legal_views
 from shop.config import ROOT, Settings
 from shop.db import OrderStore
 from shop.mailer import Mailer
@@ -370,12 +370,15 @@ def create_app(
 
     @router.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def index_page(lang: str = "nl") -> HTMLResponse:
+        active_models = store.list_tool_models(active_only=True)
+        cat_sum = adapters_views.catalog_summary(active_models)
         return HTMLResponse(
             generate.build_page(
                 seller=cfg.seller_dict(),
                 lang=lang,
                 public_base_url=cfg.public_base_url,
                 path_prefix=cfg.external_path_prefix,
+                catalog_summary=cat_sum,
             )
         )
 
@@ -404,6 +407,10 @@ def create_app(
     async def adapters_directory_page(lang: str = "nl") -> HTMLResponse:
         models = store.list_tool_models(active_only=True)
         return HTMLResponse(adapters_views.render_adapters_directory(models, cfg, lang))
+
+    @router.api_route("/meetgids", methods=["GET", "HEAD"], response_class=HTMLResponse)
+    async def measuring_guide_page(lang: str = "nl") -> HTMLResponse:
+        return HTMLResponse(guide_views.render_measuring_guide_page(cfg, lang))
 
     @router.api_route("/blog", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def blog_index_page(lang: str = "nl", cat: str = "") -> HTMLResponse:

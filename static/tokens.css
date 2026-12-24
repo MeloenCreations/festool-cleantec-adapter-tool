@@ -1,0 +1,39 @@
+:root {
+  /* Colour */
+  --paper: #F1F0EB;        /* page background */
+  --panel: #E5E6E1;        /* drawing and order panel */
+  --field: #FBFAF7;        /* inputs, tiles, label plates */
+  --ink: #1C1F1D;          /* text, rules, selected toggle, dark sections */
+  --ink-2: #5A5E58;        /* secondary text on paper and field */
+  --ink-2-panel: #4F534D;  /* secondary text on panel */
+  --tile-line: #7F8179;    /* border of an unselected tile */
+  --hairline: #BDBBB0;     /* decorative divider only */
+  --orange: #FF6314;       /* primary action, active dimension */
+  --orange-tint: #FFD9C4;  /* selected tile */
+  --orange-on-dark: #FF8A4D; /* link on ink */
+  --orange-text: #B23A00;  /* link hover on paper */
+  --green: #23613A;        /* confirmations only */
+  --part: #A9B8BD;         /* customer's own hose or tube, 60% opacity in the drawing */
+  --part-line: #5E7078;
+  --grid: #BCC1B8;
+
+  /* Type */
+  --font-body: 'Barlow', system-ui, sans-serif;
+  --font-head: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
+  --font-num: 'IBM Plex Mono', ui-monospace, monospace;
+  --h1: clamp(46px, 5vw, 72px);
+  --h2: clamp(34px, 3.2vw, 46px);
+  --h3: 26px;
+  --price: 52px;
+  --lead: 20px;
+  --body: 17px;
+  --small: 15px;
+
+  /* Shape and space */
+  --rule: 1.5px solid var(--ink);
+  --radius: 0;
+  --gutter: clamp(20px, 4.5vw, 64px);
+  --section-y: clamp(48px, 6vw, 88px);
+  --control-h: 52px;
+  --cta-h: 60px;
+}

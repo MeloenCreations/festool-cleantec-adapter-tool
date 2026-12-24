@@ -6,17 +6,23 @@ import html
 import json
 from typing import Any
 
-from shop import consent
+from shop import chrome, consent
 from shop.config import Settings
 
 LEGAL_STYLE = """
   :root {
-    --ink: #131b23; --muted: #526170; --line: #d8e0e8;
-    --paper: #f2f5f8; --card: #ffffff; --well: #f7f9fb;
-    --slate: #16202a; --cobalt: #1d5fd6; --cobalt-dark: #154ab0; --cobalt-wash: #ebf2fe;
-    --emerald: #0f7a52; --emerald-wash: #e8f6f0;
-    --amber: #b85d14; --amber-wash: #fdf3e7;
+    --ink: #1C1F1D; --muted: #5A5E58; --line: #7F8179;
+    --paper: #F1F0EB; --card: #FBFAF7; --well: #E5E6E1;
+    --slate: #1C1F1D; --cobalt: #1C1F1D; --cobalt-dark: #B23A00; --cobalt-wash: #FFD9C4;
+    --emerald: #23613A; --emerald-wash: #E5E6E1;
+    --amber: #B23A00; --amber-wash: #FFD9C4;
   }
+  .card, .doc-nav a, .callout, .summary-tile, .contact-form, .cf-field input, .cf-field select, .cf-field textarea, .cf-submit { border-radius: 0 !important; }
+  .card { border: 1.5px solid #1C1F1D !important; }
+  .card h1, .card h2 { font-family: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif !important; }
+  .cf-submit { background: #FF6314 !important; color: #1C1F1D !important; border: 1.5px solid #1C1F1D !important; }
+  .cf-submit:hover { background: #ff7935 !important; }
+  .doc-nav a.active { background: #1C1F1D !important; border-color: #1C1F1D !important; color: #F1F0EB !important; }
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -325,7 +331,7 @@ def _render_shell(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#16202a">
+  <meta name="theme-color" content="#F1F0EB">
   <title>{_esc(title)} — vacuumadapter.com</title>
   <meta name="description" content="{_esc(meta_desc)}">
   <meta name="robots" content="index, follow, max-image-preview:large">
@@ -342,44 +348,24 @@ def _render_shell(
   <meta property="og:locale" content="{"en_US" if lang == "en" else "nl_NL"}">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{safe_ld}</script>
-  <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
-  <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
-  <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>{LEGAL_STYLE}</style>
+{chrome.render_font_links(base)}
+  <style>{chrome.CHROME_CSS}{LEGAL_STYLE}</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="{_esc(base)}/?lang={lang}">
-        <span class="brand-mark">MC</span>
-        <span>
-          <span class="brand-name">{_esc(settings.shop_company_name)}</span>
-          <span class="brand-sub"> · {_esc(sub_label)}</span>
-        </span>
-      </a>
-      <div class="top-actions">
-        <a class="back-btn" href="{_esc(base)}/?lang={lang}">← {_esc(back_label)}</a>
-        <div class="lang-links" role="group" aria-label="Language">
-          <a href="{_esc(base)}{current_path}?lang=nl" class="{"active" if lang == "nl" else ""}">NL</a>
-          <a href="{_esc(base)}{current_path}?lang=en" class="{"active" if lang == "en" else ""}">EN</a>
-        </div>
-      </div>
-    </div>
-  </header>
+  {chrome.render_site_header(
+      settings=settings,
+      lang=lang,
+      active="contact" if active_slug == "contact" else "",
+      switch_nl_href=f"{base}{current_path}?lang=nl",
+      switch_en_href=f"{base}{current_path}?lang=en",
+  )}
   <main>
     <nav class="doc-nav" aria-label="Shop info">{nav_html}</nav>
     <article class="card">
       {body_html}
     </article>
-    <div class="footer-meta">
-      <span>{_esc(seller_foot)}</span>
-      <span><a href="mailto:{_esc(settings.shop_support_email)}">{_esc(settings.shop_support_email)}</a> · <a href="#cookie-settings" onclick="window.openCookieSettings&&window.openCookieSettings();return false;">{"Cookie-instellingen" if lang == "nl" else "Cookie settings"}</a></span>
-    </div>
   </main>
+  {chrome.render_site_footer(settings=settings, lang=lang)}
   {consent.render_consent_widget(base_prefix=base, lang=lang)}
 </body>
 </html>"""

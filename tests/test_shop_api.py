@@ -459,8 +459,9 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertIn("MeloenCreations", root_html)
         self.assertIn("12345678", root_html)  # test settings KvK injected dynamically
         self.assertIn("checkout-summary", root_html)
-        self.assertIn("Binnen- / buitendiameter onder", root_html)
-        self.assertIn('href="/static/favicon.svg"', root_html)
+        self.assertIn("Stofzuigerkant, geprint", root_html)
+        self.assertIn("Machinekant, geprint", root_html)
+        self.assertIn('href="/vacuum/static/favicon.svg"', root_html)
         self.assertIn("GTM-PLHG9L2K", root_html)
         self.assertNotIn('<script async src="https://www.googletagmanager.com/gtm.js', root_html)
         for icon_path in ("/favicon.ico", "/apple-touch-icon.png", "/static/favicon.svg", "/static/favicon-32x32.png"):
@@ -1304,12 +1305,12 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertEqual(bo5041["diameter_mm"], 31.0)
         self.assertEqual(bo5041["measurement"], "inner")
 
-        # 2) Homepage configurator includes bottom search + brand/model dropdowns
+        # 2) Homepage configurator includes accessible hero & bottom model search comboboxes
         home = self.client.get("/vacuum/")
         self.assertEqual(home.status_code, 200)
+        self.assertIn('id="hero-search"', home.text)
         self.assertIn('id="bottom-model-search"', home.text)
-        self.assertIn('id="bottom-brand-select"', home.text)
-        self.assertIn('id="bottom-model-select"', home.text)
+        self.assertIn('id="bottom-model-results"', home.text)
 
         # 3) /admin/models requires auth and displays editable catalog
         self.assertEqual(self.client.get("/vacuum/admin/models").status_code, 401)
@@ -1505,14 +1506,14 @@ class ShopEndToEndTests(unittest.TestCase):
         # 1.1 Clear connection labels & live printed readout
         home = self.client.get("/vacuum/")
         self.assertEqual(home.status_code, 200)
-        self.assertIn("Adapter schuift over uw aansluiting", home.text)
-        self.assertIn("Adapter schuift in uw slang of mof", home.text)
-        self.assertIn("Adapter slides over your port", home.text)
-        self.assertIn("Adapter slides into your hose or cuff", home.text)
+        self.assertIn("Schuift eroverheen", home.text)
+        self.assertIn("Schuift erin", home.text)
+        self.assertIn("Slides over", home.text)
+        self.assertIn("Slides in", home.text)
         self.assertNotIn("U meet de buitenkant (binnen Ø)", home.text)
         self.assertNotIn("U meet de binnenkant (buiten Ø)", home.text)
-        self.assertIn('id="top-printed-readout"', home.text)
-        self.assertIn('id="bottom-printed-readout"', home.text)
+        self.assertIn('id="dl-vac-val"', home.text)
+        self.assertIn('id="dl-mac-val"', home.text)
 
         # 1.2 Finished printed adapter photos served & linked
         self.assertIn('id="finished-examples"', home.text)
@@ -1527,6 +1528,7 @@ class ShopEndToEndTests(unittest.TestCase):
         # 1.3 No unconditional GTM script anywhere; consent banner & accurate privacy policy
         for pub_path in (
             "/vacuum/",
+            "/vacuum/meetgids?lang=nl",
             "/vacuum/adapters?lang=nl",
             "/vacuum/blog?lang=nl",
             "/vacuum/contact?lang=nl",
@@ -1559,13 +1561,13 @@ class ShopEndToEndTests(unittest.TestCase):
             self.assertIn("VAC-2026-0001", r.text)
 
         # 1.5 NL-only shipping notice next to price & before checkout address form
-        self.assertIn("Verzending alleen in Nederland (PostNL)", home.text)
+        self.assertIn("Verzending alleen in Nederland", home.text)
         self.assertIn('id="checkout-nl-banner"', home.text)
 
         # 2 & 3 Catalogue links on homepage + fixed /adapters filters, card text & empty state
-        self.assertIn('id="tab-adapters"', home.text)
-        self.assertIn("Kies merk en model", home.text)
-        self.assertIn("Weet u merk en model?", home.text)
+        self.assertIn('id="nav-adapters"', home.text)
+        self.assertIn('id="btn-all-combos"', home.text)
+        self.assertIn("Merk en model bekend?", home.text)
 
         ad_nl = self.client.get("/vacuum/adapters?lang=nl")
         self.assertEqual(ad_nl.status_code, 200)
@@ -1578,9 +1580,79 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertIn('id="adapter-empty-state"', ad_nl.text)
 
         # 4 Sticky mobile price + order summary above address + required terms checkbox
-        self.assertIn('id="mp-price"', home.text)
+        self.assertIn('id="mob-price"', home.text)
         self.assertIn('id="c-terms-accept"', home.text)
         self.assertLess(home.text.index('id="checkout-summary"'), home.text.index('id="c-name"'))
+
+    def test_design_handoff_acceptance_checks(self):
+        import re
+
+        # 1) Self-hosted fonts & design tokens served and preloaded; no CDN fonts or prototype runtime.js
+        for asset in (
+            "/vacuum/static/tokens.css",
+            "/vacuum/static/fonts/fonts.css",
+            "/vacuum/static/fonts/barlow-latin-400-normal.woff2",
+            "/vacuum/static/fonts/barlow-semi-condensed-latin-600-normal.woff2",
+            "/vacuum/static/fonts/ibm-plex-mono-latin-500-normal.woff2",
+        ):
+            r = self.client.get(asset)
+            self.assertEqual(r.status_code, 200, f"{asset} failed")
+            self.assertGreater(len(r.content), 200)
+
+        for pub_path in (
+            "/vacuum/",
+            "/vacuum/meetgids?lang=nl",
+            "/vacuum/meetgids?lang=en",
+            "/vacuum/adapters?lang=nl",
+            "/vacuum/blog?lang=nl",
+            "/vacuum/contact?lang=nl",
+            "/vacuum/privacy?lang=nl",
+        ):
+            r = self.client.get(pub_path)
+            self.assertEqual(r.status_code, 200, f"{pub_path} failed")
+            self.assertIn('<meta name="theme-color" content="#F1F0EB">', r.text)
+            self.assertNotIn("fonts.googleapis.com", r.text)
+            self.assertNotIn("runtime.js", r.text)
+
+        # 2) Live catalog summary injected on homepage matches live SQLite models
+        home = self.client.get("/vacuum/").text
+        self.assertNotIn("___CATALOG_JSON___", home)
+        self.assertNotIn("___BASE_PREFIX___", home)
+        m_cat = re.search(r'<script type="application/json" id="catalog-summary-data">(.*?)</script>', home, re.S)
+        self.assertIsNotNone(m_cat)
+        cat_data = json.loads(m_cat.group(1))
+        self.assertGreaterEqual(cat_data["total"], 150)
+        brand_names = [b["brand"] for b in cat_data["brands"]]
+        self.assertIn("Makita", brand_names)
+        self.assertIn("Bosch Professional", brand_names)
+
+        # 3) Dedicated /meetgids bilingual illustrated guide with all 6 photos + HowTo JSON-LD + sitemap
+        for lang in ("nl", "en"):
+            g = self.client.get(f"/vacuum/meetgids?lang={lang}")
+            self.assertEqual(g.status_code, 200)
+            self.assertIn('"@type": "HowTo"', g.text)
+            for fname in (
+                "slides-over.png",
+                "slides-in.png",
+                "tapered-port.png",
+                "ruler-fallback.png",
+                "cleantec-d27.png",
+                "dyson-v6.png",
+            ):
+                self.assertIn(f"/static/guide/{fname}", g.text)
+                img_r = self.client.get(f"/vacuum/static/guide/{fname}")
+                self.assertEqual(img_r.status_code, 200, f"{fname} missing")
+        sm = self.client.get("/vacuum/sitemap.xml").text
+        self.assertIn("/meetgids?lang=nl", sm)
+        self.assertIn("/meetgids?lang=en", sm)
+
+        # 4) Kärcher consistency (ts=inner on /adapters matching karcher-wd-mv-dn35 preset) & URL filter support
+        ad = self.client.get("/vacuum/adapters?lang=nl&brand=makita")
+        self.assertEqual(ad.status_code, 200)
+        self.assertIn("preset=karcher-wd-mv-dn35&amp;top=tube&amp;td=35&amp;ts=inner&amp;tl=30", ad.text)
+        self.assertNotIn("preset=karcher-wd-mv-dn35&amp;top=tube&amp;td=35&amp;ts=outer", ad.text)
+        self.assertIn('params.get("brand")', ad.text)
+        self.assertIn('params.get("top")', ad.text)
 
 
 if __name__ == "__main__":

@@ -6,16 +6,21 @@ import html
 import json
 from typing import Any
 
-from shop import blog_data, consent, domain
+from shop import blog_data, chrome, consent, domain
 from shop.config import Settings
 
 BLOG_STYLE = """
   :root {
-    --ink: #131b23; --ink-soft: #2c3947; --muted: #526170; --line: #d8e0e8;
-    --paper: #f2f5f8; --card: #ffffff; --well: #f7f9fb;
-    --slate: #16202a; --cobalt: #1d5fd6; --cobalt-dark: #154ab0; --cobalt-wash: #ebf2fe;
-    --emerald: #0f7a52; --emerald-wash: #e8f6f0; --mint: #4ee6ae;
+    --ink: #1C1F1D; --ink-soft: #2e322f; --muted: #5A5E58; --line: #7F8179;
+    --paper: #F1F0EB; --card: #FBFAF7; --well: #E5E6E1;
+    --slate: #1C1F1D; --cobalt: #1C1F1D; --cobalt-dark: #B23A00; --cobalt-wash: #FFD9C4;
+    --emerald: #23613A; --emerald-wash: #E5E6E1; --mint: #FF6314;
   }
+  .blog-card, .article-shell, .cta-box, .cat-pill, .related-card, .note-box { border-radius: 0 !important; }
+  .blog-card, .article-shell, .related-card { border: 1.5px solid #1C1F1D !important; }
+  .cta-box { background: #1C1F1D !important; color: #F1F0EB !important; border: 1.5px solid #1C1F1D !important; }
+  .cta-box a, .cta-btn { background: #FF6314 !important; color: #1C1F1D !important; border-radius: 0 !important; }
+  h1, h2, h3 { font-family: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif !important; }
   * { box-sizing: border-box; }
   html, body { max-width: 100%; overflow-x: hidden; }
   body {
@@ -403,7 +408,7 @@ def _render_blog_shell(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#16202a">
+  <meta name="theme-color" content="#F1F0EB">
   <title>{_esc(title)} — vacuumadapter.com</title>
   <meta name="description" content="{_esc(meta_description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
@@ -426,58 +431,23 @@ def _render_blog_shell(
   <meta name="twitter:title" content="{_esc(title)}">
   <meta name="twitter:description" content="{_esc(meta_description)}">
   <meta name="twitter:image" content="{_esc(og_img_url)}">
-  <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
-  <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
-  <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
   {ld_script}
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>{BLOG_STYLE}</style>
+{chrome.render_font_links(base)}
+  <style>{chrome.CHROME_CSS}{BLOG_STYLE}</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="{_esc(base)}/?lang={lang}">
-        <img class="brand-logo" src="{_esc(base)}/apple-touch-icon.png" width="34" height="34" alt="vacuumadapter.com">
-        <span>
-          <span class="brand-name">vacuumadapter.com</span>
-          <span class="brand-sub">by Meloen Creations</span>
-        </span>
-      </a>
-      <div class="top-actions">
-        <a class="nav-link" href="{_esc(base)}/?lang={lang}">{"Configurator" if lang == "nl" else "Configurator"}</a>
-        <a class="nav-link" href="{_esc(base)}/adapters?lang={lang}">{"Alle adapters" if lang == "nl" else "All adapters"}</a>
-        <a class="nav-link active" href="{_esc(base)}/blog?lang={lang}">{"Kennisbank" if lang == "nl" else "Blog"}</a>
-        <a class="nav-link" href="{_esc(base)}/contact?lang={lang}">Contact</a>
-        <div class="lang-links" aria-label="Language">
-          <a href="{_esc(base)}{_esc(path_without_query)}?lang=nl" class="{"active" if lang == "nl" else ""}">NL</a>
-          <a href="{_esc(base)}{_esc(path_without_query)}?lang=en" class="{"active" if lang == "en" else ""}">EN</a>
-        </div>
-      </div>
-    </div>
-  </header>
+  {chrome.render_site_header(
+      settings=settings,
+      lang=lang,
+      active="blog",
+      switch_nl_href=f"{base}{path_without_query}?lang=nl",
+      switch_en_href=f"{base}{path_without_query}?lang=en",
+  )}
 
   <main class="{"is-article" if og_type == "article" else ""}">
     {body_html}
-    <footer>
-      <div>
-        <strong>{_esc(settings.shop_company_name)}</strong> ({_esc(settings.shop_owner_name)}) · {_esc(settings.shop_address)} · KvK {_esc(settings.shop_kvk)}<br>
-        <span>{_esc(legal['trademark'])}</span>
-      </div>
-      <div class="footer-links">
-        <a href="{_esc(base)}/?lang={lang}">Configurator</a>
-        <a href="{_esc(base)}/adapters?lang={lang}">{"Alle adapters" if lang == "nl" else "All adapters"}</a>
-        <a href="{_esc(base)}/blog?lang={lang}">{"Kennisbank" if lang == "nl" else "Blog"}</a>
-        <a href="{_esc(base)}/contact?lang={lang}">Contact</a>
-        <a href="{_esc(base)}/voorwaarden?lang={lang}">{"Voorwaarden" if lang == "nl" else "Terms"}</a>
-        <a href="{_esc(base)}/retour-en-pasgarantie?lang={lang}">{"Retour & pasgarantie" if lang == "nl" else "Returns"}</a>
-        <a href="{_esc(base)}/privacy?lang={lang}">Privacy</a>
-        <a href="#cookie-settings" onclick="window.openCookieSettings&&window.openCookieSettings();return false;">{"Cookie-instellingen" if lang == "nl" else "Cookie settings"}</a>
-      </div>
-    </footer>
   </main>
+  {chrome.render_site_footer(settings=settings, lang=lang)}
   {consent.render_consent_widget(base_prefix=base, lang=lang)}
 </body>
 </html>"""
@@ -732,6 +702,7 @@ def render_sitemap_xml(settings: Settings) -> str:
 
     add_bilingual("/", "/?lang=en", "2026-12-24", "weekly", "1.0")
     add_bilingual("/adapters?lang=nl", "/adapters?lang=en", "2026-12-24", "weekly", "0.9")
+    add_bilingual("/meetgids?lang=nl", "/meetgids?lang=en", "2026-12-24", "monthly", "0.85")
     add_bilingual("/blog?lang=nl", "/blog?lang=en", "2026-12-24", "weekly", "0.9")
     for p in blog_data.list_posts():
         add_bilingual(

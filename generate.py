@@ -28,6 +28,8 @@ PLACEHOLDER = "___SCAD_SOURCE___"
 GEOMETRY_PLACEHOLDER = "___GEOMETRY_JSON___"
 PRESETS_PLACEHOLDER = "___PRESETS_JSON___"
 SELLER_PLACEHOLDER = "___SELLER_JSON___"
+CATALOG_PLACEHOLDER = "___CATALOG_JSON___"
+BASE_PREFIX_PLACEHOLDER = "___BASE_PREFIX___"
 SEO_HEAD_PLACEHOLDER = "___SEO_HEAD___"
 HTML_LANG_PLACEHOLDER = "___HTML_LANG___"
 PRESETS_PATH = ROOT / "presets.json"
@@ -629,12 +631,15 @@ def build_page(
     lang: str = "nl",
     public_base_url: str = "https://vacuumadapter.com",
     path_prefix: str = "",
+    catalog_summary: dict[str, object] | None = None,
 ) -> str:
     source = template if template is not None else load_template()
     page = PAGE_TEMPLATE.read_text(encoding="utf-8")
     norm_lang = "en" if str(lang).lower() == "en" else "nl"
     if HTML_LANG_PLACEHOLDER in page:
         page = page.replace(HTML_LANG_PLACEHOLDER, norm_lang)
+    if BASE_PREFIX_PLACEHOLDER in page:
+        page = page.replace(BASE_PREFIX_PLACEHOLDER, path_prefix.rstrip("/"))
     if SEO_HEAD_PLACEHOLDER in page:
         from shop.seo import build_homepage_seo_head
 
@@ -664,6 +669,14 @@ def build_page(
         if "</" in seller_json:
             raise RuntimeError("Seller JSON contains '</', which cannot be embedded in the page.")
         page = page.replace(SELLER_PLACEHOLDER, seller_json)
+    if CATALOG_PLACEHOLDER in page:
+        if catalog_summary is None:
+            from shop.adapters_views import catalog_summary as _build_catalog_summary
+            from shop.models_seed import DEFAULT_TOOL_MODELS
+
+            catalog_summary = _build_catalog_summary(DEFAULT_TOOL_MODELS)
+        cat_json = json.dumps(catalog_summary, ensure_ascii=False).replace("<", "\\u003c")
+        page = page.replace(CATALOG_PLACEHOLDER, cat_json)
     return page
 
 
