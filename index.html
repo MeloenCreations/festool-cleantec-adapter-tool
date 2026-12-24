@@ -141,9 +141,16 @@
       gap: 10px;
       flex-wrap: wrap;
     }
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
     .guide-jump-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
       min-height: 44px;
       padding: 0 15px;
@@ -155,7 +162,10 @@
       font-weight: 600;
       font-size: 13.5px;
       cursor: pointer;
+      white-space: nowrap;
     }
+    .guide-jump-btn svg { flex: none; }
+    .guide-jump-btn .lbl-short { display: none; }
     .guide-jump-btn:hover { background: var(--slate-soft); }
     .guide-jump-btn:focus-visible { outline: 2px solid #80b0ff; outline-offset: 2px; }
 
@@ -1276,17 +1286,86 @@
       .workspace { grid-template-columns: 1fr; }
       .sticky-column { position: static; }
       .mobile-pin { display: flex; }
+      .cart-jump-btn { display: none !important; }
       .spec-strip-inner { grid-template-columns: repeat(2, 1fr); }
       .fit-compare, .guide-grid, .craft-strip, .seller-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {
-      main { padding: 18px 14px 84px; }
-      .topbar-inner { padding: 14px 14px; gap: 10px; }
+      main { padding: 16px 14px 84px; }
+      .topbar-inner {
+        position: relative;
+        padding: 14px 14px 12px;
+        gap: 12px;
+      }
+      .brand-block {
+        width: 100%;
+        gap: 10px;
+      }
+      .brand-mark {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+      }
+      .brand-mark svg { width: 20px; height: 20px; }
+      .brand-block h1 {
+        font-size: 19.5px;
+        line-height: 1.2;
+        padding-right: 84px;
+      }
+      .brand-block p {
+        margin-top: 6px;
+        font-size: 13.5px;
+        line-height: 1.42;
+      }
       .topbar-controls { width: 100%; gap: 8px; }
-      .guide-jump-btn { min-height: 38px; padding: 0 11px; font-size: 12.5px; gap: 6px; }
-      .lang-switch { margin-left: auto; }
-      .lang-switch button { min-height: 38px; padding: 0 11px; font-size: 12px; }
-      .spec-strip-inner { padding: 10px 14px; grid-template-columns: 1fr; }
+      .topbar-nav {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .guide-jump-btn {
+        min-height: 40px;
+        padding: 0 7px;
+        font-size: 12.5px;
+        gap: 5px;
+        border-radius: 8px;
+      }
+      .guide-jump-btn svg { width: 14px; height: 14px; }
+      .guide-jump-btn .lbl-full { display: none; }
+      .guide-jump-btn .lbl-short { display: inline; }
+      .lang-switch {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        margin-left: 0;
+      }
+      .lang-switch button { min-height: 34px; padding: 0 10px; font-size: 12px; }
+      .spec-strip-inner {
+        padding: 10px 14px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 10px;
+      }
+      .spec-cell {
+        font-size: 12px;
+        line-height: 1.3;
+        gap: 6px;
+        align-items: flex-start;
+      }
+      .spec-cell svg { width: 14px; height: 14px; margin-top: 1px; }
+      .presets-section { padding: 16px 14px 18px; }
+      .cat-tabs {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .cat-tabs button {
+        min-height: 42px;
+        padding: 0 10px;
+        font-size: 13px;
+        text-align: center;
+      }
       .field-row, .free-actions { grid-template-columns: 1fr; }
       .fit-card { flex-direction: column; align-items: flex-start; }
       .back-to-builder-fab {
@@ -1336,19 +1415,28 @@
           <span id="t-top-cart"></span>
           <span class="cart-count-badge" id="top-cart-count">0</span>
         </button>
-        <a href="#measuring-guide" class="guide-jump-btn" id="tab-guide">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/>
-            <path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/>
-          </svg>
-          <span id="t-guide-btn"></span>
-        </a>
-        <a href="/blog?lang=nl" class="guide-jump-btn" id="tab-blog">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-          </svg>
-          <span id="t-blog-btn"></span>
-        </a>
+        <nav class="topbar-nav" aria-label="Hoofdnavigatie">
+          <a href="#measuring-guide" class="guide-jump-btn" id="tab-guide">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/>
+              <path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/>
+            </svg>
+            <span class="lbl-full" id="t-guide-btn">Meetgids met foto’s</span>
+            <span class="lbl-short" id="t-guide-btn-short">Meetgids</span>
+          </a>
+          <a href="/blog?lang=nl" class="guide-jump-btn" id="tab-blog">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+            <span id="t-blog-btn">Kennisbank</span>
+          </a>
+          <a href="/contact?lang=nl" class="guide-jump-btn" id="tab-contact">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
+            <span id="t-contact-btn">Contact</span>
+          </a>
+        </nav>
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" id="lang-nl" aria-pressed="true">NL</button>
           <button type="button" id="lang-en" aria-pressed="false">EN</button>
@@ -2197,7 +2285,9 @@
         title: "Stofzuigeradapter op maat",
         subtitle: "Precisie-geprint in slagvast PETG op maat van uw stofzuiger of gereedschap. Binnen 2 werkdagen verzonden vanuit Nederland.",
         guideBtn: "Meetgids met foto’s",
+        guideBtnShort: "Meetgids",
         blogBtn: "Kennisbank",
+        contactBtn: "Contact",
         linkBlog: "Kennisbank & blog",
         backToBuilder: "Verder met bouwen",
         spec1: "Slagvast PETG (tot 75 °C)",
@@ -2392,7 +2482,9 @@
         title: "Custom vacuum hose adapter",
         subtitle: "Precision 3D-printed in durable PETG to fit your vacuum or power tool. Dispatched in 2 working days in the Netherlands.",
         guideBtn: "Photo measuring guide",
+        guideBtnShort: "Guide",
         blogBtn: "Blog",
+        contactBtn: "Contact",
         linkBlog: "Blog & guides",
         backToBuilder: "Back to builder",
         spec1: "Tough industrial PETG (to 75 °C)",
@@ -3354,7 +3446,7 @@
       document.documentElement.lang = appState.lang;
       document.title = c.title + " — MeloenCreations";
       const map = {
-        "t-title": c.title, "t-subtitle": c.subtitle, "t-guide-btn": c.guideBtn, "t-blog-btn": c.blogBtn,
+        "t-title": c.title, "t-subtitle": c.subtitle, "t-guide-btn": c.guideBtn, "t-guide-btn-short": c.guideBtnShort, "t-blog-btn": c.blogBtn, "t-contact-btn": c.contactBtn,
         "t-spec-1": c.spec1, "t-spec-2": c.spec2, "t-spec-3": c.spec3, "t-spec-4": c.spec4,
         "t-preset-heading": c.presetHeading, "t-preset-sub": c.presetSub,
         "t-cat-workshop": c.catWorkshop, "t-cat-household": c.catHousehold, "t-cat-cordless": c.catCordless,
@@ -3443,6 +3535,8 @@
       `;
       const blogLink = document.getElementById("tab-blog");
       if (blogLink) blogLink.href = legalUrl("blog");
+      const contactLink = document.getElementById("tab-contact");
+      if (contactLink) contactLink.href = legalUrl("contact");
     }
 
     function describeEndPlain(isTop) {
