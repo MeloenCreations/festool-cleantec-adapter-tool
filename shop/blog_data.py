@@ -533,7 +533,7 @@ BLOG_POSTS: list[dict[str, Any]] = [
             "excerpt": "Even een plankje schuren met de huishoudstofzuiger kan prima, maar gipsplaten of een hele trap schuren kost je al snel een motor. Dit is het technische verschil onder de kap.",
             "image_alt": "Excenterschuurmachine op een eiken plank aangesloten op een donkergrijze stofzuigerslang met een zwart verloopstuk",
             "cta_title": "Jouw bouwstofzuiger (Kärcher, Festool, Bosch) koppelen aan gereedschap?",
-            "cta_text": "Kies jouw stofzuigerslang aan de bovenkant en meet alleen de uitlaat van je schuurmachine, invalzaag of bovenfrees op. Binnen 2 werkdagen in huis.",
+            "cta_text": "Kies jouw stofzuigerslang aan de bovenkant en meet alleen de uitlaat van je schuurmachine, invalzaag of bovenfrees op. Op maat geprint in slagvast PETG.",
             "cta_button": "Configureer een gereedschapsadapter",
             "body_html": """
 <p>Wie af en toe een kast in elkaar zet of een deur bijschuurt, pakt al snel de gewone stofzuiger uit de trapkast. Soms gaat dat jaren goed, en soms ruik je na een middag klussen een verbrande elektronicalucht en stopt de motor ermee. Dat verschil heeft weinig met geluk te maken, maar alles met hoe de motor gekoeld wordt en welk soort stof je opzuigt.</p>

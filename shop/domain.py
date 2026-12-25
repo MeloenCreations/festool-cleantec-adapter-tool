@@ -76,7 +76,7 @@ LEGAL_COPY = {
             "Daarom geldt het wettelijke 14-dagen herroepingsrecht niet; in plaats daarvan geldt "
             "onze duidelijke pasgarantie hierboven."
         ),
-        "lead_time": "Verzending binnen 2 werkdagen via PostNL (professioneel op maat gemaakt in slagvast PETG).",
+        "lead_time": "Op bestelling professioneel geprint in slagvast PETG en verzonden via PostNL.",
     },
     "en": {
         "trademark": (
@@ -97,7 +97,7 @@ LEGAL_COPY = {
             "The statutory 14-day return right does not apply to custom-sized items; our fit-reprint "
             "guarantee above applies instead."
         ),
-        "lead_time": "Dispatched within 2 working days via PostNL (professionally made to spec in industrial PETG).",
+        "lead_time": "Professionally made to order in industrial PETG and shipped via PostNL.",
     },
 }
 

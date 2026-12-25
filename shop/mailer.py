@@ -332,7 +332,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
         html_body = _render_email_shell(
             settings=settings,
             lang=lang,
-            preheader=f"Order {order['order_id']} confirmed — custom PETG adapter{'s' if multi else ''} dispatched within 2 working days via {settings.shop_carrier}.",
+            preheader=f"Order {order['order_id']} confirmed — custom PETG adapter{'s' if multi else ''} printed to order and shipped via {settings.shop_carrier}.",
             badge_text="PAYMENT CONFIRMED",
             badge_bg="#E8F6F0",
             badge_fg="#0F7A52",
@@ -447,7 +447,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
         html_body = _render_email_shell(
             settings=settings,
             lang=lang,
-            preheader=f"Bestelling {order['order_id']} bevestigd — professioneel op maat gemaakt in PETG en binnen 2 werkdagen verzonden via {settings.shop_carrier}.",
+            preheader=f"Bestelling {order['order_id']} bevestigd — professioneel op maat gemaakt in PETG en verzonden via {settings.shop_carrier}.",
             badge_text="BETALING ONTVANGEN",
             badge_bg="#E8F6F0",
             badge_fg="#0F7A52",

@@ -621,7 +621,7 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "nl") -> str:
         </ul>
 
         <h2>4. Production &amp; delivery</h2>
-        <p>We currently deliver within the Netherlands only. Orders are printed and handed over to {carrier} within <strong>2 working days</strong> after payment confirmation. You will receive an email confirmation upon ordering and a dispatch notification once posted.</p>
+        <p>We currently deliver within the Netherlands only. After payment confirmation, your adapter is printed to order and handed over to {carrier}. You will receive an email confirmation upon ordering and a dispatch notification once posted.</p>
 
         <h2>5. Right of withdrawal (custom-made exception)</h2>
         <div class="callout amber">
@@ -666,7 +666,7 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "nl") -> str:
         </ul>
 
         <h2>4. Productie en levering</h2>
-        <p>Wij leveren momenteel uitsluitend binnen Nederland. Bestellingen worden binnen <strong>2 werkdagen</strong> na betaling geprint en aangeboden bij {carrier}. U ontvangt direct een orderbevestiging per e-mail en een verzendbericht zodra uw pakket op de post gaat.</p>
+        <p>Wij leveren momenteel uitsluitend binnen Nederland. Na bevestiging van de betaling wordt uw adapter op bestelling geprint en aangeboden bij {carrier}. U ontvangt direct een orderbevestiging per e-mail en een verzendbericht zodra uw pakket op de post gaat.</p>
 
         <h2>5. Uitsluiting herroepingsrecht (maatwerk)</h2>
         <div class="callout amber">

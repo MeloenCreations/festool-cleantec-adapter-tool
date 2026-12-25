@@ -37,7 +37,7 @@ def build_homepage_seo_head(
         description = (
             "Design and order a custom vacuum hose adapter to 0.1 mm accuracy in tough industrial PETG. "
             "Fits Festool CLEANTEC D27, Dyson V6, Miele, Kärcher, Bosch, Makita, and 32–35 mm hoses. "
-            "From €16.95, dispatched in 2 working days in NL with a 30-day fit guarantee."
+            "From €16.95, printed to order and shipped via PostNL in NL with a 30-day fit guarantee."
         )
         og_alt = "Custom stepped vacuum hose adapter next to corrugated vacuum hoses and a stainless steel caliper"
         product_name = "Custom PETG Vacuum Hose Adapter (Made to Measure)"
@@ -68,7 +68,7 @@ def build_homepage_seo_head(
         description = (
             "Stel zelf een stofzuigeradapter op maat samen tot op 0,1 mm nauwkeurig in slagvast PETG. "
             "Voor Festool CLEANTEC D27, Dyson V6, Miele, Kärcher, Bosch, Makita en 32–35 mm slangen. "
-            "Vanaf €16,95, binnen 2 werkdagen verzonden via PostNL met 30 dagen pasgarantie."
+            "Vanaf €16,95, op bestelling geprint en verzonden via PostNL met 30 dagen pasgarantie."
         )
         og_alt = "Op maat gemaakte zwarte stofzuigeradapter naast verschillende stofzuigerslangen en een stalen schuifmaat"
         product_name = "Stofzuigeradapter op maat (slagvast PETG)"
@@ -152,21 +152,6 @@ def build_homepage_seo_head(
                         "shippingDestination": {
                             "@type": "DefinedRegion",
                             "addressCountry": "NL",
-                        },
-                        "deliveryTime": {
-                            "@type": "ShippingDeliveryTime",
-                            "handlingTime": {
-                                "@type": "QuantitativeValue",
-                                "minValue": 1,
-                                "maxValue": 2,
-                                "unitCode": "DAY",
-                            },
-                            "transitTime": {
-                                "@type": "QuantitativeValue",
-                                "minValue": 1,
-                                "maxValue": 2,
-                                "unitCode": "DAY",
-                            },
                         },
                     },
                     "hasMerchantReturnPolicy": {

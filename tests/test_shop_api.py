@@ -456,6 +456,8 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertNotIn("Meest gekozen", root_html)
         self.assertNotIn("1 werkdag", root_html.lower())
         self.assertNotIn("1 business day", root_html.lower())
+        self.assertNotIn("2 werkdagen", root_html.lower())
+        self.assertNotIn("2 working days", root_html.lower())
         self.assertIn("MeloenCreations", root_html)
         self.assertIn("12345678", root_html)  # test settings KvK injected dynamically
         self.assertIn("checkout-summary", root_html)
