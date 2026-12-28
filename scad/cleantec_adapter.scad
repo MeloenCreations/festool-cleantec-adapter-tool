@@ -89,6 +89,13 @@ stopper_length = 4; // [0.5:0.1:40]
 // How far the stopper sticks out from the wall, in millimetres.
 stopper_height = 3; // [0.5:0.1:40]
 
+/* [Label] */
+// Engraved size or model label on the top (vacuum) side. Leave blank to omit.
+top_label = "FESTOOL D27";
+
+// Engraved size or model label on the bottom (tool) side. Leave blank to omit.
+bottom_label = "28mm";
+
 /* [Print] */
 // Longest flat on a circle, in millimetres.
 // 0.25 mm is finer than a 0.4 mm nozzle line, so a Bambu H2D prints the
@@ -594,6 +601,102 @@ module brand_deboss_bent(tube_origin, tube_dir) {
     }
 }
 
+// Proportional character advance (in em units) for Liberation Sans Bold so
+// wrapped cylinder lettering spaces cleanly around narrow/wide glyphs.
+function label_glyph_w(ch) =
+    ch == " " ? 0.54 :
+    (ch == "I" || ch == "i" || ch == "l" || ch == "1" || ch == "." || ch == "-") ? 0.56 :
+    (ch == "M" || ch == "W" || ch == "m" || ch == "w") ? 1.08 :
+    (ch == "f" || ch == "t" || ch == "r" || ch == "j") ? 0.62 :
+    0.88;
+
+function label_prefix_w(str, idx) =
+    idx <= 0 ? 0 : label_prefix_w(str, idx - 1) + label_glyph_w(str[idx - 1]);
+
+// Uniform-depth cylindrically wrapped text deboss on the +Y neutral outer face
+// (opposite the -Y watermelon mark, and neutral to both X edge shifts and X-Z
+// bends). Recessed inward so outer-mating tubes still insert cleanly.
+module cyl_text_deboss(txt, r_outer, z_center, band_h, depth, flip_z = false) {
+    n = len(txt);
+    if (n > 0 && r_outer >= 8 && band_h >= 8 && depth >= 0.2) {
+        total_em = max(1, label_prefix_w(txt, n));
+        max_arc = min(2 * PI * r_outer * 0.44, 62);
+        ch_size = min(5.2, band_h * 0.48, max_arc / total_em);
+        if (ch_size >= 2.6) {
+            r_in = max(eps, r_outer - depth);
+            r_start = max(eps, r_in - 1.5);
+            ext_h = (r_outer + 2) - r_start;
+            translate([0, 0, z_center])
+                intersection() {
+                    union() {
+                        for (i = [0 : n - 1]) {
+                            ch = txt[i];
+                            if (ch != " ") {
+                                c_em = label_prefix_w(txt, i) + label_glyph_w(ch) / 2 - total_em / 2;
+                                ang = (flip_z ? -1 : 1) * (c_em * ch_size / r_outer) * (180 / PI);
+                                rotate([0, 0, ang])
+                                    rotate([90, flip_z ? 180 : 0, 180])
+                                        translate([0, 0, r_start])
+                                            linear_extrude(height = ext_h, convexity = 4)
+                                                text(
+                                                    ch,
+                                                    size = ch_size,
+                                                    font = "Liberation Sans:style=Bold",
+                                                    halign = "center",
+                                                    valign = "center",
+                                                    $fn = 24
+                                                );
+                            }
+                        }
+                    }
+                    difference() {
+                        cylinder(h = band_h + 2, r = r_outer + 2, center = true);
+                        cylinder(h = band_h + 3, r = r_in, center = true);
+                    }
+                }
+        }
+    }
+}
+
+module top_label_deboss(z_sock0) {
+    if (len(top_label) > 0) {
+        if (top_style == "cleantec") {
+            // Solid 4.15 mm outer shell; centered vertically on the socket.
+            cyl_text_deboss(top_label, cleantec_od / 2, z_sock0 + 22.0, 26.0, 0.45);
+        } else if (top_style == "dyson") {
+            // Lower solid shaft below the latch groove (z = 0..19.8 mm).
+            z_shaft = dyson_h - dyson_rim_h - dyson_groove_h - dyson_groove_taper_h;
+            cyl_text_deboss(top_label, dyson_od / 2, z_sock0 + z_shaft / 2, z_shaft - 4.5, 0.38);
+        } else if (wall_thickness >= 1.5 && top_wall_length >= 12 && top_tube_od >= 16) {
+            d = min(0.42, wall_thickness * 0.22);
+            cyl_text_deboss(top_label, top_tube_od / 2, z_sock0 + top_wall_length / 2, top_wall_length - 4.5, d);
+        }
+    }
+}
+
+module bottom_label_deboss_straight(bottom_x = 0) {
+    if (len(bottom_label) > 0 && wall_thickness >= 1.5 && wall_length >= 12 && tube_od >= 16) {
+        d = min(0.42, wall_thickness * 0.22);
+        translate([bottom_x, 0, 0])
+            cyl_text_deboss(bottom_label, tube_od / 2, wall_length / 2, wall_length - 4.5, d);
+    }
+}
+
+module label_deboss_straight(z_sock0, bottom_x = 0) {
+    top_label_deboss(z_sock0);
+    bottom_label_deboss_straight(bottom_x);
+}
+
+module label_deboss_bent(tube_origin, tube_dir) {
+    top_label_deboss(0);
+    if (len(bottom_label) > 0 && wall_thickness >= 1.5 && wall_length >= 12 && tube_od >= 16) {
+        d = min(0.42, wall_thickness * 0.22);
+        translate(tube_origin)
+            orient_z_to(tube_dir)
+                cyl_text_deboss(bottom_label, tube_od / 2, wall_length / 2, wall_length - 4.5, d, flip_z = true);
+    }
+}
+
 // 2D stopper profile. Y is along the adapter axis (print Z when straight).
 // The wall edge follows the cone from r_lo to r_hi so the ridge merges with
 // no gap. Tip height H is measured from the mid-span wall. The top and bottom
@@ -819,6 +922,7 @@ module centered_adapter() {
                          r1 = tube_id / 2, r2 = socket_exit_d / 2);
             translate([0, 0, z_sock0]) top_void();
             brand_deboss_straight(z_tube1, z_sock0, 0);
+            label_deboss_straight(z_sock0, 0);
         }
     }
 
@@ -856,6 +960,7 @@ module edge_adapter() {
             }
             translate([0, 0, z_sock0]) top_void();
             brand_deboss_straight(z_tube1, z_sock0, edge_offset);
+            label_deboss_straight(z_sock0, edge_offset);
         }
     }
 
@@ -934,6 +1039,7 @@ module bent_adapter() {
                         sized_tube_void(wall_length + 0.4, tube_id / 2, measurement, true);
                 top_void();
                 brand_deboss_bent(tube_origin, tube_dir);
+                label_deboss_bent(tube_origin, tube_dir);
             }
         }
 
@@ -990,3 +1096,5 @@ echo(Stopper_height = stopper_on ? stopper_height : 0);
 echo(Stopper_chamfer = stopper_chamfer);
 echo(Print_allowance = allowance);
 echo(Lead_in_chamfer = chamfer_size);
+echo(Top_label = top_label);
+echo(Bottom_label = bottom_label);

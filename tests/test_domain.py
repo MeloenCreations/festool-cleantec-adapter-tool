@@ -224,6 +224,66 @@ class PricingValidationUrlTests(unittest.TestCase):
         self.assertEqual(info_wiped["source"], "FREE")
         self.assertEqual(info_wiped["fingerprint"], "deadbeef")
 
+    def test_engraved_end_labels_and_cache_key_separation(self):
+        # 1) Festool D27 + Makita BO5041 product model
+        cfg_makita = domain.config_from_dict({
+            "preset_id": "festool-d27-to-32",
+            "top_style": "cleantec",
+            "bottom_diameter": 31.0,
+            "bottom_measurement": "inner",
+            "bottom_length": 25.0,
+            "bottom_brand": "Makita",
+            "bottom_model": "BO5041",
+        })
+        self.assertEqual(domain.build_end_labels(cfg_makita), ("FESTOOL D27", "MAKITA BO5041"))
+        scad_makita = domain.render_scad_source(cfg_makita)
+        self.assertIn('top_label = "FESTOOL D27";', scad_makita)
+        self.assertIn('bottom_label = "MAKITA BO5041";', scad_makita)
+        self.assertIn("module cyl_text_deboss", scad_makita)
+
+        # 2) Same exact geometry without product model -> size label + distinct STL cache key
+        cfg_generic = domain.config_from_dict({
+            "preset_id": "festool-d27-to-32",
+            "top_style": "cleantec",
+            "bottom_diameter": 31.0,
+            "bottom_measurement": "inner",
+            "bottom_length": 25.0,
+        })
+        self.assertEqual(domain.build_end_labels(cfg_generic), ("FESTOOL D27", "31mm"))
+        self.assertNotEqual(domain.scad_cache_key(cfg_makita), domain.scad_cache_key(cfg_generic))
+
+        # 3) Dyson V6 + Bosch Professional shortened cleanly
+        cfg_bosch = domain.config_from_dict({
+            "preset_id": "dyson-v6-to-32",
+            "top_style": "dyson",
+            "bottom_diameter": 35.0,
+            "bottom_measurement": "inner",
+            "bottom_brand": "Bosch Professional",
+            "bottom_model": "GEX 125",
+        })
+        self.assertEqual(domain.build_end_labels(cfg_bosch), ("DYSON V6", "BOSCH GEX 125"))
+
+        # 4) Miele preset + custom decimal bottom size
+        cfg_miele = domain.config_from_dict({
+            "preset_id": "miele-35-plain",
+            "top_style": "tube",
+            "top_diameter": 35.0,
+            "bottom_diameter": 32.5,
+        })
+        self.assertEqual(domain.build_end_labels(cfg_miele), ("MIELE 35mm", "32.5mm"))
+
+        # 5) Sanitization strips quotes/semicolons so OpenSCAD injection is impossible
+        cfg_evil = domain.config_from_dict({
+            "top_style": "tube",
+            "top_diameter": 35.0,
+            "bottom_diameter": 32.0,
+            "bottom_brand": 'Makita"; evil()',
+            "bottom_model": "BO5041",
+        })
+        scad_evil = domain.render_scad_source(cfg_evil)
+        self.assertNotIn("evil()", scad_evil)
+        self.assertIn('bottom_label = "MAKITA EVIL BO5041";', scad_evil)
+
 
 if __name__ == "__main__":
     unittest.main()

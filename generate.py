@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import unicodedata
 import zlib
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -79,7 +80,42 @@ PARAM_PATTERNS = {
     "stopper_length": re.compile(r"^stopper_length = [^;]+;", re.M),
     "stopper_height": re.compile(r"^stopper_height = [^;]+;", re.M),
     "lead_in_chamfer": re.compile(r"^lead_in_chamfer = [^;]+;", re.M),
+    "top_label": re.compile(r'^top_label = "[^"]*";', re.M),
+    "bottom_label": re.compile(r'^bottom_label = "[^"]*";', re.M),
 }
+
+
+def sanitize_scad_label(raw: str | None, max_len: int = 20) -> str:
+    """Return an OpenSCAD-safe ASCII engraving label (quotes/backslashes stripped)."""
+    if not raw:
+        return ""
+    norm = unicodedata.normalize("NFKD", str(raw).strip())
+    ascii_str = norm.encode("ascii", "ignore").decode("ascii")
+    cleaned = re.sub(r"[^A-Za-z0-9 .+\-_/]+", " ", ascii_str)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned[:max_len].strip()
+
+
+def default_end_labels(
+    top_style: str,
+    top_diameter: float,
+    diameter: float,
+) -> tuple[str, str]:
+    """Derive clean size/connector engraving labels when none are explicitly given."""
+    def fmt_mm(val: float) -> str:
+        rounded = round(float(val), 1)
+        if abs(rounded - round(rounded)) < 1e-6:
+            return f"{int(round(rounded))}mm"
+        return f"{rounded:.1f}mm"
+
+    if top_style == "cleantec":
+        top_lbl = "FESTOOL D27"
+    elif top_style == "dyson":
+        top_lbl = "DYSON V6"
+    else:
+        top_lbl = fmt_mm(top_diameter)
+    bottom_lbl = fmt_mm(diameter)
+    return top_lbl, bottom_lbl
 
 
 def fmt(value: float) -> str:
@@ -230,6 +266,8 @@ def substitute(
     stopper_height: float = 3,
     print_allowance: float = PRINT_ALLOWANCE,
     lead_in_chamfer: float = LEAD_IN_CHAMFER,
+    top_label: str | None = None,
+    bottom_label: str | None = None,
 ) -> str:
     validate(
         diameter,
@@ -249,6 +287,9 @@ def substitute(
         print_allowance,
         lead_in_chamfer,
     )
+    def_top_lbl, def_bot_lbl = default_end_labels(top_style, top_diameter, diameter)
+    safe_top_lbl = sanitize_scad_label(def_top_lbl if top_label is None else top_label)
+    safe_bot_lbl = sanitize_scad_label(def_bot_lbl if bottom_label is None else bottom_label)
     replacements = {
         "top_style": f'top_style = "{top_style}";',
         "top_diameter": f"top_diameter = {fmt(top_diameter)};",
@@ -266,6 +307,8 @@ def substitute(
         "stopper_length": f"stopper_length = {fmt(stopper_length)};",
         "stopper_height": f"stopper_height = {fmt(stopper_height)};",
         "lead_in_chamfer": f"lead_in_chamfer = {fmt(lead_in_chamfer)};",
+        "top_label": f'top_label = "{safe_top_lbl}";',
+        "bottom_label": f'bottom_label = "{safe_bot_lbl}";',
     }
     updated = source
     for key, pattern in PARAM_PATTERNS.items():
@@ -763,6 +806,18 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help=f"45-degree lead-in chamfer on sized-tube mating faces in mm (default {LEAD_IN_CHAMFER}).",
     )
     parser.add_argument(
+        "--top-label",
+        type=str,
+        default=None,
+        help="Optional text engraved on the top (vacuum) side. Defaults to connector/size; pass '' to omit.",
+    )
+    parser.add_argument(
+        "--bottom-label",
+        type=str,
+        default=None,
+        help="Optional text engraved on the bottom (tool) side. Defaults to size; pass '' to omit.",
+    )
+    parser.add_argument(
         "-o",
         "--output",
         type=Path,
@@ -807,6 +862,8 @@ def main(argv: list[str] | None = None) -> int:
             args.stopper_height,
             args.print_allowance,
             args.lead_in_chamfer,
+            args.top_label,
+            args.bottom_label,
         )
         if str(args.output) == "-":
             sys.stdout.write(text)

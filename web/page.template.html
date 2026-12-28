@@ -2390,6 +2390,8 @@ ___SEO_HEAD___
         stopper_side: appState.stopper_side,
         stopper_length: appState.stopper_length,
         stopper_height: appState.stopper_height,
+        bottom_brand: selectedToolModel ? selectedToolModel.brand : "",
+        bottom_model: selectedToolModel ? selectedToolModel.model_number : "",
       };
     }
 
@@ -3161,6 +3163,19 @@ ___SEO_HEAD___
           appState.stopper_height = Number(cfg.stopper_height || 2.0);
           appState.quantity = Number(it.quantity || 1);
           appState.vacTile = appState.top_style === "cleantec" ? "festool" : (appState.top_style === "dyson" ? "dyson" : (VACS.find((v) => v.presetId === appState.presetId)?.id || "eigen"));
+          if (cfg.bottom_brand || cfg.bottom_model) {
+            selectedToolModel = {
+              brand: cfg.bottom_brand || "",
+              model_number: cfg.bottom_model || "",
+              diameter_mm: appState.diameter,
+              measurement: appState.measurement,
+              length_mm: appState.length,
+            };
+            document.getElementById("bottom-model-search").value = `${selectedToolModel.brand} ${selectedToolModel.model_number}`.trim();
+          } else {
+            selectedToolModel = null;
+            document.getElementById("bottom-model-search").value = "";
+          }
           refresh();
           document.getElementById("samenstellen").scrollIntoView({ behavior: "smooth" });
         }

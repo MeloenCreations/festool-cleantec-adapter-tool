@@ -773,7 +773,14 @@ def create_app(
     @router.post("/api/stl")
     async def api_free_stl(request: Request) -> Response:
         payload = await request.json()
-        config = domain.config_from_dict(payload.get("configuration", payload))
+        raw_cfg = payload.get("configuration", payload)
+        if isinstance(raw_cfg, dict):
+            raw_cfg = dict(raw_cfg)
+            if not raw_cfg.get("bottom_brand") and payload.get("bottom_brand"):
+                raw_cfg["bottom_brand"] = payload.get("bottom_brand")
+            if not raw_cfg.get("bottom_model") and payload.get("bottom_model"):
+                raw_cfg["bottom_model"] = payload.get("bottom_model")
+        config = domain.config_from_dict(raw_cfg)
         client_ip = extract_client_ip(request)
         try:
             stl_bytes = await public_stl.render_or_cached(config, client_ip=client_ip)
@@ -805,8 +812,8 @@ def create_app(
             logger.exception("Failed to log stl_download activity event")
         filename = domain.build_stl_filename(
             config,
-            bottom_brand=str(payload.get("bottom_brand") or ""),
-            bottom_model=str(payload.get("bottom_model") or ""),
+            bottom_brand=config.bottom_brand or str(payload.get("bottom_brand") or ""),
+            bottom_model=config.bottom_model or str(payload.get("bottom_model") or ""),
         )
         return Response(
             content=stl_bytes,

@@ -140,6 +140,8 @@ class Configuration:
     lead_in_chamfer: float = generate.LEAD_IN_CHAMFER
     preset_id: str | None = "tube-32-to-35"
     lang: str = "nl"  # "nl" | "en"
+    bottom_brand: str = ""
+    bottom_model: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -262,6 +264,8 @@ def config_from_dict(payload: dict[str, Any], path: Path = PRESETS_PATH) -> Conf
         lead_in_chamfer=_num_or(payload.get("lead_in_chamfer"), base.lead_in_chamfer),
         preset_id=preset["id"] if preset else None,
         lang=lang,
+        bottom_brand=str(payload.get("bottom_brand") or payload.get("brand") or "").strip()[:60],
+        bottom_model=str(payload.get("bottom_model") or payload.get("model") or "").strip()[:60],
     )
 
 
@@ -511,6 +515,10 @@ def to_query_string(config: Configuration, quantity: int = 1) -> str:
         params.append(("sh", generate.fmt(config.stopper_height)))
     if quantity > 1:
         params.append(("qty", str(int(quantity))))
+    if config.bottom_brand:
+        params.append(("brand", config.bottom_brand))
+    if config.bottom_model:
+        params.append(("model", config.bottom_model))
     return "?" + urlencode(params)
 
 
@@ -574,6 +582,8 @@ def from_query_string(query: str, default_lang: str = "nl", path: Path = PRESETS
         lead_in_chamfer=base.lead_in_chamfer,
         preset_id=preset["id"] if preset else None,
         lang=lang,
+        bottom_brand=(first("brand") or "").strip()[:60],
+        bottom_model=(first("model") or "").strip()[:60],
     )
     return cfg, qty
 
@@ -676,11 +686,70 @@ def evaluate(config: Configuration, quantity: int = 1, path: Path = PRESETS_PATH
     )
 
 
+_TOP_PRESET_ENGRAVE_PREFIX: dict[str, str] = {
+    "henry-numatic-32": "HENRY",
+    "miele-35-plain": "MIELE",
+    "philips-32-or-35": "PHILIPS",
+    "karcher-wd-mv-dn35": "KARCHER",
+    "makita-sander-cuff": "MAKITA",
+}
+
+_BRAND_SHORT_MAP: dict[str, str] = {
+    "bosch professional": "BOSCH",
+    "bosch blauw": "BOSCH",
+    "bosch green": "BOSCH",
+    "festool": "FESTOOL",
+    "makita": "MAKITA",
+    "dewalt": "DEWALT",
+    "metabo": "METABO",
+    "mirka": "MIRKA",
+    "milwaukee": "MILWAUKEE",
+    "numatic": "NUMATIC",
+    "karcher": "KARCHER",
+    "kärcher": "KARCHER",
+}
+
+
+def build_end_labels(config: Configuration) -> tuple[str, str]:
+    """Return clean uppercase (top_label, bottom_label) strings to deboss onto the STL sides."""
+    if config.top_style == "cleantec":
+        top_lbl = "FESTOOL D27"
+    elif config.top_style == "dyson":
+        top_lbl = "DYSON V6"
+    else:
+        top_dim = _fmt_dim_token(config.top_diameter if config.top_diameter is not None else 28.0)
+        prefix = _TOP_PRESET_ENGRAVE_PREFIX.get(config.preset_id or "", "")
+        top_lbl = f"{prefix} {top_dim}" if prefix else top_dim
+
+    raw_brand = (config.bottom_brand or "").strip()
+    raw_model = (config.bottom_model or "").strip()
+    if raw_brand or raw_model:
+        short_brand = _BRAND_SHORT_MAP.get(raw_brand.lower(), raw_brand)
+        b_clean = generate.sanitize_scad_label(short_brand, max_len=16).upper()
+        m_clean = generate.sanitize_scad_label(raw_model, max_len=16).upper()
+        if b_clean and m_clean:
+            if m_clean.startswith(b_clean):
+                cand = m_clean
+            else:
+                cand = f"{b_clean} {m_clean}"
+        else:
+            cand = m_clean or b_clean
+        bottom_lbl = cand[:18].strip()
+    else:
+        bottom_lbl = _fmt_dim_token(config.bottom_diameter)
+
+    return (
+        generate.sanitize_scad_label(top_lbl, max_len=18),
+        generate.sanitize_scad_label(bottom_lbl, max_len=18),
+    )
+
+
 def render_scad_source(config: Configuration) -> str:
     """Produce the OpenSCAD source for a validated Configuration."""
     result = evaluate(config)
     if not result.valid:
         raise ValueError("; ".join(result.errors))
+    top_label, bottom_label = build_end_labels(config)
     return generate.substitute(
         generate.load_template(),
         diameter=float(config.bottom_diameter),
@@ -699,11 +768,14 @@ def render_scad_source(config: Configuration) -> str:
         stopper_height=config.stopper_height,
         print_allowance=config.print_allowance,
         lead_in_chamfer=config.lead_in_chamfer,
+        top_label=top_label,
+        bottom_label=bottom_label,
     )
 
 
 def scad_cache_key(config: Configuration) -> str:
-    """Deterministic SHA-256 key over geometry-affecting parameters only."""
+    """Deterministic SHA-256 key over geometry-affecting parameters and engraved labels."""
+    top_label, bottom_label = build_end_labels(config)
     geom = {
         "top_style": config.top_style,
         "top_diameter": config.top_diameter if config.top_style == "tube" else None,
@@ -721,6 +793,8 @@ def scad_cache_key(config: Configuration) -> str:
         "stopper_length": config.stopper_length if config.stopper_side != "none" else 0.0,
         "stopper_height": config.stopper_height if config.stopper_side != "none" else 0.0,
         "lead_in_chamfer": config.lead_in_chamfer,
+        "top_label": top_label,
+        "bottom_label": bottom_label,
     }
     blob = json.dumps(geom, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()
