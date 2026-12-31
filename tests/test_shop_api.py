@@ -899,6 +899,16 @@ class ShopEndToEndTests(unittest.TestCase):
         r_after = self.client.get("/vacuum/admin", headers={**good_auth, "X-Forwarded-For": attacker_ip})
         self.assertEqual(r_after.status_code, 200)
 
+    def test_blog_cta_buttons_open_existing_presets(self):
+        from shop import blog_data
+
+        preset_ids = {p["id"] for p in self.client.get("/vacuum/api/presets").json()["presets"]}
+        for post in blog_data.list_posts():
+            self.assertIn(post["cta_preset"], preset_ids, f"Broken CTA preset in {post['slug']}")
+            for lang in ("nl", "en"):
+                art = self.client.get(f"/vacuum/blog/{post['slug']}?lang={lang}")
+                self.assertIn(f"/vacuum/?preset={post['cta_preset']}&amp;lang={lang}", art.text)
+
     def test_multilingual_blog_seo_images_sitemap_and_non_ai_copy(self):
         from shop import blog_data
 

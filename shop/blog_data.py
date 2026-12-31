@@ -14,7 +14,7 @@ BLOG_POSTS: list[dict[str, Any]] = [
         "updated_at": "2026-12-24",
         "author": "Jeroen Schipper",
         "image": "/static/blog/vacuum-bags-compared.jpg",
-        "cta_preset": "miele-35-to-32",
+        "cta_preset": "tube-32-to-35",
         "nl": {
             "category": "Stofzuigerzakken",
             "read_time": "6 min leestijd",
@@ -524,7 +524,7 @@ BLOG_POSTS: list[dict[str, Any]] = [
         "updated_at": "2026-12-24",
         "author": "Jeroen Schipper",
         "image": "/static/blog/workshop-vs-household-vacuum.jpg",
-        "cta_preset": "karcher-wd-35",
+        "cta_preset": "bosch-karcher-dn35-plain",
         "nl": {
             "category": "Werkplaats & Klussen",
             "read_time": "6 min leestijd",
