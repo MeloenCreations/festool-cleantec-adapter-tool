@@ -6,6 +6,7 @@ import html
 import json
 from typing import Any
 
+from shop import domain
 from shop.config import home_path, page_lang
 
 
@@ -39,7 +40,7 @@ def build_homepage_seo_head(
         description = (
             "Design and order a custom vacuum hose adapter to 0.1 mm accuracy in tough industrial PETG. "
             "Fits Festool CLEANTEC D27, Dyson V6, Miele, Kärcher, Bosch, Makita, and 32–35 mm hoses. "
-            "From €16.95, printed to order and shipped via PostNL in NL with a 30-day fit guarantee."
+            "From €16.95, printed to order and shipped via PostNL with a 30-day fit guarantee."
         )
         og_alt = "Custom stepped vacuum hose adapter next to corrugated vacuum hoses and a stainless steel caliper"
         product_name = "Custom PETG Vacuum Hose Adapter (Made to Measure)"
@@ -62,7 +63,7 @@ def build_homepage_seo_head(
             ),
             (
                 "What if my custom adapter does not fit?",
-                "Every order includes a 30-day fit guarantee: if the delivered adapter deviates from your ordered measurements, we reprint and ship a replacement free of charge. If you mis-measured yourself, we offer a subsidized reprint for €9.95 + €6.95 PostNL shipping.",
+                "Every order includes a 30-day fit guarantee: if the delivered adapter deviates from your ordered measurements, we reprint and ship a replacement free of charge. If you mis-measured yourself, we offer a subsidized reprint for €9.95 plus PostNL shipping.",
             ),
         ]
     else:
@@ -93,7 +94,7 @@ def build_homepage_seo_head(
             ),
             (
                 "Wat als de op maat gemaakte adapter toch niet past?",
-                "Op elke bestelling geldt 30 dagen pasgarantie: wijkt de geleverde maat af van uw invoer, dan maken en verzenden wij gratis opnieuw. Zelf verkeerd opgemeten? Dan bieden wij een herdruk aan voor €9,95 + €6,95 PostNL-verzending.",
+                "Op elke bestelling geldt 30 dagen pasgarantie: wijkt de geleverde maat af van uw invoer, dan maken en verzenden wij gratis opnieuw. Zelf verkeerd opgemeten? Dan bieden wij een herdruk aan voor €9,95 plus PostNL-verzending.",
             ),
         ]
 
@@ -144,21 +145,24 @@ def build_homepage_seo_head(
                     "availability": "https://schema.org/InStock",
                     "url": canonical,
                     "seller": {"@id": f"{en_url}#organization"},
-                    "shippingDetails": {
-                        "@type": "OfferShippingDetails",
-                        "shippingRate": {
-                            "@type": "MonetaryAmount",
-                            "value": "6.95",
-                            "currency": "EUR",
-                        },
-                        "shippingDestination": {
-                            "@type": "DefinedRegion",
-                            "addressCountry": "NL",
-                        },
-                    },
+                    "shippingDetails": [
+                        {
+                            "@type": "OfferShippingDetails",
+                            "shippingRate": {
+                                "@type": "MonetaryAmount",
+                                "value": f"{rate['shipping_cents'] / 100:.2f}",
+                                "currency": "EUR",
+                            },
+                            "shippingDestination": {
+                                "@type": "DefinedRegion",
+                                "addressCountry": code,
+                            },
+                        }
+                        for code, rate in domain.SHIPPING_COUNTRIES.items()
+                    ],
                     "hasMerchantReturnPolicy": {
                         "@type": "MerchantReturnPolicy",
-                        "applicableCountry": "NL",
+                        "applicableCountry": list(domain.SHIPPING_COUNTRIES),
                         "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
                         "merchantReturnLink": f"{origin}{prefix}/retour-en-pasgarantie?lang={lang}",
                     },

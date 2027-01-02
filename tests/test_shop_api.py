@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 from shop import domain  # noqa: E402
 from shop.app import create_app  # noqa: E402
 from shop.config import Settings  # noqa: E402
-from shop.mailer import Mailer  # noqa: E402
+from shop.mailer import Mailer, render_confirmation_email  # noqa: E402
 from shop.mollie import MollieClient  # noqa: E402
 
 
@@ -143,6 +143,84 @@ class ShopEndToEndTests(unittest.TestCase):
             "postal_code": "3511 AB",
             "city": "Utrecht",
         }
+
+    def test_order_shipped_to_belgium_and_germany(self):
+        abroad = {"street": "Meir", "house_number": "14 bus 3", "postal_code": "2000", "city": "Antwerpen", "country": "BE"}
+        created = self.client.post("/vacuum/api/orders", json={**self._order_payload(), **abroad})
+        self.assertEqual(created.status_code, 200, created.text)
+        self.assertEqual(created.json()["total_cents"], 1695 + 1095)
+        payment = self.mollie_create_calls[-1]
+        self.assertNotIn("method", payment)  # Mollie shows its own list; iDEAL needs a Dutch bank
+        self.assertEqual(payment["locale"], "nl_BE")
+        oid, token = created.json()["order_id"], created.json()["public_token"]
+        order = self.app.state.store.get_order(oid)
+        self.assertEqual((order["country"], order["shipping_cents"]), ("BE", 1095))
+
+        _, plain, html_body = render_confirmation_email(order, self.settings)
+        for text in (plain, html_body, self.client.get(f"/vacuum/orders/{oid}?token={token}").text):
+            self.assertIn("België", text)
+            self.assertNotIn("Antwerpen, Nederland", text)
+        slip = self.client.get(f"/vacuum/admin/orders/{oid}/packing-slip", headers=_basic_auth("workshop", "secret-bench-pw"))
+        self.assertIn("Belgium", slip.text)
+
+        # The reprint of a wrong measurement goes back to the same country at that country's rate
+        reprint = self.client.post(
+            f"/vacuum/admin/orders/{oid}/reprint",
+            data={"reprint_type": "reprint_measurement_error"},
+            headers=_basic_auth("workshop", "secret-bench-pw"),
+        )
+        self.assertEqual(reprint.json()["total_cents"], 995 + 1095)
+        self.assertNotIn("method", self.mollie_create_calls[-1])
+        self.assertEqual(self.app.state.store.get_order(reprint.json()["order_id"])["country"], "BE")
+
+        # €52.80 of adapters ships free in the Netherlands but not in Germany; €76.70 does
+        germany = {"postal_code": "10115", "city": "Berlin", "country": "DE"}
+        for qty, shipping in ((4, 1095), (6, 0)):
+            r = self.client.post("/vacuum/api/orders", json={**self._order_payload(), **germany, "quantity": qty})
+            self.assertEqual(r.json()["total_cents"], 1695 + (qty - 1) * 1195 + shipping)
+
+        # A free shipping code also covers the higher rate abroad
+        self._discount("GRATISPOST", "shipping")
+        r = self.client.post("/vacuum/api/orders", json={**self._order_payload(), **germany, "discount_code": "GRATISPOST"})
+        self.assertEqual(r.json()["total_cents"], 1695)
+
+        # Wrong postcode format for the country, and a country the shop does not ship to
+        calls = len(self.mollie_create_calls)
+        for bad in ({**germany, "postal_code": "3511 AB"}, {**germany, "country": "CH"}):
+            r = self.client.post("/vacuum/api/orders", json={**self._order_payload(), **bad})
+            self.assertEqual(r.status_code, 422)
+        self.assertIn("Duitsland", r.json()["detail"][0])
+        self.assertEqual(len(self.mollie_create_calls), calls)
+
+    def test_order_shipped_to_uk_and_usa(self):
+        def order(**kw):
+            return self.client.post("/vacuum/api/orders", json={**self._order_payload(lang="en"), **kw})
+
+        uk = {"street": "Baker Street", "house_number": "221B", "postal_code": "nw1 6xe", "city": "London", "country": "GB"}
+        r = order(**uk)
+        self.assertEqual(r.status_code, 200, r.text)
+        stored = self.app.state.store.get_order(r.json()["order_id"])
+        # The same €16.95 + €14.95, with 20% UK VAT inside instead of 21% Dutch VAT
+        self.assertEqual((stored["total_cents"], stored["vat_cents"]), (3190, 532))
+        self.assertEqual(self.mollie_create_calls[-1]["locale"], "en_GB")
+        _, plain, html_body = render_confirmation_email(stored, self.settings)
+        for text in (plain, html_body):
+            self.assertIn("incl. 20% UK VAT: €5.32", text)
+            self.assertIn("221B Baker Street", text)
+        # Above £135 the buyer would face import VAT at the door, so large orders go through contact
+        r = order(**uk, quantity=13)
+        self.assertEqual(r.status_code, 422)
+        self.assertIn("€150.00", r.json()["detail"][0])
+        self.assertEqual(order(**{**uk, "postal_code": "BT1 5GS"}).status_code, 422)  # Northern Ireland
+
+        us = {"street": "Congress Ave", "house_number": "1400", "postal_code": "78701", "city": "Austin", "country": "US"}
+        self.assertEqual(order(**us).status_code, 422)  # no state
+        r = order(**us, state="tx", quantity=6)  # never free
+        stored = self.app.state.store.get_order(r.json()["order_id"])
+        self.assertEqual((stored["total_cents"], stored["vat_cents"]), (1695 + 5 * 1195 + 2495, 0))
+        _, plain, _ = render_confirmation_email(stored, self.settings)
+        self.assertIn("1400 Congress Ave\nAustin, TX 78701, United States", plain)
+        self.assertIn("import duties included, no VAT", plain)
 
     def test_english_is_default_and_dutch_is_opt_in(self) -> None:
         origin = self.settings.public_base_url.rstrip("/") + "/vacuum"
@@ -1798,8 +1876,8 @@ class ShopEndToEndTests(unittest.TestCase):
             self.assertNotIn("MC-2026", r.text)
             self.assertIn("VAC-2026-0001", r.text)
 
-        # 1.5 NL-only shipping notice next to price & before checkout address form
-        self.assertIn("Verzending alleen in Nederland", home.text)
+        # 1.5 Shipping cost next to price & shipping countries before checkout address form
+        self.assertIn("Shipping to the Netherlands: €6.95", home.text)
         self.assertIn('id="checkout-nl-banner"', home.text)
 
         # 2 & 3 Catalogue links on homepage + fixed /adapters filters, card text & empty state

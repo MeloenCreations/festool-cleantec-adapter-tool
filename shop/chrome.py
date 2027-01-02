@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 from typing import Any
 
+from shop import domain
 from shop.config import Settings, home_path
 
 
@@ -236,13 +237,13 @@ def render_site_footer(*, settings: Settings, lang: str) -> str:
     email = _esc(settings.shop_support_email)
     if nl:
         disclaimer = (
-            "Verzending alleen in Nederland, met PostNL. Compatibel onderdeel. Geen officieel product "
+            f"Verzending met PostNL naar {domain.shipping_area(lang)}. Compatibel onderdeel. Geen officieel product "
             "van de genoemde merken. Alleen voor stofafzuiging en stofzuigen. Niet geschikt voor perslucht, "
             "gas, drinkwater of hete uitlaatgassen."
         )
     else:
         disclaimer = (
-            "Shipping within the Netherlands only, via PostNL. Compatible part. Not an official "
+            f"Shipping via PostNL to {domain.shipping_area(lang)}. Compatible part. Not an official "
             "product of the listed brands. For dust extraction and vacuuming only. Not suitable for compressed "
             "air, gas, drinking water, or hot exhaust gases."
         )

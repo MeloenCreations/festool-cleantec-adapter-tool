@@ -6,7 +6,7 @@ import html
 import json
 from typing import Any
 
-from shop import chrome, consent
+from shop import chrome, consent, domain
 from shop.config import Settings, page_lang
 
 LEGAL_STYLE = """
@@ -264,6 +264,19 @@ LEGAL_STYLE = """
 """
 
 
+def _shipping_rates_html(lang: str) -> str:
+    """One list item per country with its rate and free-shipping threshold."""
+    items = []
+    for code, rate in domain.SHIPPING_COUNTRIES.items():
+        cost = domain.format_eur(rate["shipping_cents"], lang)
+        free = ""
+        if rate["free_from_cents"] is not None:
+            free_from = domain.format_eur(rate["free_from_cents"], lang)
+            free = f", {'free from' if lang == 'en' else 'gratis vanaf'} <strong>{free_from}</strong>"
+        items.append(f"<li>{_esc(domain.country_name(code, lang))}: <strong>{cost}</strong>{free}</li>")
+    return "".join(items)
+
+
 def _esc(val: Any) -> str:
     return html.escape("" if val is None else str(val), quote=True)
 
@@ -381,7 +394,7 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "en") -> str:
     if lang == "en":
         topics = [
             ("model_request", "Request a specific vacuum or power-tool model"),
-            ("shipping_country", "Shipping to my country (outside the Netherlands)"),
+            ("shipping_country", "Shipping to a country not listed at checkout"),
             ("payment_question", "Payment, iDEAL, or invoice question"),
             ("measuring_help", "Help measuring a hose or tapered port"),
             ("existing_order", "Question about an existing order / fit guarantee"),
@@ -450,7 +463,7 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "en") -> str:
           <tr><th>Chamber of Commerce (KvK)</th><td class="mono">{kvk}</td></tr>
           <tr><th>VAT ID (Btw-id)</th><td class="mono">{btw}</td></tr>
           <tr><th>Customer support</th><td><a href="mailto:{email}">{email}</a></td></tr>
-          <tr><th>Shipping area &amp; carrier</th><td>The Netherlands via {_esc(settings.shop_carrier)} (ask above for EU shipping)</td></tr>
+          <tr><th>Shipping area &amp; carrier</th><td>{domain.shipping_area(lang)[0].upper()}{domain.shipping_area(lang)[1:]} via {_esc(settings.shop_carrier)} (ask above about other countries)</td></tr>
         </table>
         <h2>How to get the fastest help</h2>
         <ul>
@@ -463,7 +476,7 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "en") -> str:
     else:
         topics = [
             ("model_request", "Specifiek model stofzuiger of gereedschap aanvragen"),
-            ("shipping_country", "Verzending naar mijn land (buiten Nederland)"),
+            ("shipping_country", "Verzending naar een land dat niet bij het afrekenen staat"),
             ("payment_question", "Vraag over betaling, iDEAL of factuur"),
             ("measuring_help", "Hulp bij opmeten of conische aansluiting"),
             ("existing_order", "Vraag over mijn bestelling / pasgarantie"),
@@ -532,7 +545,7 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "en") -> str:
           <tr><th>KvK-nummer</th><td class="mono">{kvk}</td></tr>
           <tr><th>Btw-identificatienummer</th><td class="mono">{btw}</td></tr>
           <tr><th>Klantenservice</th><td><a href="mailto:{email}">{email}</a></td></tr>
-          <tr><th>Verzendgebied &amp; vervoerder</th><td>Nederland via {_esc(settings.shop_carrier)} (vraag hierboven naar verzending buiten NL)</td></tr>
+          <tr><th>Verzendgebied &amp; vervoerder</th><td>{domain.shipping_area(lang)} via {_esc(settings.shop_carrier)} (vraag hierboven naar andere landen)</td></tr>
         </table>
         <h2>Snel geholpen worden</h2>
         <ul>
@@ -611,13 +624,13 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "en") -> str:
 
         <h2>3. Prices, VAT, and payment</h2>
         <ul>
-          <li>All prices shown include 21% Dutch VAT (btw): straight adapter <strong>€16.95</strong>; adapter with bend, flush edge, or stopper <strong>€21.95</strong>; each extra identical adapter in the same order <strong>€11.95</strong>.</li>
-          <li>Shipping within the Netherlands via {carrier} is <strong>€6.95</strong>, and <strong>free</strong> for orders from <strong>€45.00</strong>.</li>
-          <li>Payment is processed securely via <strong>iDEAL</strong> through Mollie B.V. Production starts automatically after payment is confirmed.</li>
+          <li>Our prices are the same for every country. They include 21% Dutch VAT (btw) for EU orders and 20% UK VAT for orders to the United Kingdom. For orders to the United States we charge no VAT and the price includes US import duties. The prices are: straight adapter <strong>€16.95</strong>; adapter with bend, flush edge, or stopper <strong>€21.95</strong>; each extra identical adapter in the same order <strong>€11.95</strong>.</li>
+          <li>Shipping via {carrier}, based on the adapter subtotal before any discount:<ul>{_shipping_rates_html(lang)}</ul></li>
+          <li>Payment is processed securely by Mollie B.V., via <strong>iDEAL</strong> in the Netherlands and via the methods Mollie offers you at checkout in other countries. Production starts automatically after payment is confirmed.</li>
         </ul>
 
         <h2>4. Production &amp; delivery</h2>
-        <p>We currently deliver within the Netherlands only. After payment confirmation, your adapter is printed to order and handed over to {carrier}. You will receive an email confirmation upon ordering and a dispatch notification once posted.</p>
+        <p>We deliver to {domain.shipping_area(lang)}. We cannot deliver to Northern Ireland, the Channel Islands, or parts of EU countries outside the EU VAT area, such as the Canary Islands, Ceuta, Melilla, Greenland, and the French overseas territories. After payment confirmation, your adapter is printed to order and handed over to {carrier}. You will receive an email confirmation upon ordering and a dispatch notification once posted.</p>
 
         <h2>5. Right of withdrawal (custom-made exception)</h2>
         <div class="callout amber">
@@ -628,7 +641,7 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "en") -> str:
         <h2>6. Fit guarantee &amp; complaints</h2>
         <ul>
           <li>If the delivered adapter deviates from the dimensions you ordered (measured on arrival), we reprint and ship a replacement <strong>free of charge</strong> within {days} days of delivery.</li>
-          <li>If you accidentally entered the wrong measurement, we offer a subsidized reprint for <strong>€9.95 + €6.95 shipping</strong> within {days} days of delivery.</li>
+          <li>If you accidentally entered the wrong measurement, we offer a subsidized reprint for <strong>€9.95 + shipping</strong> within {days} days of delivery.</li>
           <li>Complaints can be reported by email to <a href="mailto:{email}">{email}</a>; we will respond substantively as soon as possible.</li>
         </ul>
 
@@ -636,7 +649,7 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "en") -> str:
         <p>The optional free STL downloads are provided for personal, non-commercial use only. Commercial resale of generated models or prints requires written permission from {_esc(settings.shop_company_name)}.</p>
 
         <h2>8. Governing law</h2>
-        <p>All agreements are governed exclusively by the laws of the Netherlands.</p>
+        <p>All agreements are governed by the laws of the Netherlands. If you are a consumer living in another country, you also keep the protection of the mandatory consumer rules of that country.</p>
         """
         title = "Terms & conditions"
     else:
@@ -656,13 +669,13 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "en") -> str:
 
         <h2>3. Prijzen, btw en betaling</h2>
         <ul>
-          <li>Alle vermelde prijzen zijn inclusief 21% btw: rechte adapter <strong>€16,95</strong>; adapter met bocht, uitlijning langs één rand of aanslagrand/stopper <strong>€21,95</strong>; iedere extra identieke adapter in dezelfde bestelling <strong>€11,95</strong>.</li>
-          <li>Verzending binnen Nederland via {carrier} bedraagt <strong>€6,95</strong> en is <strong>gratis</strong> bij bestellingen vanaf <strong>€45,00</strong>.</li>
-          <li>Betaling verloopt veilig via <strong>iDEAL</strong> (verwerkt door Mollie B.V.). Na bevestiging van de betaling gaat uw adapter direct in productie.</li>
+          <li>Onze prijzen zijn voor elk land gelijk. Ze zijn inclusief 21% btw voor bestellingen binnen de EU en inclusief 20% Britse btw voor bestellingen naar het Verenigd Koninkrijk. Voor bestellingen naar de Verenigde Staten rekenen wij geen btw en zijn de Amerikaanse invoerrechten inbegrepen. De prijzen zijn: rechte adapter <strong>€16,95</strong>; adapter met bocht, uitlijning langs één rand of aanslagrand/stopper <strong>€21,95</strong>; iedere extra identieke adapter in dezelfde bestelling <strong>€11,95</strong>.</li>
+          <li>Verzending via {carrier}, op basis van het adapterbedrag vóór eventuele korting:<ul>{_shipping_rates_html(lang)}</ul></li>
+          <li>Betaling verloopt veilig via Mollie B.V.: in Nederland met <strong>iDEAL</strong>, in andere landen met de methoden die Mollie u bij het afrekenen toont. Na bevestiging van de betaling gaat uw adapter direct in productie.</li>
         </ul>
 
         <h2>4. Productie en levering</h2>
-        <p>Wij leveren momenteel uitsluitend binnen Nederland. Na bevestiging van de betaling wordt uw adapter op bestelling geprint en aangeboden bij {carrier}. U ontvangt direct een orderbevestiging per e-mail en een verzendbericht zodra uw pakket op de post gaat.</p>
+        <p>Wij leveren in {domain.shipping_area(lang)}. Wij leveren niet in Noord-Ierland, op de Kanaaleilanden en in delen van EU-landen buiten het btw-gebied van de EU, zoals de Canarische Eilanden, Ceuta, Melilla, Groenland en de Franse overzeese gebieden. Na bevestiging van de betaling wordt uw adapter op bestelling geprint en aangeboden bij {carrier}. U ontvangt direct een orderbevestiging per e-mail en een verzendbericht zodra uw pakket op de post gaat.</p>
 
         <h2>5. Uitsluiting herroepingsrecht (maatwerk)</h2>
         <div class="callout amber">
@@ -673,7 +686,7 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "en") -> str:
         <h2>6. Pasgarantie &amp; klachten</h2>
         <ul>
           <li>Wijkt de geleverde adapter af van de door u bestelde maat (gemeten bij ontvangst)? Dan printen en verzenden wij binnen {days} dagen na levering <strong>geheel kosteloos</strong> een nieuwe.</li>
-          <li>Heeft u zelf een verkeerde maat opgemeten? Dan bieden wij binnen {days} dagen een herdruk op aangepaste maat aan voor <strong>€9,95 + €6,95 verzendkosten</strong>.</li>
+          <li>Heeft u zelf een verkeerde maat opgemeten? Dan bieden wij binnen {days} dagen een herdruk op aangepaste maat aan voor <strong>€9,95 + verzendkosten</strong>.</li>
           <li>Klachten of vragen kunt u melden via <a href="mailto:{email}">{email}</a>; wij reageren zo spoedig mogelijk inhoudelijk.</li>
         </ul>
 
@@ -681,7 +694,7 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "en") -> str:
         <p>De gratis STL-downloads zijn uitsluitend bedoeld voor persoonlijk, niet-commercieel gebruik. Commerciële doorverkoop van de modellen of prints is niet toegestaan zonder schriftelijke toestemming van {_esc(settings.shop_company_name)}.</p>
 
         <h2>8. Toepasselijk recht</h2>
-        <p>Op alle overeenkomsten is uitsluitend Nederlands recht van toepassing.</p>
+        <p>Op alle overeenkomsten is Nederlands recht van toepassing. Woont u als consument in een ander land, dan houdt u daarnaast de bescherming van de dwingende consumentenregels van dat land.</p>
         """
         title = "Algemene voorwaarden"
     return _render_shell(settings=settings, lang=lang, active_slug="voorwaarden", title=title, body_html=body)
@@ -705,7 +718,7 @@ def render_returns_page(settings: Settings, raw_lang: str | None = "en") -> str:
             <p style="margin:0;font-size:13.5px;color:var(--muted)">If the printed part deviates from your ordered size or a tested preset connector fails to lock, we reprint and ship free via {carrier}.</p>
           </div>
           <div class="summary-tile">
-            <span class="tag reprint">€9.95 + €6.95</span>
+            <span class="tag reprint">€9.95 + shipping</span>
             <strong>Wrong measurement entered</strong>
             <p style="margin:0;font-size:13.5px;color:var(--muted)">Mis-measured by half a millimetre? Within {days} days we adjust the diameter and print a corrected replacement at cost.</p>
           </div>
@@ -721,7 +734,7 @@ def render_returns_page(settings: Settings, raw_lang: str | None = "en") -> str:
           <li>Send an email to <a href="mailto:{email}">{email}</a> within <strong>{days} days of delivery</strong>.</li>
           <li>Include your <strong>order number</strong> (e.g. <span class="mono">VAC-2026-0001</span>), a short description of whether it is too tight or too loose, and a quick photo (ideally with a caliper or ruler on the port/adapter).</li>
           <li>If the delivered part is outside your specified dimension or damaged in transit, we queue a free replacement immediately — you do not need to pay return postage.</li>
-          <li>If your original measurement needs adjustment, we agree on the corrected millimetre size together and send a one-click Mollie iDEAL link for <strong>€9.95 + €6.95 {carrier} shipping</strong>.</li>
+          <li>If your original measurement needs adjustment, we agree on the corrected millimetre size together and send a one-click Mollie payment link for <strong>€9.95 + {carrier} shipping</strong>.</li>
         </ol>
 
         <h2>Need to cancel or edit right after ordering?</h2>
@@ -743,7 +756,7 @@ def render_returns_page(settings: Settings, raw_lang: str | None = "en") -> str:
             <p style="margin:0;font-size:13.5px;color:var(--muted)">Wijkt het geprinte onderdeel af van uw opgegeven maat of klikt een geteste preset-koppeling niet goed? Dan printen en verzenden wij gratis opnieuw via {carrier}.</p>
           </div>
           <div class="summary-tile">
-            <span class="tag reprint">€9,95 + €6,95</span>
+            <span class="tag reprint">€9,95 + verzending</span>
             <strong>Zelf verkeerd gemeten</strong>
             <p style="margin:0;font-size:13.5px;color:var(--muted)">Een halve millimeter te strak of te ruim opgemeten? Binnen {days} dagen passen wij de maat aan en sturen een nieuwe print tegen kostprijs.</p>
           </div>
@@ -759,7 +772,7 @@ def render_returns_page(settings: Settings, raw_lang: str | None = "en") -> str:
           <li>Stuur binnen <strong>{days} dagen na ontvangst</strong> een e-mail naar <a href="mailto:{email}">{email}</a>.</li>
           <li>Vermeld uw <strong>bestelnummer</strong> (bijv. <span class="mono">VAC-2026-0001</span>), geef kort aan of de adapter te strak of te ruim zit en stuur bij voorkeur een foto mee (met schuifmaat of liniaal).</li>
           <li>Wijkt onze print af van uw invoer of is het pakket beschadigd geleverd? Dan zetten wij direct kosteloos een nieuwe print in de wachtrij — terugsturen is meestal niet nodig.</li>
-          <li>Moet uw opgegeven maat worden bijgesteld? Dan stemmen we samen de juiste nieuwe maat af en ontvangt u een Mollie iDEAL-betaallink voor <strong>€9,95 + €6,95 {carrier}-verzending</strong>.</li>
+          <li>Moet uw opgegeven maat worden bijgesteld? Dan stemmen we samen de juiste nieuwe maat af en ontvangt u een Mollie-betaallink voor <strong>€9,95 + {carrier}-verzending</strong>.</li>
         </ol>
 
         <h2>Direct na bestellen een foutje ontdekt?</h2>
@@ -787,10 +800,10 @@ def render_privacy_page(settings: Settings, raw_lang: str | None = "en") -> str:
 
         <h2>2. Order, payment, and shipping data (necessary for your order)</h2>
         <table class="kv-table">
-          <tr><th>Name &amp; NL shipping address</th><td>To print your packing slip and deliver your parcel via {carrier} within the Netherlands (legal basis: performance of contract).</td></tr>
+          <tr><th>Name &amp; shipping address</th><td>To print your packing slip and deliver your parcel via {carrier} (legal basis: performance of contract).</td></tr>
           <tr><th>Email address</th><td>To send your order confirmation, dispatch notice, and handle contact or fit-guarantee requests (performance of contract).</td></tr>
           <tr><th>Adapter configuration &amp; order ID</th><td>To generate your 3D print file and reopen your exact dimensions for reorders or reprints under your <span class="mono">VAC-YYYY-NNNN</span> order number (performance of contract).</td></tr>
-          <tr><th>Payment reference &amp; status</th><td>To verify your iDEAL payment and meet statutory accounting obligations (legal obligation). We never store bank account numbers or card details; payments are handled by Mollie B.V.</td></tr>
+          <tr><th>Payment reference &amp; status</th><td>To verify your payment and meet statutory accounting obligations (legal obligation). We never store bank account numbers or card details; payments are handled by Mollie B.V.</td></tr>
           <tr><th>NL postcode lookup</th><td>When you type a Dutch postcode and house number at checkout, we query the public PDOK/Kadaster Locatieserver API to pre-fill street and city without sending your name or email.</td></tr>
           <tr><th>Abuse &amp; spam protection</th><td>IP addresses on contact form submissions, STL downloads, and admin logins are processed strictly for rate limiting and spam/brute-force prevention (legitimate interest).</td></tr>
         </table>
@@ -812,8 +825,8 @@ def render_privacy_page(settings: Settings, raw_lang: str | None = "en") -> str:
 
         <h2>5. Service providers we share data with</h2>
         <ul>
-          <li><strong>Mollie B.V. (Amsterdam, NL):</strong> Processes your iDEAL payment.</li>
-          <li><strong>{carrier} (The Netherlands):</strong> Receives your name and Dutch shipping address to deliver your parcel.</li>
+          <li><strong>Mollie B.V. (Amsterdam, NL):</strong> Processes your payment.</li>
+          <li><strong>{carrier} (The Netherlands):</strong> Receives your name and shipping address to deliver your parcel.</li>
           <li><strong>STRATO AG (EU):</strong> Sends transactional order, shipping, and contact confirmation emails.</li>
           <li><strong>PDOK / Kadaster (NL):</strong> Public Dutch address lookup (postcode and house number only).</li>
           <li><strong>Google Ireland Limited (Google Tag Manager):</strong> Only loaded when you explicitly grant analytics consent.</li>
@@ -839,10 +852,10 @@ def render_privacy_page(settings: Settings, raw_lang: str | None = "en") -> str:
 
         <h2>2. Bestel-, betaal- en verzendgegevens (noodzakelijk)</h2>
         <table class="kv-table">
-          <tr><th>Naam &amp; Nederlands verzendadres</th><td>Voor het aanmaken van de pakbon en bezorging binnen Nederland via {carrier} (grondslag: uitvoering overeenkomst).</td></tr>
+          <tr><th>Naam &amp; verzendadres</th><td>Voor het aanmaken van de pakbon en bezorging via {carrier} (grondslag: uitvoering overeenkomst).</td></tr>
           <tr><th>E-mailadres</th><td>Voor orderbevestiging, verzendbericht en afhandeling van contact- of pasgarantieverzoeken (uitvoering overeenkomst).</td></tr>
           <tr><th>Adapterconfiguratie &amp; bestelnummer</th><td>Voor het genereren van het 3D-printbestand en om uw exacte maten terug te vinden onder uw bestelnummer (<span class="mono">VAC-YYYY-NNNN</span>) bij nabestelling of herdruk (uitvoering overeenkomst).</td></tr>
-          <tr><th>Betaalreferentie &amp; betaalstatus</th><td>Voor controle van uw iDEAL-betaling en onze wettelijke administratieplicht (wettelijke verplichting). Wij slaan geen bankrekeningnummers op; betalingen verlopen via Mollie B.V.</td></tr>
+          <tr><th>Betaalreferentie &amp; betaalstatus</th><td>Voor controle van uw betaling en onze wettelijke administratieplicht (wettelijke verplichting). Wij slaan geen bankrekeningnummers op; betalingen verlopen via Mollie B.V.</td></tr>
           <tr><th>Nederlandse postcode-aanvulling</th><td>Wanneer u bij het afrekenen een postcode en huisnummer invult, raadplegen wij de openbare PDOK/Kadaster Locatieserver om straat en woonplaats aan te vullen (zonder naam of e-mail mee te sturen).</td></tr>
           <tr><th>Beveiliging &amp; spampreventie</th><td>IP-adressen bij contactaanvragen, gratis STL-downloads en beheerderslogins worden uitsluitend gebruikt voor rate limiting en bescherming tegen spam of misbruik (gerechtvaardigd belang).</td></tr>
         </table>
@@ -864,8 +877,8 @@ def render_privacy_page(settings: Settings, raw_lang: str | None = "en") -> str:
 
         <h2>5. Partijen waarmee wij gegevens delen</h2>
         <ul>
-          <li><strong>Mollie B.V. (Amsterdam):</strong> Verwerkt uw iDEAL-betaling.</li>
-          <li><strong>{carrier}:</strong> Ontvangt uw naam en Nederlands bezorgadres om het pakket te bezorgen.</li>
+          <li><strong>Mollie B.V. (Amsterdam):</strong> Verwerkt uw betaling.</li>
+          <li><strong>{carrier}:</strong> Ontvangt uw naam en bezorgadres om het pakket te bezorgen.</li>
           <li><strong>STRATO AG (EU):</strong> Verzorgt het verzenden van onze order-, verzend- en contactbevestigingsmails.</li>
           <li><strong>PDOK / Kadaster (NL):</strong> Openbare adresaanvulling op basis van postcode en huisnummer.</li>
           <li><strong>Google Ireland Limited (Google Tag Manager):</strong> Alleen actief wanneer u uitdrukkelijk toestemming geeft voor analytics.</li>

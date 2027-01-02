@@ -135,6 +135,8 @@ class OrderCreateRequest(BaseModel):
     house_number: str
     postal_code: str
     city: str
+    country: str = domain.HOME_COUNTRY
+    state: str = ""
     discount_code: str | None = None
     visitor_id: str | None = None
     session_id: str | None = None
@@ -144,6 +146,13 @@ class OrderCreateRequest(BaseModel):
 class DiscountCheckRequest(BaseModel):
     code: str = ""
     lang: str = "nl"
+
+
+def _mollie_checkout_options(country: str, lang: str) -> dict[str, Any]:
+    """iDEAL only works with Dutch banks; buyers abroad pick a method on Mollie's own page."""
+    locales = {"BE": ("nl_BE", "en_BE"), "GB": ("nl_NL", "en_GB"), "US": ("nl_NL", "en_US")}
+    nl_locale, en_locale = locales.get(country, ("nl_NL", "en_NL"))
+    return {"method": "ideal" if country == "NL" else None, "locale": en_locale if lang == "en" else nl_locale}
 
 
 def _euros_to_cents(raw: str) -> int:
@@ -911,10 +920,13 @@ def create_app(
             raw_items.append((domain.config_from_dict(body.configuration), int(body.quantity)))
 
         lang = raw_items[0][0].lang if raw_items else "nl"
-        cart_eval = domain.evaluate_cart(raw_items, lang=lang)
+        country = body.country.strip().upper()
+        # An unknown country is priced as NL only to report it with the other errors below.
+        priced_country = country if country in domain.SHIPPING_COUNTRIES else domain.HOME_COUNTRY
+        cart_eval = domain.evaluate_cart(raw_items, lang=lang, country=priced_country)
         errors = list(cart_eval.errors)
         errors.extend(
-            domain.validate_nl_address(
+            domain.validate_address(
                 body.customer_name,
                 body.customer_email,
                 body.street,
@@ -922,6 +934,8 @@ def create_app(
                 body.postal_code,
                 body.city,
                 lang=lang,
+                country=country,
+                state=body.state,
             )
         )
         if errors:
@@ -953,7 +967,7 @@ def create_app(
             subtotal_cents=cart_eval.subtotal_cents,
             shipping_cents=shipping_cents,
             total_cents=total_cents,
-            vat_cents=domain.extract_vat_cents(total_cents),
+            vat_cents=domain.extract_vat_cents(total_cents, country),
             language=lang,
             customer_name=body.customer_name.strip(),
             customer_email=body.customer_email.strip(),
@@ -961,6 +975,8 @@ def create_app(
             house_number=body.house_number.strip(),
             postal_code=body.postal_code.strip().upper(),
             city=body.city.strip(),
+            country=country,
+            state=body.state.strip().upper() if domain.SHIPPING_COUNTRIES[country].get("needs_state") else "",
             items=cart_eval.item_dicts,
             discount_code=discount_code,
             discount_cents=discount_cents,
@@ -972,13 +988,12 @@ def create_app(
         except domain.DiscountError as exc:
             raise HTTPException(status_code=422, detail=[str(exc)]) from exc
         redirect_url = cfg.absolute_url(f"/orders/{order['order_id']}?token={order['public_token']}")
-        locale = "en_NL" if lang == "en" else "nl_NL"
         desc_suffix = f" ({order['item_count']}x)" if order["item_count"] > 1 else ""
         # Mollie cannot take a €0 payment (ADR-0002), so a fully discounted order is paid right away.
         payment = {"id": None, "checkout_url": redirect_url}
         if not is_free:
             try:
-                payment = await mollie.create_ideal_payment(
+                payment = await mollie.create_payment(
                     amount_cents=order["total_cents"],
                     description=f"{cfg.shop_company_name} Adapter {order['order_id']}{desc_suffix}",
                     redirect_url=redirect_url,
@@ -988,7 +1003,7 @@ def create_app(
                         "order_type": "initial",
                         "item_count": order["item_count"],
                     },
-                    locale=locale,
+                    **_mollie_checkout_options(country, lang),
                     idempotency_key=f"order-{order['order_id']}-{uuid.uuid4().hex[:8]}",
                 )
             except MollieError as exc:
@@ -1446,7 +1461,7 @@ def create_app(
         if not ev.valid:
             raise HTTPException(status_code=422, detail=ev.errors)
 
-        sub, ship, tot, vat = domain.calculate_reprint_pricing(reprint_type)
+        sub, ship, tot, vat = domain.calculate_reprint_pricing(reprint_type, parent["country"])
         is_free = reprint_type == "reprint_fit_error"
         child = store.create_order(
             config_dict=new_cfg.to_dict(),
@@ -1466,6 +1481,8 @@ def create_app(
             house_number=parent["house_number"],
             postal_code=parent["postal_code"],
             city=parent["city"],
+            country=parent["country"],
+            state=parent["state"],
             order_type=reprint_type,
             parent_order_id=parent["order_id"],
             initial_status="paid" if is_free else "pending_payment",
@@ -1476,8 +1493,7 @@ def create_app(
             worker.notify()
         else:
             redirect_url = cfg.absolute_url(f"/orders/{child['order_id']}?token={child['public_token']}")
-            locale = "en_NL" if child["language"] == "en" else "nl_NL"
-            payment = await mollie.create_ideal_payment(
+            payment = await mollie.create_payment(
                 amount_cents=child["total_cents"],
                 description=f"{cfg.shop_company_name} Reprint {child['order_id']}",
                 redirect_url=redirect_url,
@@ -1487,7 +1503,7 @@ def create_app(
                     "parent_order_id": parent["order_id"],
                     "order_type": reprint_type,
                 },
-                locale=locale,
+                **_mollie_checkout_options(child["country"], child["language"]),
                 idempotency_key=f"reprint-{child['order_id']}-{uuid.uuid4().hex[:8]}",
             )
             store.set_mollie_payment_id(child["order_id"], payment["id"])
