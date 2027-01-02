@@ -136,6 +136,7 @@ class OrderCreateRequest(BaseModel):
     postal_code: str
     city: str
     country: str = domain.HOME_COUNTRY
+    state: str = ""
     discount_code: str | None = None
     visitor_id: str | None = None
     session_id: str | None = None
@@ -149,9 +150,9 @@ class DiscountCheckRequest(BaseModel):
 
 def _mollie_checkout_options(country: str, lang: str) -> dict[str, Any]:
     """iDEAL only works with Dutch banks; buyers abroad pick a method on Mollie's own page."""
-    if country == "BE":
-        return {"method": None, "locale": "en_BE" if lang == "en" else "nl_BE"}
-    return {"method": "ideal" if country == "NL" else None, "locale": "en_NL" if lang == "en" else "nl_NL"}
+    locales = {"BE": ("nl_BE", "en_BE"), "GB": ("nl_NL", "en_GB"), "US": ("nl_NL", "en_US")}
+    nl_locale, en_locale = locales.get(country, ("nl_NL", "en_NL"))
+    return {"method": "ideal" if country == "NL" else None, "locale": en_locale if lang == "en" else nl_locale}
 
 
 def _euros_to_cents(raw: str) -> int:
@@ -934,6 +935,7 @@ def create_app(
                 body.city,
                 lang=lang,
                 country=country,
+                state=body.state,
             )
         )
         if errors:
@@ -965,7 +967,7 @@ def create_app(
             subtotal_cents=cart_eval.subtotal_cents,
             shipping_cents=shipping_cents,
             total_cents=total_cents,
-            vat_cents=domain.extract_vat_cents(total_cents),
+            vat_cents=domain.extract_vat_cents(total_cents, country),
             language=lang,
             customer_name=body.customer_name.strip(),
             customer_email=body.customer_email.strip(),
@@ -974,6 +976,7 @@ def create_app(
             postal_code=body.postal_code.strip().upper(),
             city=body.city.strip(),
             country=country,
+            state=body.state.strip().upper() if domain.SHIPPING_COUNTRIES[country].get("needs_state") else "",
             items=cart_eval.item_dicts,
             discount_code=discount_code,
             discount_cents=discount_cents,
@@ -1479,6 +1482,7 @@ def create_app(
             postal_code=parent["postal_code"],
             city=parent["city"],
             country=parent["country"],
+            state=parent["state"],
             order_type=reprint_type,
             parent_order_id=parent["order_id"],
             initial_status="paid" if is_free else "pending_payment",

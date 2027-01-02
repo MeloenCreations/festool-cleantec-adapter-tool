@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS orders (
     postal_code TEXT NOT NULL,
     city TEXT NOT NULL,
     country TEXT NOT NULL DEFAULT 'NL',
+    state TEXT NOT NULL DEFAULT '',
     mollie_payment_id TEXT NULL UNIQUE,
     tracking_code TEXT NULL,
     paid_at TEXT NULL,
@@ -253,6 +254,8 @@ class OrderStore:
                 conn.execute("ALTER TABLE orders ADD COLUMN items_json TEXT NULL")
             if "country" not in cols:
                 conn.execute("ALTER TABLE orders ADD COLUMN country TEXT NOT NULL DEFAULT 'NL'")
+            if "state" not in cols:
+                conn.execute("ALTER TABLE orders ADD COLUMN state TEXT NOT NULL DEFAULT ''")
             if "discount_code" not in cols:
                 conn.execute("ALTER TABLE orders ADD COLUMN discount_code TEXT NULL")
             if "discount_cents" not in cols:
@@ -446,6 +449,7 @@ class OrderStore:
         postal_code: str,
         city: str,
         country: str = "NL",
+        state: str = "",
         order_type: str = "initial",
         parent_order_id: str | None = None,
         initial_status: str = "pending_payment",
@@ -482,14 +486,14 @@ class OrderStore:
                     material, quantity, unit_price_cents, subtotal_cents, shipping_cents,
                     total_cents, vat_cents, language, customer_name, customer_email,
                     street, house_number, postal_code, city, paid_at, created_at, updated_at,
-                    discount_code, discount_cents, country
+                    discount_code, discount_cents, country, state
                 ) VALUES (
                     ?, ?, ?, ?, ?,
                     ?, ?, ?, ?, ?, ?,
                     'PETG', ?, ?, ?, ?,
                     ?, ?, ?, ?, ?,
                     ?, ?, ?, ?, ?, ?, ?,
-                    ?, ?, ?
+                    ?, ?, ?, ?
                 )
                 """,
                 (
@@ -499,7 +503,7 @@ class OrderStore:
                     quantity, unit_price_cents, subtotal_cents, shipping_cents,
                     total_cents, vat_cents, language, customer_name, customer_email,
                     street, house_number, postal_code, city, paid_at, now, now,
-                    discount_code, discount_cents, country,
+                    discount_code, discount_cents, country, state,
                 ),
             )
             conn.commit()

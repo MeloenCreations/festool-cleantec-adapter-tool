@@ -1089,7 +1089,7 @@ def render_adapters_directory(
         // The country last chosen at checkout, as saved by the configurator
         let land = SHOP.countries.NL;
         try {{ land = SHOP.countries[JSON.parse(localStorage.getItem("vacuum_checkout_v1") || "{{}}").country] || land; }} catch (_) {{}}
-        const shipping = subtotal >= land.freeFrom ? 0 : land.shipping;
+        const shipping = land.freeFrom !== null && subtotal >= land.freeFrom ? 0 : land.shipping;
         document.getElementById("cart-bar").hidden = count === 0;
         document.body.classList.toggle("has-cart", count > 0);
         document.getElementById("cart-bar-total").textContent = "€" + eur(subtotal + shipping);

@@ -53,6 +53,10 @@ MAX_CART_ITEMS = 20
 # web/page.template.html reads the same file, so a new country only needs an entry there.
 SHIPPING_COUNTRIES: dict[str, dict[str, Any]] = json.loads(generate.SHIPPING_PATH.read_text(encoding="utf-8"))
 HOME_COUNTRY = "NL"
+US_STATES = frozenset(
+    "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY "
+    "NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY PR".split()
+)
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 PRESET_ALIASES = {
@@ -312,9 +316,10 @@ def country_name(code: str | None, lang: str = "nl", *, in_sentence: bool = Fals
     entry = SHIPPING_COUNTRIES.get(code)
     if entry is None:  # an old order to a country the shop no longer ships to
         return code
-    if in_sentence and lang == "en" and code == "NL":
-        return "the Netherlands"
-    return entry["name"]["en" if lang == "en" else "nl"]
+    name = entry["name"]["en" if lang == "en" else "nl"]
+    if in_sentence and code in ("NL", "GB", "US"):
+        return f"the {name}" if lang == "en" else name if code == "NL" else ("het " if code == "GB" else "de ") + name
+    return name
 
 
 def shipping_area(lang: str = "nl") -> str:
@@ -326,12 +331,43 @@ def shipping_area(lang: str = "nl") -> str:
 def shipping_for(subtotal_cents: int, country: str = HOME_COUNTRY) -> tuple[int, int]:
     """Return (shipping_cents, remaining_for_free_shipping_cents) for an adapter subtotal."""
     rate = SHIPPING_COUNTRIES[country]
+    if rate["free_from_cents"] is None:
+        return rate["shipping_cents"], 0
     remaining = max(0, rate["free_from_cents"] - subtotal_cents)
     return (rate["shipping_cents"] if remaining else 0), remaining
 
 
-def extract_vat_cents(gross_cents: int) -> int:
-    return int(round(gross_cents * VAT_RATE_PERCENT / (100 + VAT_RATE_PERCENT)))
+def vat_percent(country: str = HOME_COUNTRY) -> int:
+    """Dutch VAT within the EU, UK VAT for the United Kingdom, none for the United States."""
+    return SHIPPING_COUNTRIES.get(country, {}).get("vat_percent", VAT_RATE_PERCENT)
+
+
+def extract_vat_cents(gross_cents: int, country: str = HOME_COUNTRY) -> int:
+    rate = vat_percent(country)
+    return int(round(gross_cents * rate / (100 + rate)))
+
+
+def vat_note(country: str, lang: str = "nl", vat_cents: int | None = None) -> str:
+    """What a total includes, e.g. "incl. 21% btw: €4,15" (the amount is optional)."""
+    rate = vat_percent(country)
+    if rate == 0:
+        return _t(lang, "incl. invoerrechten, geen btw", "import duties included, no VAT")
+    label = _t(lang, f"incl. {rate}% {'Britse ' if country == 'GB' else ''}btw", f"incl. {rate}% {'UK ' if country == 'GB' else ''}VAT")
+    return label if vat_cents is None else f"{label}: {format_eur(vat_cents, lang)}"
+
+
+def address_lines(order: dict[str, Any], lang: str = "nl") -> list[str]:
+    """Street line, city line and country of an order, in the order the destination country uses."""
+    rate = SHIPPING_COUNTRIES.get(order["country"], {})
+    street, number = order["street"], order["house_number"]
+    city = f"{order['postal_code']} {order['city']}"
+    if order["state"]:
+        city = f"{order['city']}, {order['state']} {order['postal_code']}"
+    return [
+        f"{number} {street}" if rate.get("number_first") else f"{street} {number}",
+        city,
+        country_name(order["country"], lang),
+    ]
 
 
 def calculate_pricing(config: Configuration, quantity: int = 1) -> PriceBreakdown:
@@ -487,9 +523,19 @@ def evaluate_cart(
         )
 
     shipping_cents, remaining = shipping_for(subtotal_cents, country)
-    free_shipping = remaining == 0
     if subtotal_cents == 0:
         shipping_cents = 0
+    free_shipping = subtotal_cents > 0 and shipping_cents == 0
+    max_subtotal = SHIPPING_COUNTRIES[country].get("max_subtotal_cents")
+    if max_subtotal and subtotal_cents > max_subtotal:
+        land, amount = country_name(country, lang, in_sentence=True), format_eur(max_subtotal, lang)
+        errors.append(
+            _t(
+                lang,
+                f"Naar {land} verzenden wij tot {amount} aan adapters per bestelling. Neem contact op voor een grotere bestelling.",
+                f"We ship up to {amount} of adapters per order to {land}. Contact us for a larger order.",
+            )
+        )
     total_cents = subtotal_cents + shipping_cents
     return CartEvaluation(
         valid=len(errors) == 0,
@@ -503,7 +549,7 @@ def evaluate_cart(
         free_shipping=free_shipping,
         remaining_for_free_shipping_cents=remaining,
         total_cents=total_cents,
-        vat_cents=extract_vat_cents(total_cents),
+        vat_cents=extract_vat_cents(total_cents, country),
     )
 
 
@@ -515,7 +561,7 @@ def calculate_reprint_pricing(order_type: str, country: str = HOME_COUNTRY) -> t
         subtotal = REPRINT_CUSTOMER_ERROR_CENTS
         shipping = SHIPPING_COUNTRIES[country]["shipping_cents"]
         total = subtotal + shipping
-        return subtotal, shipping, total, extract_vat_cents(total)
+        return subtotal, shipping, total, extract_vat_cents(total, country)
     raise ValueError(f"Unsupported reprint order_type: {order_type}")
 
 
@@ -919,6 +965,7 @@ def validate_address(
     city: str,
     lang: str = "nl",
     country: str = HOME_COUNTRY,
+    state: str = "",
 ) -> list[str]:
     errors: list[str] = []
     rate = SHIPPING_COUNTRIES.get(country)
@@ -934,7 +981,7 @@ def validate_address(
         errors.append(_t(lang, "Vul uw straatnaam in.", "Enter your street name."))
     if not house_number.strip():
         errors.append(_t(lang, "Vul uw huisnummer in.", "Enter your house number."))
-    if rate and not re.match(rate["postcode_pattern"], postal_code.strip()):
+    if rate and not re.match(rate["postcode_pattern"], postal_code.strip(), re.IGNORECASE):
         name, example = country_name(country, lang, in_sentence=True), rate["postcode_example"]
         errors.append(
             _t(
@@ -945,6 +992,8 @@ def validate_address(
         )
     if not city.strip():
         errors.append(_t(lang, "Vul uw woonplaats in.", "Enter your city."))
+    if rate and rate.get("needs_state") and state.strip().upper() not in US_STATES:
+        errors.append(_t(lang, "Vul de staat in als twee letters (bijv. TX).", "Enter the state as two letters (e.g. TX)."))
     return errors
 
 

@@ -238,6 +238,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
                 "postal_code": order.get("postal_code", ""),
                 "city": order.get("city", ""),
                 "country": order["country"],
+                "state": order["state"],
             },
             ensure_ascii=False,
         ).replace("<", "\\u003c")
@@ -327,8 +328,8 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
         <tr><th>{"Bestelnummer" if lang == "nl" else "Order ID"}</th><td class="mono"><strong>{_esc(order['order_id'])}</strong></td></tr>
         {items_rows}
         {discount_row}
-        <tr><th>{"Totaal (incl. 21% btw)" if lang == "nl" else "Total (incl. 21% VAT)"}</th><td class="mono"><strong>{_esc(total_str)}</strong></td></tr>
-        <tr><th>{"Verzendadres" if lang == "nl" else "Shipping address"}</th><td>{_esc(order['customer_name'])}<br>{_esc(order['street'])} {_esc(order['house_number'])}<br>{_esc(order['postal_code'])} {_esc(order['city'])}<br>{_esc(domain.country_name(order['country'], lang))}</td></tr>
+        <tr><th>{"Totaal" if lang == "nl" else "Total"} ({_esc(domain.vat_note(order["country"], lang))})</th><td class="mono"><strong>{_esc(total_str)}</strong></td></tr>
+        <tr><th>{"Verzendadres" if lang == "nl" else "Shipping address"}</th><td>{_esc(order['customer_name'])}<br>{'<br>'.join(_esc(line) for line in domain.address_lines(order, lang))}</td></tr>
       </table>
       <div class="actions" style="margin-top:16px">
         {reopen_btn}
@@ -460,7 +461,7 @@ def render_admin_dashboard(
                 <div class="customer-box">
                   <div><strong>{_esc(o['customer_name'])}</strong></div>
                   <div style="font-size:13px"><a href="mailto:{_esc(o['customer_email'])}">{_esc(o['customer_email'])}</a></div>
-                  <div style="margin-top:4px">{_esc(o['street'])} {_esc(o['house_number'])}<br>{_esc(o['postal_code'])} {_esc(o['city'])}, {_esc(domain.country_name(o['country'], 'en'))}</div>
+                  <div style="margin-top:4px">{'<br>'.join(_esc(line) for line in domain.address_lines(o, 'en'))}</div>
                   {ip_chip}
                   <div style="margin-top:6px"><a class="chip" href="{_esc(base)}/admin/activity?days=0&amp;q={_esc(o['customer_email'])}">View customer activity →</a></div>
                 </div>
@@ -1596,10 +1597,10 @@ def render_packing_slip(order: dict[str, Any], settings: Settings) -> str:
     </div>
 
     <table>
-      <tr><th>Verzendadres / Ship to</th><td><strong>{_esc(order['customer_name'])}</strong><br>{_esc(order['street'])} {_esc(order['house_number'])}<br>{_esc(order['postal_code'])} {_esc(order['city'])}<br>{_esc(domain.country_name(order['country'], 'en')).upper()}</td></tr>
+      <tr><th>Verzendadres / Ship to</th><td><strong>{_esc(order['customer_name'])}</strong><br>{'<br>'.join(_esc(line) for line in domain.address_lines(order, 'en'))}</td></tr>
       {"".join(item_rows)}
       {discount_row}
-      <tr><th>Totaal / Total</th><td class="mono">{order['quantity']}× PETG · {_esc(domain.format_eur(order['total_cents'], lang))} (incl. 21% BTW: {_esc(domain.format_eur(order['vat_cents'], lang))})</td></tr>
+      <tr><th>Totaal / Total</th><td class="mono">{order['quantity']}× PETG · {_esc(domain.format_eur(order['total_cents'], lang))} ({_esc(domain.vat_note(order['country'], lang, order['vat_cents']))})</td></tr>
     </table>
 
     <div class="rule">

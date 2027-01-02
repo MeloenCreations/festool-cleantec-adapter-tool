@@ -41,7 +41,8 @@
     "free_from_cents": 7500,
     "postcode_pattern": "^(?!97|98[1-9])\\d{5}$",
     "postcode_example": "75001",
-    "house_example": "14 bis"
+    "house_example": "14 bis",
+    "number_first": true
   },
   "LU": {
     "name": {
@@ -52,7 +53,8 @@
     "free_from_cents": 7500,
     "postcode_pattern": "^([Ll]-?\\s?)?\\d{4}$",
     "postcode_example": "1111",
-    "house_example": "14"
+    "house_example": "14",
+    "number_first": true
   },
   "AT": {
     "name": {
@@ -119,5 +121,34 @@
     "postcode_pattern": "^\\d{3}\\s?\\d{2}$",
     "postcode_example": "111 20",
     "house_example": "14"
+  },
+  "GB": {
+    "name": {
+      "nl": "Verenigd Koninkrijk",
+      "en": "United Kingdom"
+    },
+    "shipping_cents": 1495,
+    "free_from_cents": 10000,
+    "max_subtotal_cents": 15000,
+    "vat_percent": 20,
+    "number_first": true,
+    "postcode_pattern": "^(?!BT|JE|GY)[A-Z]{1,2}\\d[A-Z\\d]?\\s?\\d[A-Z]{2}$",
+    "postcode_example": "SW1A 2AA",
+    "house_example": "14"
+  },
+  "US": {
+    "name": {
+      "nl": "Verenigde Staten",
+      "en": "United States"
+    },
+    "shipping_cents": 2495,
+    "free_from_cents": null,
+    "max_subtotal_cents": 200000,
+    "vat_percent": 0,
+    "number_first": true,
+    "needs_state": true,
+    "postcode_pattern": "^\\d{5}(-\\d{4})?$",
+    "postcode_example": "78701",
+    "house_example": "1400"
   }
 }

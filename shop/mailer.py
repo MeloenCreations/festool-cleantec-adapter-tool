@@ -187,7 +187,6 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
     legal = domain.LEGAL_COPY[lang]
     total_str = domain.format_eur(order["total_cents"], lang)
     subtotal_str = domain.format_eur(order["subtotal_cents"], lang)
-    vat_str = domain.format_eur(order["vat_cents"], lang)
     ship_str = (
         ("Gratis" if lang == "nl" else "Free")
         if order["shipping_cents"] == 0
@@ -204,7 +203,8 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
         else ""
     )
     is_free = order["total_cents"] == 0
-    country = domain.country_name(order["country"], lang)
+    street_line, city_line, country = domain.address_lines(order, lang)
+    vat_note = domain.vat_note(order["country"], lang, order["vat_cents"])
     order_url = settings.absolute_url(f"/orders/{order['order_id']}?token={order['public_token']}")
 
     seller_bits = [f"{settings.shop_company_name} ({settings.shop_owner_name})", settings.shop_address]
@@ -295,11 +295,11 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             f"Subtotal: {subtotal_str}\n"
             f"{discount_plain}"
             f"Shipping ({settings.shop_carrier}, {country}): {ship_str}\n"
-            f"Total paid: {total_str} (incl. 21% VAT: {vat_str})\n\n"
+            f"Total paid: {total_str} ({vat_note})\n\n"
             f"Shipping address:\n"
             f"{order['customer_name']}\n"
-            f"{order['street']} {order['house_number']}\n"
-            f"{order['postal_code']} {order['city']}, {country}\n\n"
+            f"{street_line}\n"
+            f"{city_line}, {country}\n\n"
             f"View your order: {order_url}\n\n"
             f"{legal['lead_time']}\n\n"
             f"{legal['reprint']}\n\n"
@@ -322,7 +322,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
               <td bgcolor="#F7F9FB" style="background-color:#F7F9FB;border-top:1px solid #D8E0E8;padding:13px 18px;border-radius:0 0 10px 10px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td style="font-size:14px;font-weight:700;color:#16202A;">Total paid <span style="font-weight:500;color:#526170;font-size:12.5px;">(incl. 21% VAT: {_esc(vat_str)})</span></td>
+                    <td style="font-size:14px;font-weight:700;color:#16202A;">Total paid <span style="font-weight:500;color:#526170;font-size:12.5px;">({_esc(vat_note)})</span></td>
                     <td align="right" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:800;color:#1D5FD6;">{_esc(total_str)}</td>
                   </tr>
                 </table>
@@ -336,8 +336,8 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
                 <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Shipping address ({_esc(settings.shop_carrier)}, {_esc(country)})</div>
                 <div style="font-size:14.5px;line-height:1.55;color:#131B23;">
                   <strong>{_esc(order['customer_name'])}</strong><br>
-                  {_esc(order['street'])} {_esc(order['house_number'])}<br>
-                  {_esc(order['postal_code'])} {_esc(order['city'])}, {_esc(country)}
+                  {_esc(street_line)}<br>
+                  {_esc(city_line)}, {_esc(country)}
                 </div>
                 <div style="margin-top:8px;font-size:13px;font-weight:600;color:#0F7A52;">{_esc(legal['lead_time'])}</div>
               </td>
@@ -413,11 +413,11 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             f"Subtotaal: {subtotal_str}\n"
             f"{discount_plain}"
             f"Verzending ({settings.shop_carrier}, {country}): {ship_str}\n"
-            f"Totaal betaald: {total_str} (incl. 21% btw: {vat_str})\n\n"
+            f"Totaal betaald: {total_str} ({vat_note})\n\n"
             f"Verzendadres:\n"
             f"{order['customer_name']}\n"
-            f"{order['street']} {order['house_number']}\n"
-            f"{order['postal_code']} {order['city']}, {country}\n\n"
+            f"{street_line}\n"
+            f"{city_line}, {country}\n\n"
             f"Bekijk uw bestelling: {order_url}\n\n"
             f"{legal['lead_time']}\n\n"
             f"{legal['reprint']}\n\n"
@@ -440,7 +440,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
               <td bgcolor="#F7F9FB" style="background-color:#F7F9FB;border-top:1px solid #D8E0E8;padding:13px 18px;border-radius:0 0 10px 10px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td style="font-size:14px;font-weight:700;color:#16202A;">Totaal betaald <span style="font-weight:500;color:#526170;font-size:12.5px;">(incl. 21% btw: {_esc(vat_str)})</span></td>
+                    <td style="font-size:14px;font-weight:700;color:#16202A;">Totaal betaald <span style="font-weight:500;color:#526170;font-size:12.5px;">({_esc(vat_note)})</span></td>
                     <td align="right" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:800;color:#1D5FD6;">{_esc(total_str)}</td>
                   </tr>
                 </table>
@@ -454,8 +454,8 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
                 <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Verzendadres ({_esc(settings.shop_carrier)}, {_esc(country)})</div>
                 <div style="font-size:14.5px;line-height:1.55;color:#131B23;">
                   <strong>{_esc(order['customer_name'])}</strong><br>
-                  {_esc(order['street'])} {_esc(order['house_number'])}<br>
-                  {_esc(order['postal_code'])} {_esc(order['city'])}, {_esc(country)}
+                  {_esc(street_line)}<br>
+                  {_esc(city_line)}, {_esc(country)}
                 </div>
                 <div style="margin-top:8px;font-size:13px;font-weight:600;color:#0F7A52;">{_esc(legal['lead_time'])}</div>
               </td>
@@ -918,7 +918,7 @@ class Mailer:
             f"Er is een nieuwe betaalde bestelling binnengekomen:\n\n"
             f"Bestelnummer: {order['order_id']}\n"
             f"Klant: {order['customer_name']} ({order['customer_email']})\n"
-            f"Adres: {order['street']} {order['house_number']}, {order['postal_code']} {order['city']}, {domain.country_name(order['country'])}\n"
+            f"Adres: {', '.join(domain.address_lines(order))}\n"
             + "\n".join(item_lines)
             + f"\nAantal & materiaal: {order['quantity']}x PETG ({len(items)} ontwerp{'en' if len(items) > 1 else ''}) | Totaal: {total_str}{discount_note}\n\n"
             f"Open werkplaats-admin voor STL & pakbon:\n{admin_url}\n"

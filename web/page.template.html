@@ -1408,7 +1408,7 @@ ___SEO_HEAD___
             <div class="price-qty-row">
               <div>
                 <div class="price-big" id="price-display" aria-live="polite">€16,95</div>
-                <div class="price-ship" id="shipping-line">Incl. btw. Verzending naar Nederland: €6,95, gratis vanaf €45,00.</div>
+                <div class="price-ship" id="shipping-line">Incl. 21% btw. Verzending naar Nederland: €6,95, gratis vanaf €45,00.</div>
               </div>
               <div class="qty-col">
                 <label for="quantity" id="t-qty-label">Aantal</label>
@@ -1497,6 +1497,10 @@ ___SEO_HEAD___
                 <label for="c-city" id="t-c-city">Woonplaats</label>
                 <input id="c-city" class="text-input" type="text" autocomplete="address-level2" required>
               </div>
+            </div>
+            <div class="field-stack" id="c-state-field" hidden>
+              <label for="c-state" id="t-c-state">Staat (twee letters)</label>
+              <input id="c-state" class="text-input" type="text" placeholder="TX" maxlength="2" autocomplete="address-level1" autocapitalize="characters">
             </div>
             <label class="terms-check" for="c-terms-accept">
               <input type="checkbox" id="c-terms-accept">
@@ -1663,9 +1667,10 @@ ___SEO_HEAD___
         dlVac: "Stofzuigerkant, geprint", dlMac: "Machinekant, geprint", dlTot: "Totale lengte",
         fixedShape: (tag) => `Vaste vorm ${tag}`,
         legend: "Gearceerd is uw adapter, blauwgrijs zijn uw eigen onderdelen. Geprinte maten staan als binnen / buiten.",
-        shipFree: (land) => `Incl. btw. Gratis verzending naar ${land}.`,
-        shipPaid: (land, cost, from, rem) => `Incl. btw. Verzending naar ${land}: €${cost}, gratis vanaf €${from} (nog €${rem}).`,
-        shipAlso: (n) => ` Wij verzenden ook naar ${n} andere EU-landen.`, and: "en",
+        shipFree: (land) => `Gratis verzending naar ${land}.`,
+        shipPaid: (land, cost) => `Verzending naar ${land}: €${cost}`,
+        shipFrom: (from, rem) => `, gratis vanaf €${from} (nog €${rem})`,
+        shipAlso: (n) => ` Wij verzenden ook naar ${n} andere landen.`, and: "en",
         qty: "Aantal",
         addCart: "In winkelwagen",
         saveCartEdit: "Wijziging opslaan in winkelwagen",
@@ -1686,7 +1691,7 @@ ___SEO_HEAD___
         checkoutTitle: "Verzendgegevens", cCountry: "Land",
         checkoutNlBanner: (href) => `Wij verzenden met PostNL naar <strong>${shippingArea()}</strong>. Staat uw land er niet bij? <a href="${href}">Vraag het aan via Contact</a>.`,
         cName: "Volledige naam", cEmail: "E-mailadres (voor bevestiging en verzendbericht)",
-        cPostcode: "Postcode", cHouse: "Huisnummer", cStreet: "Straatnaam", cCity: "Woonplaats",
+        cPostcode: "Postcode", cHouse: "Huisnummer", cStreet: "Straatnaam", cCity: "Woonplaats", cState: "Staat (twee letters)",
         addrLookingUp: "Straat en woonplaats opzoeken...",
         addrFound: (s, ci) => `✓ Adres gevonden: ${s}, ${ci}`,
         addrNotFound: "Adres niet automatisch gevonden — vul straat en woonplaats handmatig in.",
@@ -1701,7 +1706,8 @@ ___SEO_HEAD___
         sumDiscount: (code) => `Kortingscode ${code}`, sumDiscountShip: "Gratis verzending",
         sumTitle: "Overzicht van uw bestelling", sumVac: "Stofzuigerkant", sumMac: "Machinekant",
         sumOpts: "Uitvoering", sumQty: "Aantal & materiaal", sumSub: "Subtotaal",
-        sumShip: (land) => `Verzending (PostNL, ${land})`, sumFree: "Gratis", sumTot: "Totaal (incl. 21% btw)",
+        sumShip: (land) => `Verzending (PostNL, ${land})`, sumFree: "Gratis", sumTot: (vat) => `Totaal (${vat})`,
+        vatNote: (pct, uk) => pct === 0 ? "incl. invoerrechten, geen btw" : `incl. ${pct}% ${uk ? "Britse " : ""}btw`,
         measH2: "Meet het deel waar de adapter op moet passen",
         measFull: "Volledige meetgids met foto’s",
         m1H: "Buitenmaat", m1P: "Schuift de adapter over uw buis? Zet de grote bekken haaks op de buitenkant. Meet op het gladde deel, niet op een ribbel.",
@@ -1773,9 +1779,10 @@ ___SEO_HEAD___
         dlVac: "Vacuum end, printed", dlMac: "Tool end, printed", dlTot: "Total length",
         fixedShape: (tag) => `Fixed profile ${tag}`,
         legend: "Hatched is your adapter, blue-grey is your own hose/port. Printed sizes are shown as inner / outer.",
-        shipFree: (land) => `Incl. VAT. Free shipping to ${land}.`,
-        shipPaid: (land, cost, from, rem) => `Incl. VAT. Shipping to ${land}: €${cost}, free from €${from} (€${rem} to go).`,
-        shipAlso: (n) => ` We also ship to ${n} other EU countries.`, and: "and",
+        shipFree: (land) => `Free shipping to ${land}.`,
+        shipPaid: (land, cost) => `Shipping to ${land}: €${cost}`,
+        shipFrom: (from, rem) => `, free from €${from} (€${rem} to go)`,
+        shipAlso: (n) => ` We also ship to ${n} other countries.`, and: "and",
         qty: "Quantity",
         addCart: "Add to cart",
         saveCartEdit: "Save changes to cart",
@@ -1796,7 +1803,7 @@ ___SEO_HEAD___
         checkoutTitle: "Shipping details", cCountry: "Country",
         checkoutNlBanner: (href) => `We ship via PostNL to <strong>${shippingArea()}</strong>. Is your country not listed? <a href="${href}">Ask us via Contact</a>.`,
         cName: "Full name", cEmail: "Email address (for confirmation and dispatch notice)",
-        cPostcode: "Postal code", cHouse: "House number", cStreet: "Street", cCity: "City",
+        cPostcode: "Postal code", cHouse: "House number", cStreet: "Street", cCity: "City", cState: "State (two letters)",
         addrLookingUp: "Looking up street and city...",
         addrFound: (s, ci) => `✓ Address found: ${s}, ${ci}`,
         addrNotFound: "Address not found automatically — please enter street and city manually.",
@@ -1811,7 +1818,8 @@ ___SEO_HEAD___
         sumDiscount: (code) => `Discount code ${code}`, sumDiscountShip: "Free shipping",
         sumTitle: "Order summary", sumVac: "Vacuum end", sumMac: "Tool end",
         sumOpts: "Options", sumQty: "Quantity & material", sumSub: "Subtotal",
-        sumShip: (land) => `Shipping (PostNL, ${land})`, sumFree: "Free", sumTot: "Total (incl. 21% VAT)",
+        sumShip: (land) => `Shipping (PostNL, ${land})`, sumFree: "Free", sumTot: (vat) => `Total (${vat})`,
+        vatNote: (pct, uk) => pct === 0 ? "import duties included, no VAT" : `incl. ${pct}% ${uk ? "UK " : ""}VAT`,
         measH2: "Measure the part your adapter connects to",
         measFull: "Full photo measuring guide",
         m1H: "Outside diameter", m1P: "Does the adapter slide over your tube? Place the large jaws square on the outside of the smooth barrel, not on a rib.",
@@ -1930,7 +1938,7 @@ ___SEO_HEAD___
       ["c-country", "country"],
       ["c-name", "customer_name"], ["c-email", "customer_email"],
       ["c-postcode", "postal_code"], ["c-house", "house_number"],
-      ["c-street", "street"], ["c-city", "city"],
+      ["c-street", "street"], ["c-city", "city"], ["c-state", "state"],
     ];
 
     function loadCart() {
@@ -2050,8 +2058,9 @@ ___SEO_HEAD___
 
     // Same rules as country_name(), shipping_area() and shipping_for() in shop/domain.py
     function countryName(code, inSentence) {
-      if (inSentence && code === "NL" && appState.lang === "en") return "the Netherlands";
-      return SHIPPING[code].name[appState.lang];
+      const name = SHIPPING[code].name[appState.lang];
+      const article = appState.lang === "en" ? { NL: "the ", GB: "the ", US: "the " } : { GB: "het ", US: "de " };
+      return (inSentence && article[code] || "") + name;
     }
     function shippingArea() {
       const names = Object.keys(SHIPPING).map((code) => countryName(code, true));
@@ -2059,12 +2068,20 @@ ___SEO_HEAD___
     }
     function shippingFor(subtotal) {
       const rate = SHIPPING[appState.country];
+      if (rate.free_from_cents === null) return { shipping: subtotal ? rate.shipping_cents : 0, remFree: 0 };
       const remFree = Math.max(0, rate.free_from_cents - subtotal);
       return { shipping: remFree && subtotal ? rate.shipping_cents : 0, remFree };
     }
     function shippingLineText(totals) {
       const c = COPY[appState.lang], rate = SHIPPING[appState.country], land = countryName(appState.country, true);
-      return totals.shipping === 0 ? c.shipFree(land) : c.shipPaid(land, fmtEur(rate.shipping_cents), fmtEur(rate.free_from_cents), fmtEur(totals.remFree));
+      const vat = vatNote(), prefix = `${vat[0].toUpperCase()}${vat.slice(1)}. `;
+      if (totals.shipping === 0) return prefix + c.shipFree(land);
+      const from = rate.free_from_cents === null ? "" : c.shipFrom(fmtEur(rate.free_from_cents), fmtEur(totals.remFree));
+      return `${prefix}${c.shipPaid(land, fmtEur(rate.shipping_cents))}${from}.`;
+    }
+    function vatNote() {
+      const pct = SHIPPING[appState.country].vat_percent;
+      return COPY[appState.lang].vatNote(pct === undefined ? 21 : pct, appState.country === "GB");
     }
 
     function calcItemPricing(cfg, qty) {
@@ -2746,7 +2763,7 @@ ___SEO_HEAD___
       setAddressExamples();
       set("t-c-name", c.cName); set("t-c-email", c.cEmail);
       set("t-c-postcode", c.cPostcode); set("t-c-house", c.cHouse);
-      set("t-c-street", c.cStreet); set("t-c-city", c.cCity);
+      set("t-c-street", c.cStreet); set("t-c-city", c.cCity); set("t-c-state", c.cState);
       document.getElementById("checkout-nl-banner").innerHTML = c.checkoutNlBanner(legalUrl("contact"));
       document.getElementById("t-terms-accept-label").innerHTML = c.termsHtml(legalUrl("voorwaarden"), legalUrl("retour-en-pasgarantie"), legalUrl("privacy"));
       const email = SELLER.support_email || "contact@meloencreations.com";
@@ -2852,7 +2869,7 @@ ___SEO_HEAD___
           <div class="cs-row"><span>${escHtml(c.sumSub)}</span><strong>€${fmtEur(cart.subtotal)}</strong></div>
           ${discountRowHtml(cart)}
           <div class="cs-row"><span>${escHtml(c.sumShip(countryName(appState.country)))}</span><strong>${cart.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(cart.shipping)}</strong></div>
-          <div class="cs-row cs-total"><span>${escHtml(c.sumTot)}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>
+          <div class="cs-row cs-total"><span>${escHtml(c.sumTot(vatNote()))}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>
         `;
         document.getElementById("btn-cart-checkout").textContent = c.payTotal(fmtEur(cart.totalCents), appState.country === "NL");
       }
@@ -2863,7 +2880,7 @@ ___SEO_HEAD___
         const sumEl = document.getElementById("checkout-summary");
         if (hasCart) {
           const rows = cart.items.map((it, i) => `<div class="cs-row"><span>#${i + 1} (${it.quantity}×) ${escHtml(describeEndText(it.config, true))} → ${escHtml(describeEndText(it.config, false))}</span><strong>€${fmtEur(it.pricing.subtotal)}</strong></div>`).join("");
-          sumEl.innerHTML = `<div style="font-weight:600;margin-bottom:4px">${escHtml(c.sumTitle)}</div>${rows}${discountRowHtml(cart)}<div class="cs-row"><span>${escHtml(c.sumShip(countryName(appState.country)))}</span><strong>${cart.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(cart.shipping)}</strong></div><div class="cs-row cs-total"><span>${escHtml(c.sumTot)}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>`;
+          sumEl.innerHTML = `<div style="font-weight:600;margin-bottom:4px">${escHtml(c.sumTitle)}</div>${rows}${discountRowHtml(cart)}<div class="cs-row"><span>${escHtml(c.sumShip(countryName(appState.country)))}</span><strong>${cart.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(cart.shipping)}</strong></div><div class="cs-row cs-total"><span>${escHtml(c.sumTot(vatNote()))}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>`;
         } else {
           const cfg = configPayload();
           const pr = applyDiscount(spec.pricing);
@@ -2875,7 +2892,7 @@ ___SEO_HEAD___
             <div class="cs-row"><span>${escHtml(c.sumSub)}</span><strong>€${fmtEur(pr.subtotal)}</strong></div>
             ${discountRowHtml(pr)}
             <div class="cs-row"><span>${escHtml(c.sumShip(countryName(appState.country)))}</span><strong>${pr.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(pr.shipping)}</strong></div>
-            <div class="cs-row cs-total"><span>${escHtml(c.sumTot)}</span><strong>€${fmtEur(pr.totalCents)}</strong></div>
+            <div class="cs-row cs-total"><span>${escHtml(c.sumTot(vatNote()))}</span><strong>€${fmtEur(pr.totalCents)}</strong></div>
           `;
         }
       }
@@ -3530,6 +3547,7 @@ ___SEO_HEAD___
           postal_code: document.getElementById("c-postcode").value.trim(),
           city: document.getElementById("c-city").value.trim(),
           country: appState.country,
+          state: document.getElementById("c-state").value.trim(),
           ...ids,
         };
         if (usingCart) {
@@ -3595,6 +3613,7 @@ ___SEO_HEAD___
     function setAddressExamples() {
       document.getElementById("c-postcode").placeholder = SHIPPING[appState.country].postcode_example;
       document.getElementById("c-house").placeholder = SHIPPING[appState.country].house_example;
+      document.getElementById("c-state-field").hidden = !SHIPPING[appState.country].needs_state;
     }
     document.getElementById("c-country").addEventListener("change", () => {
       appState.country = document.getElementById("c-country").value;

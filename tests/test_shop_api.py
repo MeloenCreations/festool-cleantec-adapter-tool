@@ -161,7 +161,7 @@ class ShopEndToEndTests(unittest.TestCase):
             self.assertIn("België", text)
             self.assertNotIn("Antwerpen, Nederland", text)
         slip = self.client.get(f"/vacuum/admin/orders/{oid}/packing-slip", headers=_basic_auth("workshop", "secret-bench-pw"))
-        self.assertIn("BELGIUM", slip.text)
+        self.assertIn("Belgium", slip.text)
 
         # The reprint of a wrong measurement goes back to the same country at that country's rate
         reprint = self.client.post(
@@ -186,11 +186,41 @@ class ShopEndToEndTests(unittest.TestCase):
 
         # Wrong postcode format for the country, and a country the shop does not ship to
         calls = len(self.mollie_create_calls)
-        for bad in ({**germany, "postal_code": "3511 AB"}, {**germany, "country": "US"}):
+        for bad in ({**germany, "postal_code": "3511 AB"}, {**germany, "country": "CH"}):
             r = self.client.post("/vacuum/api/orders", json={**self._order_payload(), **bad})
             self.assertEqual(r.status_code, 422)
         self.assertIn("Duitsland", r.json()["detail"][0])
         self.assertEqual(len(self.mollie_create_calls), calls)
+
+    def test_order_shipped_to_uk_and_usa(self):
+        def order(**kw):
+            return self.client.post("/vacuum/api/orders", json={**self._order_payload(lang="en"), **kw})
+
+        uk = {"street": "Baker Street", "house_number": "221B", "postal_code": "nw1 6xe", "city": "London", "country": "GB"}
+        r = order(**uk)
+        self.assertEqual(r.status_code, 200, r.text)
+        stored = self.app.state.store.get_order(r.json()["order_id"])
+        # The same €16.95 + €14.95, with 20% UK VAT inside instead of 21% Dutch VAT
+        self.assertEqual((stored["total_cents"], stored["vat_cents"]), (3190, 532))
+        self.assertEqual(self.mollie_create_calls[-1]["locale"], "en_GB")
+        _, plain, html_body = render_confirmation_email(stored, self.settings)
+        for text in (plain, html_body):
+            self.assertIn("incl. 20% UK VAT: €5.32", text)
+            self.assertIn("221B Baker Street", text)
+        # Above £135 the buyer would face import VAT at the door, so large orders go through contact
+        r = order(**uk, quantity=13)
+        self.assertEqual(r.status_code, 422)
+        self.assertIn("€150.00", r.json()["detail"][0])
+        self.assertEqual(order(**{**uk, "postal_code": "BT1 5GS"}).status_code, 422)  # Northern Ireland
+
+        us = {"street": "Congress Ave", "house_number": "1400", "postal_code": "78701", "city": "Austin", "country": "US"}
+        self.assertEqual(order(**us).status_code, 422)  # no state
+        r = order(**us, state="tx", quantity=6)  # never free
+        stored = self.app.state.store.get_order(r.json()["order_id"])
+        self.assertEqual((stored["total_cents"], stored["vat_cents"]), (1695 + 5 * 1195 + 2495, 0))
+        _, plain, _ = render_confirmation_email(stored, self.settings)
+        self.assertIn("1400 Congress Ave\nAustin, TX 78701, United States", plain)
+        self.assertIn("import duties included, no VAT", plain)
 
     def test_health_and_configurator_pages(self):
         h = self.client.get("/vacuum/health")
