@@ -1421,7 +1421,7 @@ class ShopEndToEndTests(unittest.TestCase):
             self.assertEqual(resp.json()["total_cents"], total)
             self.assertEqual(self.mollie_create_calls[-1]["amount"]["value"], f"{total / 100:.2f}")
 
-        for code, quantity, text in (("TIENVANAF50", 3, "€50,00"), ("GRATISPOST", 4, "al gratis"), ("NOPE", 1, "niet geldig")):
+        for code, quantity, text in (("TIENVANAF50", 3, "minimaal €50,00 aan adapters. Verzendkosten tellen niet mee"), ("GRATISPOST", 4, "al gratis"), ("NOPE", 1, "niet geldig")):
             resp = self._order(code, quantity)
             self.assertEqual(resp.status_code, 422)
             self.assertIn(text, resp.json()["detail"][0])
