@@ -14,7 +14,8 @@ from collections import defaultdict
 from typing import Any
 from urllib.parse import urlencode
 
-from shop import chrome, consent
+import generate
+from shop import chrome, consent, domain
 from shop.config import Settings
 
 TOP_CONNECTORS: list[dict[str, Any]] = [
@@ -75,6 +76,18 @@ TOP_CONNECTORS: list[dict[str, Any]] = [
 ]
 
 
+# Shown at the top until there are enough paid orders to rank by; mirrors DIRECT_COMBOS on the homepage.
+FEATURED_COMBOS = [
+    ("cleantec", "Makita", "BO5041"),
+    ("dyson", "Mirka", "DEROS"),
+    ("henry32", "Bosch Professional", "GEX 125"),
+    ("miele35", "DeWalt", "DWE7485"),
+]
+BEST_SELLER_MIN_ORDERS = 2
+BEST_SELLER_MIN_COMBOS = 3
+TOP_SECTION_SIZE = 6
+
+
 def _esc(val: Any) -> str:
     return html.escape("" if val is None else str(val), quote=True)
 
@@ -92,6 +105,85 @@ def _fmt_mm(val: float, lang: str) -> str:
 def _fmt_query_num(val: float) -> str:
     rounded = round(float(val), 1)
     return str(int(round(rounded))) if abs(rounded - round(rounded)) < 1e-6 else f"{rounded:.1f}"
+
+
+def _combo_svg(cfg: domain.Configuration, ev: domain.EvaluationResult) -> str:
+    """Draw the adapter's cross-section to scale, with the buyer's own parts in blue-grey.
+
+    The vacuum end is on the left, as in the configurator drawing. All cards share one scale,
+    so a 63 mm adapter looks bigger than a 25 mm one; only oversized ones are shrunk to fit.
+    """
+    top_od, top_id, top_h = generate.top_dims(
+        cfg.top_style, float(cfg.top_diameter or 28.0), cfg.top_measurement,
+        cfg.top_length, cfg.wall_thickness, cfg.optimize, cfg.print_allowance,
+    )
+    low_od, low_id, low_h = float(ev.tube_od_mm or 0), float(ev.tube_id_mm or 0), cfg.bottom_length
+    cone = max(8.0, abs(low_od - top_od) * 0.7, abs(low_id - top_id) * 0.7)
+    total = top_h + cone + low_h
+
+    width, height, stub, wall = 130.0, 84.0, 12.0, 3.0
+    k = min(1.0, (width - 2 * stub) / total, (height - 2) / (max(top_od, low_od) + 2 * wall))
+    x0 = (width - total * k) / 2
+    x1, x2, x3 = x0 + top_h * k, x0 + (top_h + cone) * k, x0 + total * k
+    mid = height / 2
+
+    def mirrored(points: list[tuple[float, float]]) -> str:
+        upper = [f"{x:.1f} {mid - d * k / 2:.1f}" for x, d in points]
+        lower = [f"{x:.1f} {mid + d * k / 2:.1f}" for x, d in reversed(points)]
+        return f"M{'L'.join(upper + lower)}Z"
+
+    def part(d: float, adapter_slides_over: bool, xa: float, xb: float) -> str:
+        if adapter_slides_over:
+            return mirrored([(xa, d), (xb, d)])
+        return mirrored([(xa, d + 2 * wall), (xb, d + 2 * wall)]) + mirrored([(xa, d), (xb, d)])
+
+    if cfg.top_style == "cleantec":
+        top_part = part(36.0, True, 0, x1 - 6 * k)
+        bore = [(x0, 36.2), (x1 - 6 * k, 36.2), (x1, top_id)]
+    elif cfg.top_style == "dyson":
+        top_part = part(34.1, False, 0, x1)
+        bore = [(x0, top_id), (x1, top_id)]
+    else:
+        top_part = part(float(cfg.top_diameter or 0), cfg.top_measurement == "inner", 0, x1)
+        bore = [(x0, top_id), (x1, top_id)]
+    low_part = part(float(cfg.bottom_diameter or 0), cfg.bottom_measurement == "inner", x2, width)
+    body = mirrored([(x0, top_od), (x1, top_od), (x2, low_od), (x3, low_od)])
+    air = mirrored([*bore, (x2, low_id), (x3, low_id)])
+    return (
+        f'<svg class="combo-drawing" viewBox="0 0 {width:.0f} {height:.0f}" aria-hidden="true">'
+        f'<path class="part" d="{top_part}{low_part}"/><path class="wall" d="{body}{air}"/></svg>'
+    )
+
+
+def _top_combos(
+    combos: list[dict[str, Any]], paid_orders: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], bool]:
+    """Return the combinations for the top section and whether they are real best sellers."""
+    counts: dict[tuple[str, str, str], int] = defaultdict(int)
+    for order in paid_orders:
+        if order.get("order_type") != "initial":
+            continue
+        ordered = set()
+        for item in domain.order_items(order):
+            cfg = item.get("config") or {}
+            ordered.add((
+                str(cfg.get("preset_id") or ""),
+                str(cfg.get("bottom_brand") or "").lower(),
+                str(cfg.get("bottom_model") or "").lower(),
+            ))
+        for key in ordered:
+            counts[key] += 1
+
+    presets = {t["id"]: t["params"]["preset"] for t in TOP_CONNECTORS}
+
+    def sold(c: dict[str, Any]) -> int:
+        return counts.get((presets[c["top_id"]], c["brand"].lower(), c["model_number"].lower()), 0)
+
+    best = sorted((c for c in combos if sold(c) >= BEST_SELLER_MIN_ORDERS), key=sold, reverse=True)
+    if len(best) >= BEST_SELLER_MIN_COMBOS:
+        return best[:TOP_SECTION_SIZE], True
+    by_key = {(c["top_id"], c["brand"], c["model_number"]): c for c in combos}
+    return [by_key[k] for k in FEATURED_COMBOS if k in by_key], False
 
 
 def build_combinations(
@@ -156,11 +248,14 @@ def build_combinations(
                     "model_number": model_no,
                     "description": desc,
                     "diameter_disp": diam_disp,
+                    "measurement": meas,
                     "fit_label": fit_label,
                     "length_mm": length,
                     "title": title,
                     "href": href,
                     "search_text": f"{top_label} {brand} {model_no} {desc} {diam_disp}mm".lower(),
+                    "query": urlencode(q_params),
+                    "cart_label": f"{top_label} → {brand} {model_no}",
                 }
             )
     return combos
@@ -275,14 +370,13 @@ ADAPTERS_STYLE = """
     gap: 12px;
   }
   .combo-card {
+    position: relative;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
+    flex-direction: column;
     gap: 14px;
     padding: 14px 16px;
     border: 1.5px solid var(--tile-line);
     background: var(--paper);
-    text-decoration: none;
     color: var(--ink);
   }
   .combo-card:hover {
@@ -291,6 +385,11 @@ ADAPTERS_STYLE = """
     color: var(--ink);
   }
   .combo-info { min-width: 0; }
+  .combo-head { display: flex; align-items: center; gap: 14px; }
+  .combo-drawing { flex: none; width: 116px; height: 75px; }
+  .combo-drawing path { fill-rule: evenodd; stroke-linejoin: round; }
+  .combo-drawing .part { fill: var(--part); stroke: var(--part-line); stroke-width: 0.75; }
+  .combo-drawing .wall { fill: var(--ink); }
   .combo-title {
     font: 600 18px/1.25 var(--font-head);
     color: var(--ink);
@@ -330,16 +429,74 @@ ADAPTERS_STYLE = """
     color: var(--green);
     font-family: var(--font-num);
   }
-  .combo-cta {
-    flex: none;
-    padding: 9px 14px;
-    background: var(--ink);
-    color: var(--paper);
-    font-size: 14px;
-    font-weight: 600;
+  .combo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: auto;
+  }
+  .combo-cart, .combo-cta {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: var(--rule);
+    border-radius: 0;
+    color: var(--ink);
+    font: 600 15px/1.2 var(--font-body);
+    text-decoration: none;
     white-space: nowrap;
   }
-  .combo-card:hover .combo-cta { background: var(--orange); color: var(--ink); }
+  .combo-cart { position: relative; z-index: 1; background: var(--orange); }
+  .combo-cta { background: var(--field); }
+  @media (hover: hover) {
+    .combo-cart:hover { background: #ff7935; }
+    .combo-cta:hover { background: var(--ink); color: var(--paper); }
+  }
+  /* The configurator link covers the whole card; the cart button and status sit above it. */
+  .combo-cta::after { content: ""; position: absolute; inset: 0; }
+  .combo-confirm, .combo-status {
+    position: relative;
+    z-index: 1;
+    padding: 12px;
+    border: var(--rule);
+    background: var(--field);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .combo-confirm strong { display: block; font-size: 17px; }
+  .combo-confirm .combo-actions { margin-top: 10px; }
+  .combo-confirm .combo-cta::after { content: none; }
+  .combo-status { border-color: var(--green); }
+  .combo-status:empty { display: none; }
+  .combo-status.error { border-color: var(--orange-text); }
+  .combo-status a { display: inline-block; padding: 6px 0; font-weight: 600; }
+
+  .cart-bar { display: none; }
+  @media (max-width: 820px) {
+    .cart-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .cart-bar a { color: var(--paper); font-size: 15px; }
+    .cart-bar-total { font: 600 18px/1.2 var(--font-num); }
+    .cart-bar-note { font-size: 13px; color: #C9CBC4; }
+    .cart-bar .btn-primary { flex: none; color: var(--ink); }
+    .consent-banner:not([hidden]) ~ .cart-bar { display: none; }
+    body.has-cart { padding-bottom: 96px; }
+  }
 
   .empty-state {
     background: var(--panel);
@@ -413,7 +570,6 @@ ADAPTERS_STYLE = """
   }
   @media (max-width: 600px) {
     .filter-panel, .brand-section { padding: 14px; }
-    .combo-card { flex-direction: column; align-items: flex-start; gap: 10px; }
   }
 """
 
@@ -422,6 +578,7 @@ def render_adapters_directory(
     models: list[dict[str, Any]],
     settings: Settings,
     raw_lang: str | None = "nl",
+    paid_orders: list[dict[str, Any]] | None = None,
 ) -> str:
     lang = "en" if str(raw_lang or "").lower() == "en" else "nl"
     nl = lang == "nl"
@@ -455,7 +612,23 @@ def render_adapters_directory(
         search_ph = "Filter op merk, model of stofzuiger (bijv. Festool Makita BO5041, Dyson SP6000J, DeWalt)..."
         all_top_lbl = f"Alle aansluitingen ({len(combos)})"
         all_brand_lbl = f"Alle merken ({len(sorted_brands)})"
-        cta_btn = "Open op maat →"
+        cta_btn = "Open in configurator"
+        cart_btn = "Voeg toe aan winkelwagen"
+        checkout_btn = "Afrekenen"
+        best_h, best_p = "Meest besteld", "Op basis van betaalde bestellingen in deze shop."
+        featured_h, featured_p = "Uitgelichte combinaties", "Een paar voorbeelden. Zoek hierboven op uw eigen merk of model."
+        cart_copy = {
+            "yes": "Ja, toevoegen",
+            "no": "Nee, maat aanpassen",
+            "added": "{qty}× in uw winkelwagen.",
+            "view": "Bekijk winkelwagen",
+            "count": "{n} in winkelwagen",
+            "shipping": "incl. €{eur} verzending",
+            "free": "incl. gratis verzending",
+            "full": "Uw winkelwagen is vol: maximaal {max} verschillende adapters per bestelling.",
+            "max_qty": "U heeft al het maximum van {max} stuks van deze adapter in uw winkelwagen.",
+            "failed": "Toevoegen is niet gelukt. Open de adapter in de configurator om te bestellen.",
+        }
         verify_badge = "Meet zelf na"
         price_badge = "vanaf €16,95"
         ins_len_word = "insteeklengte"
@@ -482,7 +655,23 @@ def render_adapters_directory(
         search_ph = "Filter by brand, model, or vacuum (e.g. Festool Makita BO5041, Dyson SP6000J, DeWalt)..."
         all_top_lbl = f"All vacuum hoses ({len(combos)})"
         all_brand_lbl = f"All brands ({len(sorted_brands)})"
-        cta_btn = "Customize →"
+        cta_btn = "Open in customizer"
+        cart_btn = "Add to cart"
+        checkout_btn = "Checkout"
+        best_h, best_p = "Most ordered", "Based on paid orders in this shop."
+        featured_h, featured_p = "Featured combinations", "A few examples. Search above for your own brand or model."
+        cart_copy = {
+            "yes": "Yes, add it",
+            "no": "No, change size",
+            "added": "{qty}× in your cart.",
+            "view": "View cart",
+            "count": "{n} in cart",
+            "shipping": "incl. €{eur} shipping",
+            "free": "incl. free shipping",
+            "full": "Your cart is full: {max} different adapters per order at most.",
+            "max_qty": "You already have the maximum of {max} of this adapter in your cart.",
+            "failed": "Could not add this adapter. Open it in the customizer to order.",
+        }
         verify_badge = "Verify by measuring"
         price_badge = "from €16.95"
         ins_len_word = "insertion length"
@@ -493,6 +682,25 @@ def render_adapters_directory(
         not_found_p = "Enter any custom diameter from 10 to 120 mm in 0.1 mm steps in the builder, or request your model through our contact form."
         not_found_cfg = "Enter custom size"
         not_found_contact = "Request a model"
+
+    cart_js = json.dumps(
+        {
+            "copy": cart_copy,
+            "cartUrl": f"{base}/?lang={lang}#cart-card",
+            "telemetryUrl": f"{base}/api/telemetry",
+            "nl": nl,
+            "price": {
+                "straight": domain.PRICE_STRAIGHT_CENTS,
+                "complex": domain.PRICE_COMPLEX_CENTS,
+                "extra": domain.PRICE_EXTRA_IDENTICAL_CENTS,
+                "shipping": domain.SHIPPING_NL_CENTS,
+                "freeFrom": domain.FREE_SHIPPING_THRESHOLD_CENTS,
+            },
+            "maxItems": domain.MAX_CART_ITEMS,
+            "maxQty": domain.QUANTITY_MAX,
+        },
+        ensure_ascii=False,
+    ).replace("<", "\\u003c")
 
     # Build Schema.org CollectionPage + ItemList + BreadcrumbList
     item_list_elements = [
@@ -546,6 +754,61 @@ def render_adapters_directory(
             f'<button type="button" class="pill-btn" data-brand="{_esc(b.lower())}">{_esc(b)} ({b_cnt})</button>'
         )
 
+
+    def render_card(c: dict[str, Any]) -> str:
+        cfg, _ = domain.from_query_string(c["query"], default_lang=lang)
+        ev = domain.evaluate(cfg)
+        desc_bit = f"{_esc(c['description'])} · " if c["description"] else ""
+        drawing = cart_html = ""
+        # The cart gets what the configurator would open for this link; sizes it rejects get no button.
+        if ev.valid:
+            drawing = _combo_svg(cfg, ev)
+            machine = f"Ø {c['diameter_disp']} mm ({c['brand']} {c['model_number']})"
+            if cfg.top_style == "tube":
+                vac = f"Ø {_fmt_mm(float(cfg.top_diameter or 0), lang)} mm ({'stofzuiger' if nl else 'vacuum'})"
+                sizes = f"{vac} {'en' if nl else 'and'} {machine}"
+            else:
+                sizes = machine
+            if nl:
+                question = f"{sizes}, klopt dit?"
+                side = "buitenkant van de aansluiting" if c["measurement"] == "inner" else "binnenkant van de aansluiting of slang"
+                hint = f"Meet bij uw {c['brand']} de {side}."
+            else:
+                question = f"{sizes}, is this right?"
+                side = "outside of the port" if c["measurement"] == "inner" else "inside of the port or hose"
+                hint = f"On your {c['brand']}, measure the {side}."
+            cart_html = (
+                f'<button type="button" class="combo-cart" data-config="{_esc(json.dumps(cfg.to_dict(), ensure_ascii=False, separators=(",", ":")))}"'
+                f' data-label="{_esc(c["cart_label"])}" data-question="{_esc(question)}" data-hint="{_esc(hint)}"'
+                f' aria-label="{_esc(cart_btn)}: {_esc(c["title"])}">{_esc(cart_btn)}</button>'
+            )
+        return (
+            f'<div class="combo-card" data-top="{_esc(c["top_id"])}" data-brand="{_esc(c["brand"].lower())}" data-search="{_esc(c["search_text"])}">'
+            f'<div class="combo-info">'
+            f'<div class="combo-head">{drawing}<div class="combo-title">{_esc(c["title"])}</div></div>'
+            f'<div class="combo-sub">{desc_bit}<span class="mono">Ø {_esc(c["diameter_disp"])} mm</span> · {_esc(c["fit_label"])} · {_esc(ins_len_word)} {c["length_mm"]} mm</div>'
+            f'<div class="combo-badges">'
+            f'<span class="combo-badge price">{_esc(price_badge)}</span>'
+            f'<span class="combo-badge warn">{_esc(verify_badge)}</span>'
+            f'</div></div>'
+            f'<div class="combo-actions">{cart_html}'
+            f'<a class="combo-cta" href="{_esc(c["href"])}" aria-label="{_esc(cta_btn)}: {_esc(c["title"])}">{_esc(cta_btn)}</a></div>'
+            f'<div class="combo-confirm" role="group" hidden></div>'
+            f'<div class="combo-status" role="status"></div>'
+            f'</div>'
+        )
+
+    top_combos, is_best = _top_combos(combos, paid_orders or [])
+    top_section = ""
+    if top_combos:
+        top_section = (
+            f'<section class="brand-section" id="top-combos">'
+            f'<div class="brand-section-head"><h2>{_esc(best_h if is_best else featured_h)}</h2>'
+            f'<div class="brand-meta">{_esc(best_p if is_best else featured_p)}</div></div>'
+            f'<div class="combo-grid">{"".join(render_card(c) for c in top_combos)}</div>'
+            f'</section>'
+        )
+
     sections_html = []
     for brand in sorted_brands:
         b_combos = by_brand[brand]
@@ -553,20 +816,7 @@ def render_adapters_directory(
         model_list_str = ", ".join(unique_models)
         cards_html = []
         for c in b_combos:
-            desc_bit = f"{_esc(c['description'])} · " if c["description"] else ""
-            cards_html.append(
-                f'<a class="combo-card" href="{_esc(c["href"])}" data-top="{_esc(c["top_id"])}" data-brand="{_esc(brand.lower())}" data-search="{_esc(c["search_text"])}">'
-                f'  <div class="combo-info">'
-                f'    <div class="combo-title">{_esc(c["title"])}</div>'
-                f'    <div class="combo-sub">{desc_bit}<span class="mono">Ø {_esc(c["diameter_disp"])} mm</span> · {_esc(c["fit_label"])} · {_esc(ins_len_word)} {c["length_mm"]} mm</div>'
-                f'    <div class="combo-badges">'
-                f'      <span class="combo-badge price">{_esc(price_badge)}</span>'
-                f'      <span class="combo-badge warn">{_esc(verify_badge)}</span>'
-                f'    </div>'
-                f'  </div>'
-                f'  <span class="combo-cta">{_esc(cta_btn)}</span>'
-                f'</a>'
-            )
+            cards_html.append(render_card(c))
         sec_heading = f"{brand} stofzuigeradapters" if nl else f"{brand} vacuum adapters"
         sections_html.append(
             f'<section class="brand-section" id="brand-{_esc(_slug_id(brand))}" data-brand-section="{_esc(brand.lower())}">'
@@ -639,6 +889,7 @@ def render_adapters_directory(
       </div>
     </section>
 
+    {top_section}
     {"".join(sections_html)}
 
     <section class="cta-banner">
@@ -655,13 +906,22 @@ def render_adapters_directory(
 
   {chrome.render_site_footer(settings=settings, lang=lang)}
   {consent.render_consent_widget(base_prefix=base, lang=lang)}
+  <div class="cart-bar" id="cart-bar" hidden>
+    <div>
+      <div class="cart-bar-total" id="cart-bar-total"></div>
+      <div class="cart-bar-note" id="cart-bar-note"></div>
+      <a href="{_esc(base)}/?lang={lang}#cart-card" id="cart-bar-count"></a>
+    </div>
+    <a class="btn-primary" href="{_esc(base)}/?lang={lang}&amp;checkout=1">{_esc(checkout_btn)}</a>
+  </div>
 
   <script>
     (function() {{
       const searchEl = document.getElementById("adapter-dir-search");
       const topPills = Array.from(document.querySelectorAll("#top-filter-pills .pill-btn"));
       const brandPills = Array.from(document.querySelectorAll("#brand-filter-pills .pill-btn"));
-      const cards = Array.from(document.querySelectorAll(".combo-card"));
+      const cards = Array.from(document.querySelectorAll("[data-brand-section] .combo-card"));
+      const topSection = document.getElementById("top-combos");
       const sections = Array.from(document.querySelectorAll("[data-brand-section]"));
       const noteEl = document.getElementById("adapter-count-note");
       const emptyEl = document.getElementById("adapter-empty-state");
@@ -716,6 +976,7 @@ def render_adapters_directory(
           const anyVis = Boolean(sec.querySelector(".combo-card:not([hidden])"));
           sec.hidden = !anyVis;
         }});
+        if (topSection) topSection.hidden = tokens.length > 0 || activeTop !== "all" || activeBrand !== "all";
         if (emptyEl) emptyEl.hidden = shown > 0;
         noteEl.textContent = isNl
           ? `Toont ${{shown}} van ${{cards.length}} adaptercombinaties`
@@ -752,6 +1013,156 @@ def render_adapters_directory(
       searchEl.addEventListener("input", () => applyFilter(true));
       initFromUrl();
       applyFilter(false);
+    }})();
+
+    // Direct add to cart (same localStorage cart the configurator and checkout use)
+    (function() {{
+      const SHOP = {cart_js};
+      const CART_KEY = "vacuum_cart_v1";
+      const fill = (text, vals) => text.replace(/\\{{(\\w+)\\}}/g, (_, k) => vals[k]);
+      const token = (p) => `${{p}}_${{Date.now().toString(36)}}_${{Math.random().toString(36).slice(2, 10)}}`;
+
+      function readCart() {{
+        try {{
+          const parsed = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+          return Array.isArray(parsed) ? parsed.filter((x) => x && x.config) : [];
+        }} catch (_) {{ return []; }}
+      }}
+      // Same adapter = same values for everything except display language. Lines added in the
+      // configurator lack some server-side keys and keep an unused vacuum diameter for D27/V6.
+      function sameAdapter(a, b) {{
+        const skip = ["lang", "lead_in_chamfer"];
+        if (b.top_style !== "tube") skip.push("top_diameter", "top_measurement", "top_length");
+        return Object.keys(b).every((k) => skip.includes(k) || a[k] === b[k]);
+      }}
+      function storedId(store, key, prefix) {{
+        let id = store.getItem(key);
+        if (!id) {{ id = token(prefix); store.setItem(key, id); }}
+        return id;
+      }}
+      function sendCartAdd(config) {{
+        if (!window.vacuumHasAnalyticsConsent || !window.vacuumHasAnalyticsConsent()) return;
+        try {{
+          fetch(SHOP.telemetryUrl, {{
+            method: "POST",
+            headers: {{ "Content-Type": "application/json" }},
+            keepalive: true,
+            body: JSON.stringify({{
+              event_type: "cart_add", configuration: config, quantity: 1,
+              visitor_id: storedId(localStorage, "vacuum_visitor_v1", "v"),
+              session_id: storedId(sessionStorage, "vacuum_session_v1", "s"),
+              referrer: document.referrer || "",
+            }}),
+          }}).catch(() => {{}});
+        }} catch (_) {{}}
+      }}
+      function showStatus(el, text, isError) {{
+        el.classList.toggle("error", isError);
+        el.textContent = text + " ";
+        const link = document.createElement("a");
+        link.href = SHOP.cartUrl;
+        link.textContent = SHOP.copy.view;
+        el.appendChild(link);
+      }}
+
+      function eur(cents) {{
+        const s = (cents / 100).toFixed(2);
+        return SHOP.nl ? s.replace(".", ",") : s;
+      }}
+      // Same rules as calcCartTotals() in the configurator; the server prices the order itself.
+      function renderCartBar() {{
+        const cart = readCart();
+        let subtotal = 0, count = 0;
+        cart.forEach((it) => {{
+          const c = it.config;
+          const complex = Math.abs(Number(c.angle || 0)) > 1e-6 || c.alignment === "edge" || (c.stopper_side && c.stopper_side !== "none");
+          const qty = Math.max(1, Math.min(SHOP.maxQty, Math.floor(Number(it.quantity || 1))));
+          subtotal += (complex ? SHOP.price.complex : SHOP.price.straight) + (qty - 1) * SHOP.price.extra;
+          count += qty;
+        }});
+        const shipping = subtotal >= SHOP.price.freeFrom ? 0 : SHOP.price.shipping;
+        document.getElementById("cart-bar").hidden = count === 0;
+        document.body.classList.toggle("has-cart", count > 0);
+        document.getElementById("cart-bar-total").textContent = "€" + eur(subtotal + shipping);
+        document.getElementById("cart-bar-note").textContent = shipping ? fill(SHOP.copy.shipping, {{ eur: eur(shipping) }}) : SHOP.copy.free;
+        document.getElementById("cart-bar-count").textContent = fill(SHOP.copy.count, {{ n: count }});
+      }}
+
+      function addToCart(btn) {{
+        const status = btn.closest(".combo-card").querySelector(".combo-status");
+        const config = JSON.parse(btn.dataset.config);
+        const cart = readCart();
+        let line = cart.find((it) => sameAdapter(it.config, config));
+        if (line && Number(line.quantity) >= SHOP.maxQty) {{
+          showStatus(status, fill(SHOP.copy.max_qty, {{ max: SHOP.maxQty }}), true);
+          return;
+        }}
+        if (!line && cart.length >= SHOP.maxItems) {{
+          showStatus(status, fill(SHOP.copy.full, {{ max: SHOP.maxItems }}), true);
+          return;
+        }}
+        if (line) {{
+          line.quantity = (Number(line.quantity) || 1) + 1;
+        }} else {{
+          line = {{ id: token("c"), config, quantity: 1, label: btn.dataset.label }};
+          cart.push(line);
+        }}
+        try {{
+          localStorage.setItem(CART_KEY, JSON.stringify(cart));
+        }} catch (_) {{
+          showStatus(status, SHOP.copy.failed, true);
+          return;
+        }}
+        showStatus(status, fill(SHOP.copy.added, {{ qty: line.quantity }}), false);
+        renderCartBar();
+        sendCartAdd(config);
+      }}
+
+      let openConfirm = null;
+      function closeConfirm() {{
+        if (!openConfirm) return;
+        openConfirm.box.hidden = true;
+        openConfirm.box.replaceChildren();
+        openConfirm.actions.hidden = false;
+        openConfirm = null;
+      }}
+      function askSize(btn) {{
+        closeConfirm();
+        const card = btn.closest(".combo-card");
+        const box = card.querySelector(".combo-confirm");
+        const actions = btn.closest(".combo-actions");
+        card.querySelector(".combo-status").textContent = "";
+
+        const question = document.createElement("strong");
+        question.textContent = btn.dataset.question;
+        const hint = document.createElement("span");
+        hint.textContent = btn.dataset.hint;
+        const yes = document.createElement("button");
+        yes.type = "button";
+        yes.className = "combo-cart";
+        yes.textContent = SHOP.copy.yes;
+        yes.addEventListener("click", () => {{ closeConfirm(); addToCart(btn); btn.focus({{ preventScroll: true }}); }});
+        const no = document.createElement("a");
+        no.className = "combo-cta";
+        no.href = actions.querySelector(".combo-cta").href;
+        no.textContent = SHOP.copy.no;
+        const row = document.createElement("div");
+        row.className = "combo-actions";
+        row.append(yes, no);
+
+        box.setAttribute("aria-label", btn.dataset.question);
+        box.append(question, hint, row);
+        box.hidden = false;
+        actions.hidden = true;
+        openConfirm = {{ box, actions }};
+        yes.focus({{ preventScroll: true }});
+      }}
+
+      document.querySelectorAll(".combo-cart").forEach((btn) => btn.addEventListener("click", () => askSize(btn)));
+      document.addEventListener("keydown", (e) => {{ if (e.key === "Escape") closeConfirm(); }});
+      window.addEventListener("pageshow", renderCartBar);
+      window.addEventListener("storage", renderCartBar);
+      renderCartBar();
     }})();
   </script>
 </body>
