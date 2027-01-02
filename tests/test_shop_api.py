@@ -14,6 +14,7 @@ import tempfile
 import unittest
 from datetime import timedelta
 from pathlib import Path
+from unittest import mock
 
 import httpx
 from fastapi.testclient import TestClient
@@ -144,7 +145,31 @@ class ShopEndToEndTests(unittest.TestCase):
             "city": "Utrecht",
         }
 
+    def _open_all_countries(self) -> None:
+        opened = {code: {**rate, "paused": False} for code, rate in domain.SHIPPING_COUNTRIES.items()}
+        patcher = mock.patch.dict(domain.SHIPPING_COUNTRIES, opened)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_paused_countries_cannot_be_ordered_to_or_advertised(self):
+        self.assertEqual(list(domain.open_countries()), ["NL", "BE"])
+        for code, rate in domain.SHIPPING_COUNTRIES.items():
+            payload = {**self._order_payload(), "country": code, "postal_code": rate["postcode_example"], "state": "TX"}
+            r = self.client.post("/vacuum/api/orders", json=payload)
+            self.assertEqual(r.status_code, 200 if code in ("NL", "BE") else 422, code)
+        self.assertEqual(r.json()["detail"], ["Wij verzenden alleen naar Nederland en België."])
+        for path in ("/", "/voorwaarden", "/adapters", "/contact"):
+            page = self.client.get(f"/vacuum{path}?lang=en").text
+            self.assertIn("the Netherlands and Belgium" if path != "/" else '"BE"', page)
+            for hidden in ('"US"', "United States", "Luxembourg", "Canary"):
+                self.assertNotIn(hidden, page, path)
+        self._open_all_countries()
+        terms = self.client.get("/vacuum/voorwaarden?lang=en").text
+        for shown in ("United States", "20% UK VAT", "Canary"):
+            self.assertIn(shown, terms)
+
     def test_order_shipped_to_belgium_and_germany(self):
+        self._open_all_countries()
         abroad = {"street": "Meir", "house_number": "14 bus 3", "postal_code": "2000", "city": "Antwerpen", "country": "BE"}
         created = self.client.post("/vacuum/api/orders", json={**self._order_payload(), **abroad})
         self.assertEqual(created.status_code, 200, created.text)
@@ -193,6 +218,7 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertEqual(len(self.mollie_create_calls), calls)
 
     def test_order_shipped_to_uk_and_usa(self):
+        self._open_all_countries()
         def order(**kw):
             return self.client.post("/vacuum/api/orders", json={**self._order_payload(lang="en"), **kw})
 

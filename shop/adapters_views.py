@@ -700,7 +700,7 @@ def render_adapters_directory(
                     "shipping": c["shipping_cents"],
                     "freeFrom": c["free_from_cents"],
                 }
-                for code, c in domain.SHIPPING_COUNTRIES.items()
+                for code, c in domain.open_countries().items()
             },
             "maxItems": domain.MAX_CART_ITEMS,
             "maxQty": domain.QUANTITY_MAX,

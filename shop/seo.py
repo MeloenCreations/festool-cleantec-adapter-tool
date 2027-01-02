@@ -158,11 +158,11 @@ def build_homepage_seo_head(
                                 "addressCountry": code,
                             },
                         }
-                        for code, rate in domain.SHIPPING_COUNTRIES.items()
+                        for code, rate in domain.open_countries().items()
                     ],
                     "hasMerchantReturnPolicy": {
                         "@type": "MerchantReturnPolicy",
-                        "applicableCountry": list(domain.SHIPPING_COUNTRIES),
+                        "applicableCountry": list(domain.open_countries()),
                         "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
                         "merchantReturnLink": f"{origin}{prefix}/retour-en-pasgarantie?lang={lang}",
                     },

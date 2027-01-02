@@ -264,10 +264,50 @@ LEGAL_STYLE = """
 """
 
 
+def _vat_terms(lang: str) -> str:
+    """Which VAT and duties the prices include, for the countries that are open."""
+    en, countries = lang == "en", domain.open_countries()
+    parts = [
+        "Our prices are the same for every country and include 21% Dutch VAT (btw) for EU orders."
+        if en
+        else "Onze prijzen zijn voor elk land gelijk, inclusief 21% btw voor bestellingen binnen de EU."
+    ]
+    if "GB" in countries:
+        parts.append(
+            "For orders to the United Kingdom they include 20% UK VAT."
+            if en
+            else "Voor bestellingen naar het Verenigd Koninkrijk zijn ze inclusief 20% Britse btw."
+        )
+    if "US" in countries:
+        parts.append(
+            "For orders to the United States we charge no VAT and the price includes US import duties."
+            if en
+            else "Voor bestellingen naar de Verenigde Staten rekenen wij geen btw en zijn de Amerikaanse invoerrechten inbegrepen."
+        )
+    return " ".join(parts)
+
+
+def _excluded_areas(lang: str) -> str:
+    """Areas of the open countries where we do not deliver; their postcodes are refused at checkout."""
+    en, countries = lang == "en", domain.open_countries()
+    areas = []
+    if "GB" in countries:
+        areas.append("Northern Ireland and the Channel Islands" if en else "Noord-Ierland en de Kanaaleilanden")
+    if countries.keys() & {"DE", "DK", "ES", "FR", "IT"}:
+        areas.append(
+            "parts of EU countries outside the EU VAT area, such as the Canary Islands, Ceuta, Melilla, Greenland, and the French overseas territories"
+            if en
+            else "delen van EU-landen buiten het btw-gebied van de EU, zoals de Canarische Eilanden, Ceuta, Melilla, Groenland en de Franse overzeese gebieden"
+        )
+    if not areas:
+        return ""
+    return f" We cannot deliver to {', or to '.join(areas)}." if en else f" Wij leveren niet in {', en niet in '.join(areas)}."
+
+
 def _shipping_rates_html(lang: str) -> str:
     """One list item per country with its rate and free-shipping threshold."""
     items = []
-    for code, rate in domain.SHIPPING_COUNTRIES.items():
+    for code, rate in domain.open_countries().items():
         cost = domain.format_eur(rate["shipping_cents"], lang)
         free = ""
         if rate["free_from_cents"] is not None:
@@ -624,13 +664,13 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "en") -> str:
 
         <h2>3. Prices, VAT, and payment</h2>
         <ul>
-          <li>Our prices are the same for every country. They include 21% Dutch VAT (btw) for EU orders and 20% UK VAT for orders to the United Kingdom. For orders to the United States we charge no VAT and the price includes US import duties. The prices are: straight adapter <strong>€16.95</strong>; adapter with bend, flush edge, or stopper <strong>€21.95</strong>; each extra identical adapter in the same order <strong>€11.95</strong>.</li>
+          <li>{_vat_terms(lang)} The prices are: straight adapter <strong>€16.95</strong>; adapter with bend, flush edge, or stopper <strong>€21.95</strong>; each extra identical adapter in the same order <strong>€11.95</strong>.</li>
           <li>Shipping via {carrier}, based on the adapter subtotal before any discount:<ul>{_shipping_rates_html(lang)}</ul></li>
           <li>Payment is processed securely by Mollie B.V., via <strong>iDEAL</strong> in the Netherlands and via the methods Mollie offers you at checkout in other countries. Production starts automatically after payment is confirmed.</li>
         </ul>
 
         <h2>4. Production &amp; delivery</h2>
-        <p>We deliver to {domain.shipping_area(lang)}. We cannot deliver to Northern Ireland, the Channel Islands, or parts of EU countries outside the EU VAT area, such as the Canary Islands, Ceuta, Melilla, Greenland, and the French overseas territories. After payment confirmation, your adapter is printed to order and handed over to {carrier}. You will receive an email confirmation upon ordering and a dispatch notification once posted.</p>
+        <p>We deliver to {domain.shipping_area(lang)}.{_excluded_areas(lang)} After payment confirmation, your adapter is printed to order and handed over to {carrier}. You will receive an email confirmation upon ordering and a dispatch notification once posted.</p>
 
         <h2>5. Right of withdrawal (custom-made exception)</h2>
         <div class="callout amber">
@@ -669,13 +709,13 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "en") -> str:
 
         <h2>3. Prijzen, btw en betaling</h2>
         <ul>
-          <li>Onze prijzen zijn voor elk land gelijk. Ze zijn inclusief 21% btw voor bestellingen binnen de EU en inclusief 20% Britse btw voor bestellingen naar het Verenigd Koninkrijk. Voor bestellingen naar de Verenigde Staten rekenen wij geen btw en zijn de Amerikaanse invoerrechten inbegrepen. De prijzen zijn: rechte adapter <strong>€16,95</strong>; adapter met bocht, uitlijning langs één rand of aanslagrand/stopper <strong>€21,95</strong>; iedere extra identieke adapter in dezelfde bestelling <strong>€11,95</strong>.</li>
+          <li>{_vat_terms(lang)} De prijzen zijn: rechte adapter <strong>€16,95</strong>; adapter met bocht, uitlijning langs één rand of aanslagrand/stopper <strong>€21,95</strong>; iedere extra identieke adapter in dezelfde bestelling <strong>€11,95</strong>.</li>
           <li>Verzending via {carrier}, op basis van het adapterbedrag vóór eventuele korting:<ul>{_shipping_rates_html(lang)}</ul></li>
           <li>Betaling verloopt veilig via Mollie B.V.: in Nederland met <strong>iDEAL</strong>, in andere landen met de methoden die Mollie u bij het afrekenen toont. Na bevestiging van de betaling gaat uw adapter direct in productie.</li>
         </ul>
 
         <h2>4. Productie en levering</h2>
-        <p>Wij leveren in {domain.shipping_area(lang)}. Wij leveren niet in Noord-Ierland, op de Kanaaleilanden en in delen van EU-landen buiten het btw-gebied van de EU, zoals de Canarische Eilanden, Ceuta, Melilla, Groenland en de Franse overzeese gebieden. Na bevestiging van de betaling wordt uw adapter op bestelling geprint en aangeboden bij {carrier}. U ontvangt direct een orderbevestiging per e-mail en een verzendbericht zodra uw pakket op de post gaat.</p>
+        <p>Wij leveren in {domain.shipping_area(lang)}.{_excluded_areas(lang)} Na bevestiging van de betaling wordt uw adapter op bestelling geprint en aangeboden bij {carrier}. U ontvangt direct een orderbevestiging per e-mail en een verzendbericht zodra uw pakket op de post gaat.</p>
 
         <h2>5. Uitsluiting herroepingsrecht (maatwerk)</h2>
         <div class="callout amber">
