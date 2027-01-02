@@ -869,7 +869,7 @@
     .addr-status.err { color: var(--ink); border-left: 3px solid var(--orange); padding-left: 8px; }
     .discount-row { display: flex; gap: 10px; }
     .discount-row .text-input { flex: 1 1 0; min-width: 0; text-transform: uppercase; }
-    .discount-row .btn-secondary-ink { flex: none; }
+    .discount-row .btn-secondary-ink { flex: none; height: var(--control-h); min-height: 0; }
     .terms-check {
       display: flex;
       align-items: flex-start;
@@ -2145,7 +2145,7 @@
         submitting: "Betaling voorbereiden bij Mollie...",
         dLabel: "Kortingscode", dApply: "Toepassen", dRemove: "Verwijderen", dBusy: "Controleren...",
         dOk: (code) => `Code ${code} is toegepast.`, dEmpty: "Vul eerst een kortingscode in.",
-        dMin: (min) => `Deze kortingscode geldt vanaf €${min} aan adapters.`,
+        dMin: (min) => `Deze code werkt bij minimaal €${min} aan adapters. Verzendkosten tellen niet mee.`,
         dShipFree: "De verzending is al gratis, u heeft deze code nu niet nodig.",
         dErr: "De code kon niet worden gecontroleerd. Probeer het opnieuw.",
         sumDiscount: (code) => `Kortingscode ${code}`, sumDiscountShip: "Gratis verzending",
@@ -2257,7 +2257,7 @@
         submitting: "Starting Mollie payment...",
         dLabel: "Discount code", dApply: "Apply", dRemove: "Remove", dBusy: "Checking...",
         dOk: (code) => `Code ${code} applied.`, dEmpty: "Enter a discount code first.",
-        dMin: (min) => `This discount code applies from €${min} of adapters.`,
+        dMin: (min) => `This code needs at least €${min} in adapters. Shipping costs do not count.`,
         dShipFree: "Shipping is already free, so you do not need this code now.",
         dErr: "The code could not be checked. Please try again.",
         sumDiscount: (code) => `Discount code ${code}`, sumDiscountShip: "Free shipping",
