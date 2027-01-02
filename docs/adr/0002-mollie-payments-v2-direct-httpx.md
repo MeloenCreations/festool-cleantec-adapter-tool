@@ -2,6 +2,8 @@
 
 We integrate Netherlands iDEAL checkout against Mollie's **Payments API v2** (`POST /v2/payments`, `method: "ideal"`, **iDEAL | Wero** co-branding) using a thin `httpx.AsyncClient` module instead of Mollie's deprecated Orders API or legacy `mollie-api-python` SDK, and we bypass Mollie completely for €0 fit-error reprints.
 
+Orders shipped outside the Netherlands leave out `method`, because iDEAL needs a Dutch bank. Mollie then shows every payment method that is switched on in the dashboard.
+
 ## Considered Options
 
 - **Mollie Orders API (`/v2/orders`)**: Officially deprecated by Mollie in favor of Payments API v2.

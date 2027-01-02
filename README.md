@@ -12,7 +12,7 @@ Bilingual (**Dutch default / English switch**) configurator and direct-to-print 
 - **Live Pricing (incl. 21% BTW, no email gate)**:
   - `€16.95` straight adapter; `€21.95` with bend, flush edge, or stopper
   - `+€11.95` per extra identical adapter (quantity > 1)
-  - `€6.95` NL shipping (free from `€45.00` adapter subtotal)
+  - Shipping per country in `shipping.json`: Netherlands `€6.95` (free from `€45.00` adapter subtotal), Belgium, Germany, France, and Luxembourg `€10.95`, and Austria, Denmark, Italy, Poland, Spain, and Sweden `€13.95` (free from `€75.00`)
 - **Mollie iDEAL | Wero Checkout & Async Production Rendering**:
   - Direct `httpx` Mollie Payments API v2 (`method: "ideal"`, atomic idempotent webhook + redirect fallback)
   - Restart-safe SQLite-backed render worker archiving `<order_id>.stl`, `<order_id>.scad`, and `<order_id>.json` under `DATA_DIR/orders/<order_id>/` using `openscad-nightly` (`--backend=manifold`)

@@ -1,6 +1,7 @@
 """Direct async httpx client for Mollie Payments API v2 (ADR-0002).
 
-Uses `POST /v2/payments` (`method: "ideal"`, no issuer dropdown under iDEAL 2.0 / Wero)
+Uses `POST /v2/payments` (`method: "ideal"` for Dutch orders, no issuer dropdown under iDEAL 2.0 / Wero;
+no method for other countries, so Mollie lists every method switched on in the dashboard)
 and `GET /v2/payments/{id}` for authoritative webhook and return-page verification.
 """
 
@@ -42,7 +43,7 @@ class MollieClient:
             transport=self._transport,
         )
 
-    async def create_ideal_payment(
+    async def create_payment(
         self,
         *,
         amount_cents: int,
@@ -52,18 +53,20 @@ class MollieClient:
         metadata: dict[str, Any],
         locale: str,
         idempotency_key: str,
+        method: str | None = "ideal",
         cancel_url: str | None = None,
     ) -> dict[str, Any]:
         if amount_cents < 1:
-            raise MollieError("Mollie iDEAL minimum amount is €0.01; bypass Mollie for €0 reprints.")
+            raise MollieError("Mollie minimum amount is €0.01; bypass Mollie for €0 reprints.")
         payload: dict[str, Any] = {
             "amount": {"currency": "EUR", "value": f"{amount_cents / 100:.2f}"},
-            "method": "ideal",
             "description": description[:255],
             "redirectUrl": redirect_url,
             "metadata": metadata,
             "locale": locale,
         }
+        if method:
+            payload["method"] = method
         if webhook_url:
             payload["webhookUrl"] = webhook_url
         if cancel_url:

@@ -623,7 +623,7 @@ def render_adapters_directory(
             "added": "{qty}× in uw winkelwagen.",
             "view": "Bekijk winkelwagen",
             "count": "{n} in winkelwagen",
-            "shipping": "incl. €{eur} verzending",
+            "shipping": "incl. €{eur} verzending ({land})",
             "free": "incl. gratis verzending",
             "full": "Uw winkelwagen is vol: maximaal {max} verschillende adapters per bestelling.",
             "max_qty": "U heeft al het maximum van {max} stuks van deze adapter in uw winkelwagen.",
@@ -666,7 +666,7 @@ def render_adapters_directory(
             "added": "{qty}× in your cart.",
             "view": "View cart",
             "count": "{n} in cart",
-            "shipping": "incl. €{eur} shipping",
+            "shipping": "incl. €{eur} shipping ({land})",
             "free": "incl. free shipping",
             "full": "Your cart is full: {max} different adapters per order at most.",
             "max_qty": "You already have the maximum of {max} of this adapter in your cart.",
@@ -693,8 +693,14 @@ def render_adapters_directory(
                 "straight": domain.PRICE_STRAIGHT_CENTS,
                 "complex": domain.PRICE_COMPLEX_CENTS,
                 "extra": domain.PRICE_EXTRA_IDENTICAL_CENTS,
-                "shipping": domain.SHIPPING_NL_CENTS,
-                "freeFrom": domain.FREE_SHIPPING_THRESHOLD_CENTS,
+            },
+            "countries": {
+                code: {
+                    "name": domain.country_name(code, lang),
+                    "shipping": c["shipping_cents"],
+                    "freeFrom": c["free_from_cents"],
+                }
+                for code, c in domain.SHIPPING_COUNTRIES.items()
             },
             "maxItems": domain.MAX_CART_ITEMS,
             "maxQty": domain.QUANTITY_MAX,
@@ -1080,11 +1086,14 @@ def render_adapters_directory(
           subtotal += (complex ? SHOP.price.complex : SHOP.price.straight) + (qty - 1) * SHOP.price.extra;
           count += qty;
         }});
-        const shipping = subtotal >= SHOP.price.freeFrom ? 0 : SHOP.price.shipping;
+        // The country last chosen at checkout, as saved by the configurator
+        let land = SHOP.countries.NL;
+        try {{ land = SHOP.countries[JSON.parse(localStorage.getItem("vacuum_checkout_v1") || "{{}}").country] || land; }} catch (_) {{}}
+        const shipping = subtotal >= land.freeFrom ? 0 : land.shipping;
         document.getElementById("cart-bar").hidden = count === 0;
         document.body.classList.toggle("has-cart", count > 0);
         document.getElementById("cart-bar-total").textContent = "€" + eur(subtotal + shipping);
-        document.getElementById("cart-bar-note").textContent = shipping ? fill(SHOP.copy.shipping, {{ eur: eur(shipping) }}) : SHOP.copy.free;
+        document.getElementById("cart-bar-note").textContent = shipping ? fill(SHOP.copy.shipping, {{ eur: eur(shipping), land: land.name }}) : SHOP.copy.free;
         document.getElementById("cart-bar-count").textContent = fill(SHOP.copy.count, {{ n: count }});
       }}
 

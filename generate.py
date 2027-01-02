@@ -30,10 +30,12 @@ GEOMETRY_PLACEHOLDER = "___GEOMETRY_JSON___"
 PRESETS_PLACEHOLDER = "___PRESETS_JSON___"
 SELLER_PLACEHOLDER = "___SELLER_JSON___"
 CATALOG_PLACEHOLDER = "___CATALOG_JSON___"
+SHIPPING_PLACEHOLDER = "___SHIPPING_JSON___"
 BASE_PREFIX_PLACEHOLDER = "___BASE_PREFIX___"
 SEO_HEAD_PLACEHOLDER = "___SEO_HEAD___"
 HTML_LANG_PLACEHOLDER = "___HTML_LANG___"
 PRESETS_PATH = ROOT / "presets.json"
+SHIPPING_PATH = ROOT / "shipping.json"
 DEFAULT_SELLER = {
     "company_name": "MeloenCreations",
     "owner_name": "Jeroen Schipper",
@@ -707,6 +709,9 @@ def build_page(
         if "</" in raw_presets:
             raise RuntimeError("presets.json contains '</', which cannot be embedded in the page.")
         page = page.replace(PRESETS_PLACEHOLDER, raw_presets.strip())
+    if SHIPPING_PLACEHOLDER in page:
+        shipping = json.loads(SHIPPING_PATH.read_text(encoding="utf-8"))
+        page = page.replace(SHIPPING_PLACEHOLDER, json.dumps(shipping, ensure_ascii=False).replace("<", "\\u003c"))
     if SELLER_PLACEHOLDER in page:
         seller_json = json.dumps(seller or DEFAULT_SELLER, ensure_ascii=False)
         if "</" in seller_json:

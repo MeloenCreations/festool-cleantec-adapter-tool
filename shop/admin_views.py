@@ -237,6 +237,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
                 "house_number": order.get("house_number", ""),
                 "postal_code": order.get("postal_code", ""),
                 "city": order.get("city", ""),
+                "country": order["country"],
             },
             ensure_ascii=False,
         ).replace("<", "\\u003c")
@@ -254,7 +255,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
         retry_sep = "&" if "?" in (order["config_url"] or "") else "?"
         if is_unpaid_retry:
             reopen_href = f"{base}/{order['config_url']}{retry_sep}checkout=1"
-            reopen_label = "Opnieuw proberen met iDEAL" if lang == "nl" else "Try payment again"
+            reopen_label = "Betaling opnieuw proberen" if lang == "nl" else "Try payment again"
         else:
             reopen_href = f"{base}/{order['config_url']}"
             reopen_label = "Open configuratie" if lang == "nl" else "Reopen configuration"
@@ -281,7 +282,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
           <tr><th>{"Adapters" if lang == "nl" else "Adapters"} ({order['quantity']}× PETG)</th><td>{"".join(item_blocks)}</td></tr>
         """
         if is_unpaid_retry:
-            reopen_btn = f'<a class="btn primary" href="{_esc(base)}/?lang={lang}&amp;checkout=1">{"Opnieuw proberen met iDEAL" if lang == "nl" else "Try payment again"}</a>'
+            reopen_btn = f'<a class="btn primary" href="{_esc(base)}/?lang={lang}&amp;checkout=1">{"Betaling opnieuw proberen" if lang == "nl" else "Try payment again"}</a>'
         else:
             reopen_btn = f'<a class="btn primary" href="{_esc(base)}/?lang={lang}">{"Nieuwe adapter ontwerpen" if lang == "nl" else "Design another adapter"}</a>'
 
@@ -327,7 +328,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
         {items_rows}
         {discount_row}
         <tr><th>{"Totaal (incl. 21% btw)" if lang == "nl" else "Total (incl. 21% VAT)"}</th><td class="mono"><strong>{_esc(total_str)}</strong></td></tr>
-        <tr><th>{"Verzendadres" if lang == "nl" else "Shipping address"}</th><td>{_esc(order['customer_name'])}<br>{_esc(order['street'])} {_esc(order['house_number'])}<br>{_esc(order['postal_code'])} {_esc(order['city'])}</td></tr>
+        <tr><th>{"Verzendadres" if lang == "nl" else "Shipping address"}</th><td>{_esc(order['customer_name'])}<br>{_esc(order['street'])} {_esc(order['house_number'])}<br>{_esc(order['postal_code'])} {_esc(order['city'])}<br>{_esc(domain.country_name(order['country'], lang))}</td></tr>
       </table>
       <div class="actions" style="margin-top:16px">
         {reopen_btn}
@@ -455,11 +456,11 @@ def render_admin_dashboard(
 
             <div class="order-card-body">
               <div>
-                <div class="order-section-label">Customer &amp; NL Shipping</div>
+                <div class="order-section-label">Customer &amp; shipping · {_esc(domain.country_name(o['country'], 'en'))}</div>
                 <div class="customer-box">
                   <div><strong>{_esc(o['customer_name'])}</strong></div>
                   <div style="font-size:13px"><a href="mailto:{_esc(o['customer_email'])}">{_esc(o['customer_email'])}</a></div>
-                  <div style="margin-top:4px">{_esc(o['street'])} {_esc(o['house_number'])}<br>{_esc(o['postal_code'])} {_esc(o['city'])}</div>
+                  <div style="margin-top:4px">{_esc(o['street'])} {_esc(o['house_number'])}<br>{_esc(o['postal_code'])} {_esc(o['city'])}, {_esc(domain.country_name(o['country'], 'en'))}</div>
                   {ip_chip}
                   <div style="margin-top:6px"><a class="chip" href="{_esc(base)}/admin/activity?days=0&amp;q={_esc(o['customer_email'])}">View customer activity →</a></div>
                 </div>
@@ -493,7 +494,7 @@ def render_admin_dashboard(
                   {reprint_item_select}
                   <select name="reprint_type">
                     <option value="reprint_fit_error">Our fit error (€0 — direct queue)</option>
-                    <option value="reprint_measurement_error">Wrong measurement (€9.95 + €6.95 Mollie link)</option>
+                    <option value="reprint_measurement_error">Wrong measurement (€9.95 + {domain.format_eur(domain.calculate_reprint_pricing('reprint_measurement_error', o['country'])[1], 'en')} Mollie link)</option>
                   </select>
                   <input type="number" step="0.1" name="new_bottom_diameter" placeholder="New bottom Ø mm (optional)" value="{first_cfg.bottom_diameter if first_cfg.bottom_diameter is not None else ''}">
                   <button class="btn" type="submit">Create reprint order</button>
@@ -1595,7 +1596,7 @@ def render_packing_slip(order: dict[str, Any], settings: Settings) -> str:
     </div>
 
     <table>
-      <tr><th>Verzendadres / Ship to</th><td><strong>{_esc(order['customer_name'])}</strong><br>{_esc(order['street'])} {_esc(order['house_number'])}<br>{_esc(order['postal_code'])} {_esc(order['city'])}, Nederland</td></tr>
+      <tr><th>Verzendadres / Ship to</th><td><strong>{_esc(order['customer_name'])}</strong><br>{_esc(order['street'])} {_esc(order['house_number'])}<br>{_esc(order['postal_code'])} {_esc(order['city'])}<br>{_esc(domain.country_name(order['country'], 'en')).upper()}</td></tr>
       {"".join(item_rows)}
       {discount_row}
       <tr><th>Totaal / Total</th><td class="mono">{order['quantity']}× PETG · {_esc(domain.format_eur(order['total_cents'], lang))} (incl. 21% BTW: {_esc(domain.format_eur(order['vat_cents'], lang))})</td></tr>

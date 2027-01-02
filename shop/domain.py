@@ -26,8 +26,6 @@ PRESETS_PATH = ROOT / "presets.json"
 PRICE_STRAIGHT_CENTS = 1695
 PRICE_COMPLEX_CENTS = 2195  # bend (angle != 0), flush edge, or stopper
 PRICE_EXTRA_IDENTICAL_CENTS = 1195
-SHIPPING_NL_CENTS = 695
-FREE_SHIPPING_THRESHOLD_CENTS = 4500
 REPRINT_CUSTOMER_ERROR_CENTS = 995
 VAT_RATE_PERCENT = 21
 
@@ -51,7 +49,10 @@ QUANTITY_MIN = 1
 QUANTITY_MAX = 20
 MAX_CART_ITEMS = 20
 
-NL_POSTCODE_RE = re.compile(r"^\d{4}\s?[A-Za-z]{2}$")
+# Countries the shop ships to, with rate, free-shipping threshold and postcode format.
+# web/page.template.html reads the same file, so a new country only needs an entry there.
+SHIPPING_COUNTRIES: dict[str, dict[str, Any]] = json.loads(generate.SHIPPING_PATH.read_text(encoding="utf-8"))
+HOME_COUNTRY = "NL"
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 PRESET_ALIASES = {
@@ -305,6 +306,30 @@ def is_customized(config: Configuration, path: Path = PRESETS_PATH) -> bool:
     return False
 
 
+def country_name(code: str | None, lang: str = "nl", *, in_sentence: bool = False) -> str:
+    """Country name for display; in_sentence gives "the Netherlands" in English."""
+    code = code or HOME_COUNTRY
+    entry = SHIPPING_COUNTRIES.get(code)
+    if entry is None:  # an old order to a country the shop no longer ships to
+        return code
+    if in_sentence and lang == "en" and code == "NL":
+        return "the Netherlands"
+    return entry["name"]["en" if lang == "en" else "nl"]
+
+
+def shipping_area(lang: str = "nl") -> str:
+    """All shipping countries as running text, e.g. "Nederland, België en Duitsland"."""
+    names = [country_name(code, lang, in_sentence=True) for code in SHIPPING_COUNTRIES]
+    return f"{', '.join(names[:-1])} {_t(lang, 'en', 'and')} {names[-1]}"
+
+
+def shipping_for(subtotal_cents: int, country: str = HOME_COUNTRY) -> tuple[int, int]:
+    """Return (shipping_cents, remaining_for_free_shipping_cents) for an adapter subtotal."""
+    rate = SHIPPING_COUNTRIES[country]
+    remaining = max(0, rate["free_from_cents"] - subtotal_cents)
+    return (rate["shipping_cents"] if remaining else 0), remaining
+
+
 def extract_vat_cents(gross_cents: int) -> int:
     return int(round(gross_cents * VAT_RATE_PERCENT / (100 + VAT_RATE_PERCENT)))
 
@@ -320,9 +345,8 @@ def calculate_pricing(config: Configuration, quantity: int = 1) -> PriceBreakdow
     extra_units = max(0, qty - 1)
     extra_total = extra_units * PRICE_EXTRA_IDENTICAL_CENTS
     subtotal = first_unit + extra_total
-    free_shipping = subtotal >= FREE_SHIPPING_THRESHOLD_CENTS
-    shipping = 0 if free_shipping else SHIPPING_NL_CENTS
-    remaining = 0 if free_shipping else FREE_SHIPPING_THRESHOLD_CENTS - subtotal
+    shipping, remaining = shipping_for(subtotal)
+    free_shipping = remaining == 0
     total = subtotal + shipping
     return PriceBreakdown(
         tier="complex" if is_complex else "straight",
@@ -406,6 +430,7 @@ def evaluate_cart(
     items: list[tuple[Configuration, int]],
     *,
     lang: str = "nl",
+    country: str = HOME_COUNTRY,
     path: Path = PRESETS_PATH,
 ) -> CartEvaluation:
     """Validate and price a multi-adapter shopping cart.
@@ -413,7 +438,8 @@ def evaluate_cart(
     Pricing rule:
     - Each distinct adapter line item is priced independently: 1st unit €16.95 (straight) or
       €21.95 (complex), plus €11.95 per additional identical copy of that line item.
-    - All line items share one NL PostNL shipping calculation: €6.95, or free from €45.00 combined.
+    - All line items share one shipping rate, free from a combined subtotal; both depend on the
+      destination country (shipping.json).
     """
     errors: list[str] = []
     warnings: list[str] = []
@@ -460,9 +486,10 @@ def evaluate_cart(
             }
         )
 
-    free_shipping = subtotal_cents >= FREE_SHIPPING_THRESHOLD_CENTS and subtotal_cents > 0
-    shipping_cents = 0 if (free_shipping or subtotal_cents == 0) else SHIPPING_NL_CENTS
-    remaining = 0 if free_shipping else max(0, FREE_SHIPPING_THRESHOLD_CENTS - subtotal_cents)
+    shipping_cents, remaining = shipping_for(subtotal_cents, country)
+    free_shipping = remaining == 0
+    if subtotal_cents == 0:
+        shipping_cents = 0
     total_cents = subtotal_cents + shipping_cents
     return CartEvaluation(
         valid=len(errors) == 0,
@@ -480,13 +507,13 @@ def evaluate_cart(
     )
 
 
-def calculate_reprint_pricing(order_type: str) -> tuple[int, int, int, int]:
+def calculate_reprint_pricing(order_type: str, country: str = HOME_COUNTRY) -> tuple[int, int, int, int]:
     """Return (subtotal_cents, shipping_cents, total_cents, vat_cents) for a reprint."""
     if order_type == "reprint_fit_error":
         return 0, 0, 0, 0
     if order_type == "reprint_measurement_error":
         subtotal = REPRINT_CUSTOMER_ERROR_CENTS
-        shipping = SHIPPING_NL_CENTS
+        shipping = SHIPPING_COUNTRIES[country]["shipping_cents"]
         total = subtotal + shipping
         return subtotal, shipping, total, extract_vat_cents(total)
     raise ValueError(f"Unsupported reprint order_type: {order_type}")
@@ -883,7 +910,7 @@ def discount_summary(order: dict[str, Any], lang: str = "nl") -> tuple[str, str]
     return label, (f"-{format_eur(cents, lang)}" if cents else _t(lang, "Gratis verzending", "Free shipping"))
 
 
-def validate_nl_address(
+def validate_address(
     customer_name: str,
     customer_email: str,
     street: str,
@@ -891,8 +918,14 @@ def validate_nl_address(
     postal_code: str,
     city: str,
     lang: str = "nl",
+    country: str = HOME_COUNTRY,
 ) -> list[str]:
     errors: list[str] = []
+    rate = SHIPPING_COUNTRIES.get(country)
+    if rate is None:
+        errors.append(
+            _t(lang, f"Wij verzenden alleen naar {shipping_area(lang)}.", f"We only ship to {shipping_area(lang)}.")
+        )
     if not customer_name.strip():
         errors.append(_t(lang, "Vul uw naam in.", "Enter your name."))
     if not EMAIL_RE.match(customer_email.strip()):
@@ -901,8 +934,15 @@ def validate_nl_address(
         errors.append(_t(lang, "Vul uw straatnaam in.", "Enter your street name."))
     if not house_number.strip():
         errors.append(_t(lang, "Vul uw huisnummer in.", "Enter your house number."))
-    if not NL_POSTCODE_RE.match(postal_code.strip()):
-        errors.append(_t(lang, "Vul een Nederlandse postcode in (bijv. 1234 AB).", "Enter a Dutch postal code (e.g. 1234 AB)."))
+    if rate and not re.match(rate["postcode_pattern"], postal_code.strip()):
+        name, example = country_name(country, lang, in_sentence=True), rate["postcode_example"]
+        errors.append(
+            _t(
+                lang,
+                f"Vul een geldige postcode in voor {name} (bijv. {example}).",
+                f"Enter a valid postal code for {name} (e.g. {example}).",
+            )
+        )
     if not city.strip():
         errors.append(_t(lang, "Vul uw woonplaats in.", "Enter your city."))
     return errors

@@ -204,6 +204,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
         else ""
     )
     is_free = order["total_cents"] == 0
+    country = domain.country_name(order["country"], lang)
     order_url = settings.absolute_url(f"/orders/{order['order_id']}?token={order['public_token']}")
 
     seller_bits = [f"{settings.shop_company_name} ({settings.shop_owner_name})", settings.shop_address]
@@ -293,12 +294,12 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             f"{plain_items}"
             f"Subtotal: {subtotal_str}\n"
             f"{discount_plain}"
-            f"Shipping ({settings.shop_carrier}, NL): {ship_str}\n"
+            f"Shipping ({settings.shop_carrier}, {country}): {ship_str}\n"
             f"Total paid: {total_str} (incl. 21% VAT: {vat_str})\n\n"
             f"Shipping address:\n"
             f"{order['customer_name']}\n"
             f"{order['street']} {order['house_number']}\n"
-            f"{order['postal_code']} {order['city']}, Netherlands\n\n"
+            f"{order['postal_code']} {order['city']}, {country}\n\n"
             f"View your order: {order_url}\n\n"
             f"{legal['lead_time']}\n\n"
             f"{legal['reprint']}\n\n"
@@ -332,11 +333,11 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;">
             <tr>
               <td style="padding:14px 18px;">
-                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Shipping address ({_esc(settings.shop_carrier)}, NL)</div>
+                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Shipping address ({_esc(settings.shop_carrier)}, {_esc(country)})</div>
                 <div style="font-size:14.5px;line-height:1.55;color:#131B23;">
                   <strong>{_esc(order['customer_name'])}</strong><br>
                   {_esc(order['street'])} {_esc(order['house_number'])}<br>
-                  {_esc(order['postal_code'])} {_esc(order['city'])}, Netherlands
+                  {_esc(order['postal_code'])} {_esc(order['city'])}, {_esc(country)}
                 </div>
                 <div style="margin-top:8px;font-size:13px;font-weight:600;color:#0F7A52;">{_esc(legal['lead_time'])}</div>
               </td>
@@ -351,7 +352,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             badge_bg="#E8F6F0",
             badge_fg="#0F7A52",
             heading=f"Thank you, {order['customer_name']}!",
-            lead_html=f"We have received your {'order' if is_free else 'iDEAL payment'} and queued your custom PETG vacuum adapter{'s' if multi else ''} for production. You will receive another email as soon as your parcel is handed over to PostNL.",
+            lead_html=f"We have received your {'order' if is_free else 'payment'} and queued your custom PETG vacuum adapter{'s' if multi else ''} for production. You will receive another email as soon as your parcel is handed over to PostNL.",
             body_html=body_html,
             cta_label="View order & reopen configuration",
             cta_url=order_url,
@@ -411,12 +412,12 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             f"{plain_items}"
             f"Subtotaal: {subtotal_str}\n"
             f"{discount_plain}"
-            f"Verzending ({settings.shop_carrier}, NL): {ship_str}\n"
+            f"Verzending ({settings.shop_carrier}, {country}): {ship_str}\n"
             f"Totaal betaald: {total_str} (incl. 21% btw: {vat_str})\n\n"
             f"Verzendadres:\n"
             f"{order['customer_name']}\n"
             f"{order['street']} {order['house_number']}\n"
-            f"{order['postal_code']} {order['city']}, Nederland\n\n"
+            f"{order['postal_code']} {order['city']}, {country}\n\n"
             f"Bekijk uw bestelling: {order_url}\n\n"
             f"{legal['lead_time']}\n\n"
             f"{legal['reprint']}\n\n"
@@ -450,11 +451,11 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;">
             <tr>
               <td style="padding:14px 18px;">
-                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Verzendadres ({_esc(settings.shop_carrier)}, NL)</div>
+                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Verzendadres ({_esc(settings.shop_carrier)}, {_esc(country)})</div>
                 <div style="font-size:14.5px;line-height:1.55;color:#131B23;">
                   <strong>{_esc(order['customer_name'])}</strong><br>
                   {_esc(order['street'])} {_esc(order['house_number'])}<br>
-                  {_esc(order['postal_code'])} {_esc(order['city'])}, Nederland
+                  {_esc(order['postal_code'])} {_esc(order['city'])}, {_esc(country)}
                 </div>
                 <div style="margin-top:8px;font-size:13px;font-weight:600;color:#0F7A52;">{_esc(legal['lead_time'])}</div>
               </td>
@@ -469,7 +470,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             badge_bg="#E8F6F0",
             badge_fg="#0F7A52",
             heading=f"Bedankt voor uw bestelling, {order['customer_name']}!",
-            lead_html=f"Wij hebben uw {'bestelling' if is_free else 'iDEAL-betaling'} ontvangen en uw op maat gemaakte PETG-stofzuigeradapter{'s staan' if multi else ' staat'} klaar voor productie. Zodra uw pakket op de post gaat, ontvangt u direct een verzendbericht.",
+            lead_html=f"Wij hebben uw {'bestelling' if is_free else 'betaling'} ontvangen en uw op maat gemaakte PETG-stofzuigeradapter{'s staan' if multi else ' staat'} klaar voor productie. Zodra uw pakket op de post gaat, ontvangt u direct een verzendbericht.",
             body_html=body_html,
             cta_label="Bekijk bestelling & open configuratie",
             cta_url=order_url,
@@ -917,7 +918,7 @@ class Mailer:
             f"Er is een nieuwe betaalde bestelling binnengekomen:\n\n"
             f"Bestelnummer: {order['order_id']}\n"
             f"Klant: {order['customer_name']} ({order['customer_email']})\n"
-            f"Adres: {order['street']} {order['house_number']}, {order['postal_code']} {order['city']}\n"
+            f"Adres: {order['street']} {order['house_number']}, {order['postal_code']} {order['city']}, {domain.country_name(order['country'])}\n"
             + "\n".join(item_lines)
             + f"\nAantal & materiaal: {order['quantity']}x PETG ({len(items)} ontwerp{'en' if len(items) > 1 else ''}) | Totaal: {total_str}{discount_note}\n\n"
             f"Open werkplaats-admin voor STL & pakbon:\n{admin_url}\n"
