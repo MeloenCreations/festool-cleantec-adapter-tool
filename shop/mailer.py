@@ -184,7 +184,7 @@ def _spec_row(label: str, value_html: str, *, last: bool = False) -> str:
     border = "" if last else "border-bottom:1px solid #BDBBB0;"
     return f"""
       <tr>
-        <td style="padding:10px 0;{border}font-size:15px;line-height:1.4;color:#4F534D;width:36%;vertical-align:top;overflow-wrap:anywhere;word-break:break-word;">{_esc(label)}</td>
+        <td style="padding:10px 0;{border}font-size:15px;line-height:1.4;color:#4F534D;width:36%;vertical-align:top;">{_esc(label)}</td>
         <td style="padding:10px 0 10px 12px;{border}font-size:16px;line-height:1.4;font-weight:500;color:#1C1F1D;vertical-align:top;overflow-wrap:anywhere;word-break:break-word;">{value_html}</td>
       </tr>
     """
