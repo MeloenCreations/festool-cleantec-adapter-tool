@@ -18,6 +18,6 @@ Non-AI-looking, de-slopified workshop-manual UI principles apply to every UI pro
 
 - Never publish a named connector until a physical fit test on the Bambu H2D has passed.
 - Keep the personal-use STL download free and optional; never paywall the STL or gate live pricing behind email capture.
-- Dutch is the default language, English is a switch; keep both languages on every label, preset, error, and email.
+- English is the default language, Dutch is a switch (`?lang=nl`); keep both languages on every label, preset, error, and email.
 - Always include the compatibility trademark disclaimer and the suction/dust-extraction-only use notice.
 - Keep `scad/cleantec_adapter.scad` and `web/page.template.html` rebuilt into `index.html` via `python3 generate.py --build-page` when applicable, and keep `tests/test_adapter.py` passing.
