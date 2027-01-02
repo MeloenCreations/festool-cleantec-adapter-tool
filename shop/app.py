@@ -135,9 +135,48 @@ class OrderCreateRequest(BaseModel):
     house_number: str
     postal_code: str
     city: str
+    discount_code: str | None = None
     visitor_id: str | None = None
     session_id: str | None = None
     referrer: str | None = None
+
+
+class DiscountCheckRequest(BaseModel):
+    code: str = ""
+    lang: str = "nl"
+
+
+def _euros_to_cents(raw: str) -> int:
+    """Parse "5", "5,00" or "5.00" from an admin form field; empty means 0."""
+    text = raw.replace("€", "").strip().replace(",", ".")
+    if not text:
+        return 0
+    if not re.fullmatch(r"\d{1,6}(\.\d{1,2})?", text):
+        raise ValueError(f"'{raw}' is not a valid amount in euros.")
+    euros, _, decimals = text.partition(".")
+    return int(euros) * 100 + int(decimals.ljust(2, "0") or 0)
+
+
+def _discount_form_fields(
+    kind: str, value: str, min_order: str, max_uses: str, expires_on: str
+) -> dict[str, Any]:
+    if kind == "percent":
+        digits = value.replace("%", "").strip()
+        if not digits.isdecimal():
+            raise ValueError("A percentage must be a whole number.")
+        number = int(digits)
+    else:
+        number = _euros_to_cents(value) if kind == "amount" else 0
+    uses = max_uses.strip()
+    if uses and not uses.isdecimal():
+        raise ValueError("The maximum number of uses must be a whole number.")
+    return {
+        "kind": kind,
+        "value": number,
+        "min_subtotal_cents": _euros_to_cents(min_order),
+        "max_uses": int(uses) if uses else None,
+        "expires_on": expires_on.strip() or None,
+    }
 
 
 def create_app(
@@ -156,6 +195,7 @@ def create_app(
     public_stl = PublicStlService(cfg, stl_renderer=stl_renderer)
     nl_address_cache: dict[tuple[str, str], dict[str, Any]] = {}
     telemetry_hits: dict[str, deque[float]] = defaultdict(deque)
+    discount_misses: dict[str, deque[float]] = defaultdict(deque)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -319,6 +359,66 @@ def create_app(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    def find_discount(raw_code: str, client_ip: str, lang: str) -> dict[str, Any]:
+        """Return a usable discount code, or raise. Wrong codes are limited per IP against guessing."""
+        misses = discount_misses[client_ip]
+        now_m = time.monotonic()
+        while misses and now_m - misses[0] > 900.0:
+            misses.popleft()
+        if len(misses) >= 15:
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "Too many incorrect codes. Please try again in 15 minutes."
+                    if lang == "en"
+                    else "Te veel onjuiste codes. Probeer het over 15 minuten opnieuw."
+                ),
+            )
+        rule = store.get_discount_code(raw_code)
+        if rule is None:
+            misses.append(now_m)
+        elif not misses:
+            discount_misses.pop(client_ip, None)
+        domain.check_discount_usable(rule, lang)
+        return rule  # type: ignore[return-value]
+
+    async def after_order_paid(order: dict[str, Any]) -> None:
+        """Start the render, log the sale, and send both emails. Run once per paid order."""
+        worker.notify()
+        try:
+            # Record order_paid event(s) linked to the same order & original client IP if known
+            orig_ip = "unknown"
+            existing_evs = store.query_activity(days=0, search_query=order["order_id"], group_by="none", limit=10)["events"]
+            for ev in existing_evs:
+                if ev.get("order_id") == order["order_id"] and ev.get("ip_address"):
+                    orig_ip = ev["ip_address"]
+                    break
+            for it in domain.order_items(order):
+                store.record_event(
+                    event_type="order_paid",
+                    config_dict=it["config"],
+                    config_url=it.get("config_url") or order["config_url"],
+                    ip_address=orig_ip,
+                    language=order["language"],
+                    actor_name=order["customer_name"],
+                    actor_email=order["customer_email"],
+                    order_id=order["order_id"],
+                    preset_id=it.get("preset_id"),
+                    customized=bool(it.get("customized", False)),
+                    quantity=int(it.get("quantity", 1)),
+                )
+        except Exception:  # noqa: BLE001
+            logger.exception("Failed to record order_paid activity for %s", order["order_id"])
+        try:
+            provider = await mail.send_order_confirmation(order)
+            logger.info("Sent confirmation email for %s via %s", order["order_id"], provider)
+        except Exception:  # noqa: BLE001
+            logger.exception("Failed to send confirmation email for %s", order["order_id"])
+        try:
+            await mail.send_workshop_new_order_alert(order)
+        except Exception:  # noqa: BLE001
+            logger.exception("Failed to send workshop alert email for %s", order["order_id"])
+
     async def sync_payment_state(payment_id: str) -> dict[str, Any] | None:
         payment = await mollie.get_payment(payment_id)
         if not payment.get("found", True):
@@ -329,47 +429,14 @@ def create_app(
                 payment_id, paid_at=payment.get("paidAt")
             )
             if transitioned and order is not None:
-                worker.notify()
-                try:
-                    # Record order_paid event(s) linked to the same order & original client IP if known
-                    orig_ip = "unknown"
-                    existing_evs = store.query_activity(days=0, search_query=order["order_id"], group_by="none", limit=10)["events"]
-                    for ev in existing_evs:
-                        if ev.get("order_id") == order["order_id"] and ev.get("ip_address"):
-                            orig_ip = ev["ip_address"]
-                            break
-                    for it in domain.order_items(order):
-                        store.record_event(
-                            event_type="order_paid",
-                            config_dict=it["config"],
-                            config_url=it.get("config_url") or order["config_url"],
-                            ip_address=orig_ip,
-                            language=order["language"],
-                            actor_name=order["customer_name"],
-                            actor_email=order["customer_email"],
-                            order_id=order["order_id"],
-                            preset_id=it.get("preset_id"),
-                            customized=bool(it.get("customized", False)),
-                            quantity=int(it.get("quantity", 1)),
-                        )
-                except Exception:  # noqa: BLE001
-                    logger.exception("Failed to record order_paid activity for %s", order["order_id"])
-                try:
-                    provider = await mail.send_order_confirmation(order)
-                    logger.info("Sent confirmation email for %s via %s", order["order_id"], provider)
-                except Exception:  # noqa: BLE001
-                    logger.exception("Failed to send confirmation email for %s", order["order_id"])
-                try:
-                    await mail.send_workshop_new_order_alert(order)
-                except Exception:  # noqa: BLE001
-                    logger.exception("Failed to send workshop alert email for %s", order["order_id"])
+                await after_order_paid(order)
             return order
         if p_status in ("canceled", "expired", "failed"):
             store.mark_terminal_unpaid(payment_id, p_status)
         return store.get_order_by_payment_id(payment_id)
 
     @router.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def index_page(lang: str = "nl") -> HTMLResponse:
+    async def index_page(lang: str = "en") -> HTMLResponse:
         active_models = store.list_tool_models(active_only=True)
         cat_sum = adapters_views.catalog_summary(active_models)
         return HTMLResponse(
@@ -386,38 +453,38 @@ def create_app(
         router.add_api_route("", index_page, methods=["GET", "HEAD"], response_class=HTMLResponse)
 
     @router.api_route("/contact", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def contact_page(lang: str = "nl") -> HTMLResponse:
+    async def contact_page(lang: str = "en") -> HTMLResponse:
         return HTMLResponse(legal_views.render_contact_page(cfg, lang))
 
     @router.api_route("/voorwaarden", methods=["GET", "HEAD"], response_class=HTMLResponse)
     @router.api_route("/terms", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def terms_page(lang: str = "nl") -> HTMLResponse:
+    async def terms_page(lang: str = "en") -> HTMLResponse:
         return HTMLResponse(legal_views.render_terms_page(cfg, lang))
 
     @router.api_route("/retour-en-pasgarantie", methods=["GET", "HEAD"], response_class=HTMLResponse)
     @router.api_route("/returns", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def returns_page(lang: str = "nl") -> HTMLResponse:
+    async def returns_page(lang: str = "en") -> HTMLResponse:
         return HTMLResponse(legal_views.render_returns_page(cfg, lang))
 
     @router.api_route("/privacy", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def privacy_page(lang: str = "nl") -> HTMLResponse:
+    async def privacy_page(lang: str = "en") -> HTMLResponse:
         return HTMLResponse(legal_views.render_privacy_page(cfg, lang))
 
     @router.api_route("/adapters", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def adapters_directory_page(lang: str = "nl") -> HTMLResponse:
+    async def adapters_directory_page(lang: str = "en") -> HTMLResponse:
         models = store.list_tool_models(active_only=True)
         return HTMLResponse(adapters_views.render_adapters_directory(models, cfg, lang, store.list_paid_orders(200)))
 
     @router.api_route("/meetgids", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def measuring_guide_page(lang: str = "nl") -> HTMLResponse:
+    async def measuring_guide_page(lang: str = "en") -> HTMLResponse:
         return HTMLResponse(guide_views.render_measuring_guide_page(cfg, lang))
 
     @router.api_route("/blog", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def blog_index_page(lang: str = "nl", cat: str = "") -> HTMLResponse:
+    async def blog_index_page(lang: str = "en", cat: str = "") -> HTMLResponse:
         return HTMLResponse(blog_views.render_blog_index(cfg, lang, category=cat))
 
     @router.api_route("/blog/{slug}", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def blog_article_page(slug: str, lang: str = "nl") -> HTMLResponse:
+    async def blog_article_page(slug: str, lang: str = "en") -> HTMLResponse:
         post = blog_data.get_post(slug)
         if post is None:
             raise HTTPException(status_code=404, detail="Article not found.")
@@ -824,6 +891,16 @@ def create_app(
             },
         )
 
+    @router.post("/api/discount")
+    async def api_discount(body: DiscountCheckRequest, request: Request) -> JSONResponse:
+        """Look up a code. The cart applies it live; /api/orders checks everything again."""
+        lang = "en" if body.lang.lower() == "en" else "nl"
+        try:
+            rule = find_discount(body.code, extract_client_ip(request), lang)
+        except domain.DiscountError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return JSONResponse({k: rule[k] for k in ("code", "kind", "value", "min_subtotal_cents")})
+
     @router.post("/api/orders")
     async def api_create_order(body: OrderCreateRequest, request: Request) -> JSONResponse:
         raw_items: list[tuple[domain.Configuration, int]] = []
@@ -850,8 +927,23 @@ def create_app(
         if errors:
             raise HTTPException(status_code=422, detail=errors)
 
+        discount_code: str | None = None
+        discount_cents, shipping_cents = 0, cart_eval.shipping_cents
+        if domain.normalize_discount_code(body.discount_code):
+            # A code that does not apply stops the order, so nobody pays more than they saw.
+            try:
+                rule = find_discount(str(body.discount_code), extract_client_ip(request), lang)
+                discount_cents, shipping_cents = domain.apply_discount(
+                    rule, cart_eval.subtotal_cents, shipping_cents, lang
+                )
+            except domain.DiscountError as exc:
+                raise HTTPException(status_code=422, detail=[str(exc)]) from exc
+            discount_code = rule["code"]
+        total_cents = cart_eval.subtotal_cents - discount_cents + shipping_cents
+        is_free = total_cents == 0
+
         first_item = cart_eval.item_dicts[0]
-        order = store.create_order(
+        create_kwargs: dict[str, Any] = dict(
             config_dict=first_item["config"],
             config_url=first_item["config_url"],
             preset_id=first_item["preset_id"],
@@ -859,9 +951,9 @@ def create_app(
             quantity=cart_eval.total_quantity,
             unit_price_cents=first_item["unit_price_cents"],
             subtotal_cents=cart_eval.subtotal_cents,
-            shipping_cents=cart_eval.shipping_cents,
-            total_cents=cart_eval.total_cents,
-            vat_cents=cart_eval.vat_cents,
+            shipping_cents=shipping_cents,
+            total_cents=total_cents,
+            vat_cents=domain.extract_vat_cents(total_cents),
             language=lang,
             customer_name=body.customer_name.strip(),
             customer_email=body.customer_email.strip(),
@@ -870,28 +962,42 @@ def create_app(
             postal_code=body.postal_code.strip().upper(),
             city=body.city.strip(),
             items=cart_eval.item_dicts,
+            discount_code=discount_code,
+            discount_cents=discount_cents,
+            initial_status="paid" if is_free else "pending_payment",
+            initial_render_status="queued" if is_free else "none",
         )
+        try:
+            order = store.create_order(**create_kwargs)
+        except domain.DiscountError as exc:
+            raise HTTPException(status_code=422, detail=[str(exc)]) from exc
         redirect_url = cfg.absolute_url(f"/orders/{order['order_id']}?token={order['public_token']}")
         locale = "en_NL" if lang == "en" else "nl_NL"
         desc_suffix = f" ({order['item_count']}x)" if order["item_count"] > 1 else ""
-        try:
-            payment = await mollie.create_ideal_payment(
-                amount_cents=order["total_cents"],
-                description=f"{cfg.shop_company_name} Adapter {order['order_id']}{desc_suffix}",
-                redirect_url=redirect_url,
-                webhook_url=cfg.webhook_url(),
-                metadata={
-                    "order_id": order["order_id"],
-                    "order_type": "initial",
-                    "item_count": order["item_count"],
-                },
-                locale=locale,
-                idempotency_key=f"order-{order['order_id']}-{uuid.uuid4().hex[:8]}",
-            )
-        except MollieError as exc:
-            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        # Mollie cannot take a €0 payment (ADR-0002), so a fully discounted order is paid right away.
+        payment = {"id": None, "checkout_url": redirect_url}
+        if not is_free:
+            try:
+                payment = await mollie.create_ideal_payment(
+                    amount_cents=order["total_cents"],
+                    description=f"{cfg.shop_company_name} Adapter {order['order_id']}{desc_suffix}",
+                    redirect_url=redirect_url,
+                    webhook_url=cfg.webhook_url(),
+                    metadata={
+                        "order_id": order["order_id"],
+                        "order_type": "initial",
+                        "item_count": order["item_count"],
+                    },
+                    locale=locale,
+                    idempotency_key=f"order-{order['order_id']}-{uuid.uuid4().hex[:8]}",
+                )
+            except MollieError as exc:
+                if discount_code:
+                    store.mark_payment_not_started(order["order_id"])
+                raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-        store.set_mollie_payment_id(order["order_id"], payment["id"])
+            store.set_mollie_payment_id(order["order_id"], payment["id"])
+
         try:
             client_ip = extract_client_ip(request)
             ua = request.headers.get("user-agent") or ""
@@ -917,6 +1023,8 @@ def create_app(
                 )
         except Exception:  # noqa: BLE001
             logger.exception("Failed to log order_created activity for %s", order["order_id"])
+        if is_free:
+            await after_order_paid(order)
         return JSONResponse(
             {
                 "order_id": order["order_id"],
@@ -1077,6 +1185,60 @@ def create_app(
             url=f"{cfg.external_path_prefix}/admin/models?flash={quote_plus(f'Deleted model #{model_id}')}",
             status_code=303,
         )
+
+    def _discounts_redirect(msg: str) -> RedirectResponse:
+        return RedirectResponse(
+            url=f"{cfg.external_path_prefix}/admin/discounts?flash={quote_plus(msg)}", status_code=303
+        )
+
+    @router.get("/admin/discounts", response_class=HTMLResponse)
+    async def admin_discounts(flash: str = "", _user: str = Depends(require_admin)) -> HTMLResponse:
+        return HTMLResponse(admin_views.render_discounts_dashboard(store.list_discount_codes(), cfg, flash=flash))
+
+    @router.post("/admin/discounts/create")
+    async def admin_create_discount(
+        code: str = Form(default=""),
+        kind: str = Form(...),
+        value: str = Form(default=""),
+        min_order: str = Form(default=""),
+        max_uses: str = Form(default=""),
+        expires_on: str = Form(default=""),
+        note: str = Form(default=""),
+        _user: str = Depends(require_admin),
+    ) -> RedirectResponse:
+        try:
+            fields = _discount_form_fields(kind, value, min_order, max_uses, expires_on)
+            created = store.create_discount_code(code=code, note=note, **fields)
+            return _discounts_redirect(f"Created {created['code']}. Customers can use it now.")
+        except (ValueError, sqlite3.IntegrityError) as exc:
+            return _discounts_redirect(f"Could not create the code: {exc}")
+
+    @router.post("/admin/discounts/{code}/update")
+    async def admin_update_discount(
+        code: str,
+        kind: str = Form(...),
+        value: str = Form(default=""),
+        min_order: str = Form(default=""),
+        max_uses: str = Form(default=""),
+        expires_on: str = Form(default=""),
+        note: str = Form(default=""),
+        active: str = Form(default=""),
+        _user: str = Depends(require_admin),
+    ) -> RedirectResponse:
+        try:
+            fields = _discount_form_fields(kind, value, min_order, max_uses, expires_on)
+            updated = store.update_discount_code(code, note=note, active=(active == "1"), **fields)
+        except ValueError as exc:
+            return _discounts_redirect(f"Could not save {code}: {exc}")
+        if updated is None:
+            raise HTTPException(status_code=404, detail="Discount code not found.")
+        return _discounts_redirect(f"Saved {code}.")
+
+    @router.post("/admin/discounts/{code}/delete")
+    async def admin_delete_discount(code: str, _user: str = Depends(require_admin)) -> RedirectResponse:
+        if store.delete_discount_code(code):
+            return _discounts_redirect(f"Deleted {code}.")
+        return _discounts_redirect(f"{code} was used in an order, so it can only be switched off.")
 
     @router.get("/admin/messages", response_class=HTMLResponse)
     async def admin_messages(

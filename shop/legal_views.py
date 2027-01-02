@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 from shop import chrome, consent
-from shop.config import Settings
+from shop.config import Settings, page_lang
 
 LEGAL_STYLE = """
   :root {
@@ -268,10 +268,6 @@ def _esc(val: Any) -> str:
     return html.escape("" if val is None else str(val), quote=True)
 
 
-def _norm_lang(raw: str | None) -> str:
-    return "en" if (raw or "").strip().lower() == "en" else "nl"
-
-
 def _render_shell(
     *,
     settings: Settings,
@@ -338,7 +334,7 @@ def _render_shell(
   <link rel="canonical" href="{_esc(canonical_url)}">
   <link rel="alternate" hreflang="nl" href="{_esc(nl_url)}">
   <link rel="alternate" hreflang="en" href="{_esc(en_url)}">
-  <link rel="alternate" hreflang="x-default" href="{_esc(nl_url)}">
+  <link rel="alternate" hreflang="x-default" href="{_esc(en_url)}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="vacuumadapter.com">
   <meta property="og:title" content="{_esc(title)} — vacuumadapter.com">
@@ -371,8 +367,8 @@ def _render_shell(
 </html>"""
 
 
-def render_contact_page(settings: Settings, raw_lang: str | None = "nl") -> str:
-    lang = _norm_lang(raw_lang)
+def render_contact_page(settings: Settings, raw_lang: str | None = "en") -> str:
+    lang = page_lang(raw_lang)
     base = settings.external_path_prefix
     email = _esc(settings.shop_support_email)
     company = _esc(settings.shop_company_name)
@@ -591,8 +587,8 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "nl") -> str:
     return _render_shell(settings=settings, lang=lang, active_slug="contact", title=title, body_html=body)
 
 
-def render_terms_page(settings: Settings, raw_lang: str | None = "nl") -> str:
-    lang = _norm_lang(raw_lang)
+def render_terms_page(settings: Settings, raw_lang: str | None = "en") -> str:
+    lang = page_lang(raw_lang)
     base = _esc(settings.external_path_prefix)
     email = _esc(settings.shop_support_email)
     carrier = _esc(settings.shop_carrier)
@@ -691,8 +687,8 @@ def render_terms_page(settings: Settings, raw_lang: str | None = "nl") -> str:
     return _render_shell(settings=settings, lang=lang, active_slug="voorwaarden", title=title, body_html=body)
 
 
-def render_returns_page(settings: Settings, raw_lang: str | None = "nl") -> str:
-    lang = _norm_lang(raw_lang)
+def render_returns_page(settings: Settings, raw_lang: str | None = "en") -> str:
+    lang = page_lang(raw_lang)
     email = _esc(settings.shop_support_email)
     carrier = _esc(settings.shop_carrier)
     days = settings.shop_fit_window_days
@@ -776,8 +772,8 @@ def render_returns_page(settings: Settings, raw_lang: str | None = "nl") -> str:
     return _render_shell(settings=settings, lang=lang, active_slug="retour", title=title, body_html=body)
 
 
-def render_privacy_page(settings: Settings, raw_lang: str | None = "nl") -> str:
-    lang = _norm_lang(raw_lang)
+def render_privacy_page(settings: Settings, raw_lang: str | None = "en") -> str:
+    lang = page_lang(raw_lang)
     email = _esc(settings.shop_support_email)
     carrier = _esc(settings.shop_carrier)
 

@@ -843,6 +843,10 @@ ___SEO_HEAD___
     }
     .addr-status { font-size: 14px; color: var(--ink-2); }
     .addr-status.ok { color: var(--green); font-weight: 600; }
+    .addr-status.err { color: var(--ink); border-left: 3px solid var(--orange); padding-left: 8px; }
+    .discount-row { display: flex; gap: 10px; }
+    .discount-row .text-input { flex: 1 1 0; min-width: 0; text-transform: uppercase; }
+    .discount-row .btn-secondary-ink { flex: none; }
     .terms-check {
       display: flex;
       align-items: flex-start;
@@ -1108,28 +1112,28 @@ ___SEO_HEAD___
   <!-- 1. HEADER -->
   <header class="site-header" id="top">
     <a class="wordmark" href="#top">vacuumadapter</a>
-    <nav class="desktop-nav" aria-label="Hoofdnavigatie">
-      <a href="___BASE_PREFIX___/adapters?lang=nl" id="nav-adapters">Alle adapters</a>
-      <a href="#measuring-guide" id="tab-guide">Meetgids</a>
-      <a href="___BASE_PREFIX___/blog?lang=nl" id="nav-blog">Kennisbank</a>
-      <a href="___BASE_PREFIX___/contact?lang=nl" id="nav-contact">Contact</a>
+    <nav class="desktop-nav" aria-label="[[Hoofdnavigatie||Main navigation]]">
+      <a href="___BASE_PREFIX___/adapters?lang=___HTML_LANG___" id="nav-adapters">[[Alle adapters||All adapters]]</a>
+      <a href="#measuring-guide" id="tab-guide">[[Meetgids||Measuring guide]]</a>
+      <a href="___BASE_PREFIX___/blog?lang=___HTML_LANG___" id="nav-blog">[[Kennisbank||Guides]]</a>
+      <a href="___BASE_PREFIX___/contact?lang=___HTML_LANG___" id="nav-contact">Contact</a>
     </nav>
     <div class="header-right">
       <span class="lang-btn-inline">
-        <button type="button" id="lang-nl" aria-pressed="true">Nederlands</button>
-        <button type="button" id="lang-en" aria-pressed="false">English</button>
+        <button type="button" id="lang-nl" aria-pressed="[[true||false]]">Nederlands</button>
+        <button type="button" id="lang-en" aria-pressed="[[false||true]]">English</button>
       </span>
-      <a href="#bestellen" id="nav-cart">Winkelwagen (<span id="nav-cart-count">0</span>)</a>
+      <a href="#bestellen" id="nav-cart">[[Winkelwagen||Cart]] (<span id="nav-cart-count">0</span>)</a>
     </div>
     <details class="mobile-menu" id="mobile-menu">
       <summary>Menu</summary>
-      <nav class="mobile-drawer" aria-label="Mobiel menu">
-        <a href="___BASE_PREFIX___/adapters?lang=nl" id="mnav-adapters">Alle adapters</a>
-        <a href="#measuring-guide" id="mnav-guide">Meetgids</a>
-        <a href="___BASE_PREFIX___/blog?lang=nl" id="mnav-blog">Kennisbank</a>
-        <a href="___BASE_PREFIX___/contact?lang=nl" id="mnav-contact">Contact</a>
-        <a href="#bestellen" id="mnav-cart">Winkelwagen (<span id="mnav-cart-count">0</span>)</a>
-        <button type="button" id="mnav-lang-switch">English</button>
+      <nav class="mobile-drawer" aria-label="[[Mobiel menu||Mobile menu]]">
+        <a href="___BASE_PREFIX___/adapters?lang=___HTML_LANG___" id="mnav-adapters">[[Alle adapters||All adapters]]</a>
+        <a href="#measuring-guide" id="mnav-guide">[[Meetgids||Measuring guide]]</a>
+        <a href="___BASE_PREFIX___/blog?lang=___HTML_LANG___" id="mnav-blog">[[Kennisbank||Guides]]</a>
+        <a href="___BASE_PREFIX___/contact?lang=___HTML_LANG___" id="mnav-contact">Contact</a>
+        <a href="#bestellen" id="mnav-cart">[[Winkelwagen||Cart]] (<span id="mnav-cart-count">0</span>)</a>
+        <button type="button" id="mnav-lang-switch">[[English||Nederlands]]</button>
       </nav>
     </details>
   </header>
@@ -1138,23 +1142,23 @@ ___SEO_HEAD___
     <!-- 2. HERO -->
     <section class="split-section hero-section" aria-labelledby="t-hero-h1">
       <div class="split-left hero-left">
-        <h1 id="t-hero-h1">Past precies. Ook op die ene rare slang.</h1>
-        <p class="hero-lead" id="t-hero-lead">Een stofzuigeradapter op maat, op 0,1 mm nauwkeurig geprint in slagvast PETG. Vanaf €16,95, verzonden via PostNL.</p>
+        <h1 id="t-hero-h1">[[Past precies. Ook op die ene rare slang.||Fits exactly. Even that one odd hose.]]</h1>
+        <p class="hero-lead" id="t-hero-lead">[[Een stofzuigeradapter op maat, op 0,1 mm nauwkeurig geprint in slagvast PETG. Vanaf €16,95, verzonden via PostNL.||A custom vacuum adapter, printed to 0.1 mm in tough PETG. From €16.95, shipped via PostNL.]]</p>
         <div class="hero-search-block">
-          <label for="hero-search" id="t-hero-search-lbl">Welke stofzuiger of machine heeft u?</label>
+          <label for="hero-search" id="t-hero-search-lbl">[[Welke stofzuiger of machine heeft u?||Which vacuum or tool do you have?]]</label>
           <div class="hero-search-row">
             <div class="hero-input-wrap">
-              <input id="hero-search" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="hero-search-list" placeholder="Bijv. Festool, Henry of BO5041">
+              <input id="hero-search" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="hero-search-list" placeholder="[[Bijv. Festool, Henry of BO5041||E.g. Festool, Henry or BO5041]]">
               <div id="hero-search-list" class="combo-dropdown" role="listbox" hidden></div>
             </div>
-            <button type="button" class="hero-search-btn" id="hero-search-btn">Zoek maat</button>
+            <button type="button" class="hero-search-btn" id="hero-search-btn">[[Zoek maat||Find size]]</button>
           </div>
           <div class="sr-only" id="hero-search-status" aria-live="polite"></div>
-          <a href="#samenstellen" class="hero-skip" id="hero-skip-link">Ik weet mijn maten al</a>
+          <a href="#samenstellen" class="hero-skip" id="hero-skip-link">[[Ik weet mijn maten al||I already know my sizes]]</a>
         </div>
       </div>
       <div class="split-right hero-right">
-        <img src="___BASE_PREFIX___/static/gallery/finished-32-to-35-reducer.jpg?v=2" width="1344" height="756" fetchpriority="high" decoding="async" id="hero-img" alt="Zwarte verloopadapter op een werkbank: schuift links over een 35 mm slangmof en rechts in een 32 mm stalen stofzuigerbuis">
+        <img src="___BASE_PREFIX___/static/gallery/finished-32-to-35-reducer.jpg?v=2" width="1344" height="756" fetchpriority="high" decoding="async" id="hero-img" alt="[[Zwarte verloopadapter op een werkbank: schuift links over een 35 mm slangmof en rechts in een 32 mm stalen stofzuigerbuis||Black custom stepped vacuum adapter on a workbench: slides over a 35 mm hose cuff on the left and into a 32 mm steel wand on the right]]">
         <svg class="hero-overlay-svg hero-svg-desktop" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <g stroke="#FF6314" stroke-width="2.5" fill="none">
             <path d="M318 168L344 314M318 168L304 108M313 179L318 168L326 177M336 306L344 314L349 304"></path>
@@ -1181,56 +1185,56 @@ ___SEO_HEAD___
     <!-- 3. BRAND AND MODEL COMBINATIONS -->
     <section class="split-section" id="combinaties" aria-labelledby="t-brand-sec-h2">
       <div class="split-left combos-left">
-        <h2 id="t-brand-sec-h2">Merk en model bekend? De maten staan al klaar.</h2>
-        <p id="t-brand-sec-p">Kies uw stofzuiger en machine uit onze geteste combinaties. Wij vullen de maten in, u meet ze voor het bestellen nog even na.</p>
-        <a href="___BASE_PREFIX___/adapters?lang=nl" class="btn-ink" id="btn-all-combos">Bekijk alle combinaties</a>
+        <h2 id="t-brand-sec-h2">[[Merk en model bekend? De maten staan al klaar.||Know the brand and model? The sizes are ready.]]</h2>
+        <p id="t-brand-sec-p">[[Kies uw stofzuiger en machine uit onze geteste combinaties. Wij vullen de maten in, u meet ze voor het bestellen nog even na.||Choose your vacuum and tool from our combinations. We fill in the sizes; please check them before you order.]]</p>
+        <a href="___BASE_PREFIX___/adapters?lang=___HTML_LANG___" class="btn-ink" id="btn-all-combos">[[Bekijk alle combinaties||See all combinations]]</a>
       </div>
       <div class="split-right combos-right">
-        <h3 id="t-direct-open">Direct openen</h3>
+        <h3 id="t-direct-open">[[Direct openen||Open directly]]</h3>
         <div id="direct-combos-list"></div>
-        <h3 class="brand-links-head" id="t-pick-brand">Of kies het merk van uw machine</h3>
+        <h3 class="brand-links-head" id="t-pick-brand">[[Of kies het merk van uw machine||Or choose your tool brand]]</h3>
         <div class="brand-links-wrap" id="brand-links-wrap"></div>
       </div>
     </section>
 
     <!-- 4. CONFIGURATOR -->
     <section class="split-section config-section" id="samenstellen" aria-labelledby="t-cfg-h2">
-      <h2 class="config-heading-mobile" id="t-cfg-h2-mobile">Stel uw adapter samen</h2>
+      <h2 class="config-heading-mobile" id="t-cfg-h2-mobile">[[Stel uw adapter samen||Build your adapter]]</h2>
 
       <div class="split-left config-left">
-        <h2 class="config-heading-desktop" id="t-cfg-h2">Stel uw adapter samen</h2>
+        <h2 class="config-heading-desktop" id="t-cfg-h2">[[Stel uw adapter samen||Build your adapter]]</h2>
 
         <!-- Step 1: Vacuum side -->
         <div class="config-step">
-          <h3 id="t-step1">1. Uw stofzuiger</h3>
+          <h3 id="t-step1">[[1. Uw stofzuiger||1. Your vacuum]]</h3>
           <div class="vac-grid" id="vac-tiles"></div>
           <p class="vac-note" id="vac-preset-note" hidden></p>
-          <p class="fixed-msg" id="vac-fixed-msg" hidden>Vaste aansluiting: aan deze kant hoeft u niets te meten.</p>
+          <p class="fixed-msg" id="vac-fixed-msg" hidden>[[Vaste aansluiting: aan deze kant hoeft u niets te meten.||Fixed connection: nothing to measure on this side.]]</p>
 
           <div id="top-tube-fields" style="display:flex;flex-direction:column;gap:14px">
             <div class="field-grid-2">
               <div class="field-stack">
                 <label for="top_diameter" id="t-top-diam">Diameter</label>
                 <div class="step" id="step-top_diameter">
-                  <button type="button" data-nudge="top_diameter" data-delta="-0.1" aria-label="Diameter stofzuiger kleiner">−</button>
-                  <input id="top_diameter" name="top_diameter" type="text" inputmode="decimal" value="35,0">
+                  <button type="button" data-nudge="top_diameter" data-delta="-0.1" aria-label="[[Diameter stofzuiger kleiner||Vacuum diameter smaller]]">−</button>
+                  <input id="top_diameter" name="top_diameter" type="text" inputmode="decimal" value="[[35,0||35.0]]">
                   <span class="unit">mm</span>
-                  <button type="button" data-nudge="top_diameter" data-delta="0.1" aria-label="Diameter stofzuiger groter">+</button>
+                  <button type="button" data-nudge="top_diameter" data-delta="0.1" aria-label="[[Diameter stofzuiger groter||Vacuum diameter larger]]">+</button>
                 </div>
               </div>
               <div class="field-stack">
-                <label for="top_length" id="t-top-len">Insteeklengte</label>
+                <label for="top_length" id="t-top-len">[[Insteeklengte||Insertion length]]</label>
                 <div class="step" id="step-top_length">
-                  <button type="button" data-nudge="top_length" data-delta="-1" aria-label="Lengte stofzuigerkant korter">−</button>
+                  <button type="button" data-nudge="top_length" data-delta="-1" aria-label="[[Lengte stofzuigerkant korter||Vacuum end shorter]]">−</button>
                   <input id="top_length" name="top_length" type="text" inputmode="numeric" value="30">
                   <span class="unit">mm</span>
-                  <button type="button" data-nudge="top_length" data-delta="1" aria-label="Lengte stofzuigerkant langer">+</button>
+                  <button type="button" data-nudge="top_length" data-delta="1" aria-label="[[Lengte stofzuigerkant langer||Vacuum end longer]]">+</button>
                 </div>
               </div>
             </div>
-            <div class="toggle-2" role="group" aria-label="Passing stofzuigerkant">
-              <button type="button" data-radio="top_measurement" data-val="inner" aria-pressed="true" id="t-top-inner">Schuift eroverheen</button>
-              <button type="button" data-radio="top_measurement" data-val="outer" aria-pressed="false" id="t-top-outer">Schuift erin</button>
+            <div class="toggle-2" role="group" aria-label="[[Passing stofzuigerkant||Vacuum end fit]]">
+              <button type="button" data-radio="top_measurement" data-val="inner" aria-pressed="true" id="t-top-inner">[[Schuift eroverheen||Slides over it]]</button>
+              <button type="button" data-radio="top_measurement" data-val="outer" aria-pressed="false" id="t-top-outer">[[Schuift erin||Slides into it]]</button>
             </div>
           </div>
           <!-- Hidden compatibility hooks for preset/top_style state -->
@@ -1243,42 +1247,42 @@ ___SEO_HEAD___
 
         <!-- Step 2: Machine / Tool side -->
         <div class="config-step config-step-2" id="step2-section">
-          <h3 id="t-step2">2. Uw machine of hulpstuk</h3>
+          <h3 id="t-step2">[[2. Uw machine of hulpstuk||2. Your tool or accessory]]</h3>
           <div class="field-stack search-box-wrap" id="bottom-model-picker">
-            <label for="bottom-model-search" id="t-model-search-lbl">Zoek op merk of typenummer</label>
-            <input id="bottom-model-search" class="text-input" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="bottom-model-results" placeholder="Bijv. SP6000J, BO5041 of WD 3">
+            <label for="bottom-model-search" id="t-model-search-lbl">[[Zoek op merk of typenummer||Search by brand or model number]]</label>
+            <input id="bottom-model-search" class="text-input" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="bottom-model-results" placeholder="[[Bijv. SP6000J, BO5041 of WD 3||E.g. SP6000J, BO5041 or WD 3]]">
             <div id="bottom-model-results" class="combo-dropdown" role="listbox" hidden></div>
             <div class="sr-only" id="bottom-model-status" aria-live="polite"></div>
           </div>
           <div class="selected-model-bar" id="bottom-model-badge" hidden>
             <span id="bottom-model-badge-text"></span>
-            <button type="button" id="bottom-model-clear">Wis</button>
+            <button type="button" id="bottom-model-clear">[[Wis||Clear]]</button>
           </div>
-          <p class="helper-line" id="t-model-helper">Staat uw model er niet bij? Meet de aansluiting en vul de maat in, of <a href="___BASE_PREFIX___/adapters?lang=nl" id="step2-adapters-link">bekijk alle combinaties</a>.</p>
+          <p class="helper-line" id="t-model-helper">[[Staat uw model er niet bij? Meet de aansluiting en vul de maat in, of||Model not listed? Measure the port and enter the size, or]] <a href="___BASE_PREFIX___/adapters?lang=___HTML_LANG___" id="step2-adapters-link">[[bekijk alle combinaties||browse all combinations]]</a>.</p>
 
           <div class="field-grid-2">
             <div class="field-stack">
               <label for="diameter" id="t-bottom-diam">Diameter</label>
               <div class="step" id="step-diameter">
-                <button type="button" data-nudge="diameter" data-delta="-0.1" aria-label="Diameter machine kleiner">−</button>
-                <input id="diameter" name="diameter" type="text" inputmode="decimal" value="32,0">
+                <button type="button" data-nudge="diameter" data-delta="-0.1" aria-label="[[Diameter machine kleiner||Tool diameter smaller]]">−</button>
+                <input id="diameter" name="diameter" type="text" inputmode="decimal" value="[[32,0||32.0]]">
                 <span class="unit">mm</span>
-                <button type="button" data-nudge="diameter" data-delta="0.1" aria-label="Diameter machine groter">+</button>
+                <button type="button" data-nudge="diameter" data-delta="0.1" aria-label="[[Diameter machine groter||Tool diameter larger]]">+</button>
               </div>
             </div>
             <div class="field-stack">
-              <label for="length" id="t-bottom-len">Insteeklengte</label>
+              <label for="length" id="t-bottom-len">[[Insteeklengte||Insertion length]]</label>
               <div class="step" id="step-length">
-                <button type="button" data-nudge="length" data-delta="-1" aria-label="Lengte machinekant korter">−</button>
+                <button type="button" data-nudge="length" data-delta="-1" aria-label="[[Lengte machinekant korter||Tool end shorter]]">−</button>
                 <input id="length" name="length" type="text" inputmode="numeric" value="30">
                 <span class="unit">mm</span>
-                <button type="button" data-nudge="length" data-delta="1" aria-label="Lengte machinekant langer">+</button>
+                <button type="button" data-nudge="length" data-delta="1" aria-label="[[Lengte machinekant langer||Tool end longer]]">+</button>
               </div>
             </div>
           </div>
-          <div class="toggle-2" role="group" aria-label="Passing machinekant">
-            <button type="button" data-radio="measurement" data-val="inner" aria-pressed="false" id="t-bottom-inner">Schuift eroverheen</button>
-            <button type="button" data-radio="measurement" data-val="outer" aria-pressed="true" id="t-bottom-outer">Schuift erin</button>
+          <div class="toggle-2" role="group" aria-label="[[Passing machinekant||Tool end fit]]">
+            <button type="button" data-radio="measurement" data-val="inner" aria-pressed="false" id="t-bottom-inner">[[Schuift eroverheen||Slides over it]]</button>
+            <button type="button" data-radio="measurement" data-val="outer" aria-pressed="true" id="t-bottom-outer">[[Schuift erin||Slides into it]]</button>
           </div>
 
           <p class="field-err" id="config-error" role="alert" hidden></p>
@@ -1286,85 +1290,85 @@ ___SEO_HEAD___
 
           <!-- Advanced options -->
           <details class="adv-details" id="advanced-details">
-            <summary id="t-adv-summary">Geavanceerd: wanddikte, speling, bocht en stopper</summary>
+            <summary id="t-adv-summary">[[Geavanceerd: wanddikte, speling, bocht en stopper||Advanced: wall thickness, clearance, bend and stopper]]</summary>
             <div class="adv-body">
               <div class="field-grid-2">
                 <div class="field-stack">
-                  <label for="thickness" id="t-wall">Wanddikte</label>
+                  <label for="thickness" id="t-wall">[[Wanddikte||Wall thickness]]</label>
                   <div class="step" id="step-thickness">
-                    <button type="button" data-nudge="thickness" data-delta="-0.1" aria-label="Wand dunner">−</button>
-                    <input id="thickness" name="thickness" type="text" inputmode="decimal" value="2,5">
+                    <button type="button" data-nudge="thickness" data-delta="-0.1" aria-label="[[Wand dunner||Thinner wall]]">−</button>
+                    <input id="thickness" name="thickness" type="text" inputmode="decimal" value="[[2,5||2.5]]">
                     <span class="unit">mm</span>
-                    <button type="button" data-nudge="thickness" data-delta="0.1" aria-label="Wand dikker">+</button>
+                    <button type="button" data-nudge="thickness" data-delta="0.1" aria-label="[[Wand dikker||Thicker wall]]">+</button>
                   </div>
                 </div>
                 <div class="field-stack" id="optimize-fields">
-                  <label for="print_allowance" id="t-allow">Printspeling</label>
+                  <label for="print_allowance" id="t-allow">[[Printspeling||Print clearance]]</label>
                   <div class="step" id="step-print_allowance">
-                    <button type="button" data-nudge="print_allowance" data-delta="-0.05" aria-label="Minder speling">−</button>
-                    <input id="print_allowance" name="print_allowance" type="text" inputmode="decimal" value="0,2">
+                    <button type="button" data-nudge="print_allowance" data-delta="-0.05" aria-label="[[Minder speling||Less clearance]]">−</button>
+                    <input id="print_allowance" name="print_allowance" type="text" inputmode="decimal" value="[[0,2||0.2]]">
                     <span class="unit">mm</span>
-                    <button type="button" data-nudge="print_allowance" data-delta="0.05" aria-label="Meer speling">+</button>
+                    <button type="button" data-nudge="print_allowance" data-delta="0.05" aria-label="[[Meer speling||More clearance]]">+</button>
                   </div>
                 </div>
               </div>
 
               <label class="check-inline" for="optimize">
                 <input id="optimize" type="checkbox" checked>
-                <span id="t-optimize">Automatische printspeling (aanbevolen)</span>
+                <span id="t-optimize">[[Automatische printspeling (aanbevolen)||Automatic print clearance (recommended)]]</span>
               </label>
 
               <div class="field-stack">
-                <label for="angle" id="t-angle">Bocht (−90° tot 90°)</label>
+                <label for="angle" id="t-angle">[[Bocht (−90° tot 90°)||Bend (−90° to 90°)]]</label>
                 <div class="step" id="step-angle">
-                  <button type="button" data-nudge="angle" data-delta="-5" aria-label="Hoek kleiner">−</button>
+                  <button type="button" data-nudge="angle" data-delta="-5" aria-label="[[Hoek kleiner||Smaller angle]]">−</button>
                   <input id="angle" name="angle" type="text" inputmode="numeric" value="0">
                   <span class="unit">°</span>
-                  <button type="button" data-nudge="angle" data-delta="5" aria-label="Hoek groter">+</button>
+                  <button type="button" data-nudge="angle" data-delta="5" aria-label="[[Hoek groter||Larger angle]]">+</button>
                 </div>
-                <input id="angle-range" type="range" min="-90" max="90" step="1" value="0" aria-label="Bochthoek in graden">
+                <input id="angle-range" type="range" min="-90" max="90" step="1" value="0" aria-label="[[Bochthoek in graden||Bend angle in degrees]]">
               </div>
 
               <div class="field-stack">
-                <span style="font-weight:500" id="t-align">Uitlijning</span>
-                <div class="toggle-2" role="group" aria-label="Uitlijning">
-                  <button type="button" data-radio="alignment" data-val="center" aria-pressed="true" id="t-align-center">Gecentreerd</button>
-                  <button type="button" data-radio="alignment" data-val="edge" aria-pressed="false" id="t-align-edge">Langs één rand</button>
+                <span style="font-weight:500" id="t-align">[[Uitlijning||Alignment]]</span>
+                <div class="toggle-2" role="group" aria-label="[[Uitlijning||Alignment]]">
+                  <button type="button" data-radio="alignment" data-val="center" aria-pressed="true" id="t-align-center">[[Gecentreerd||Centered]]</button>
+                  <button type="button" data-radio="alignment" data-val="edge" aria-pressed="false" id="t-align-edge">[[Langs één rand||Flush edge]]</button>
                 </div>
               </div>
 
               <div class="field-stack">
                 <span style="font-weight:500" id="t-stopper">Stopper</span>
                 <div class="toggle-4" role="group" aria-label="Stopper">
-                  <button type="button" data-radio="stopper_side" data-val="none" aria-pressed="true" id="t-stop-none">Geen</button>
-                  <button type="button" data-radio="stopper_side" data-val="inside" aria-pressed="false" id="t-stop-in">Binnen</button>
-                  <button type="button" data-radio="stopper_side" data-val="outside" aria-pressed="false" id="t-stop-out">Buiten</button>
-                  <button type="button" data-radio="stopper_side" data-val="both" aria-pressed="false" id="t-stop-both">Beide</button>
+                  <button type="button" data-radio="stopper_side" data-val="none" aria-pressed="true" id="t-stop-none">[[Geen||None]]</button>
+                  <button type="button" data-radio="stopper_side" data-val="inside" aria-pressed="false" id="t-stop-in">[[Binnen||Inside]]</button>
+                  <button type="button" data-radio="stopper_side" data-val="outside" aria-pressed="false" id="t-stop-out">[[Buiten||Outside]]</button>
+                  <button type="button" data-radio="stopper_side" data-val="both" aria-pressed="false" id="t-stop-both">[[Beide||Both]]</button>
                 </div>
               </div>
 
               <div class="field-grid-2" id="stopper-dims" hidden>
                 <div class="field-stack">
-                  <label for="stopper_length" id="t-stop-len">Stopperlengte</label>
+                  <label for="stopper_length" id="t-stop-len">[[Stopperlengte||Stopper length]]</label>
                   <div class="step" id="step-stopper_length">
-                    <button type="button" data-nudge="stopper_length" data-delta="-0.5" aria-label="Stopperlengte korter">−</button>
-                    <input id="stopper_length" name="stopper_length" type="text" inputmode="decimal" value="4,0">
+                    <button type="button" data-nudge="stopper_length" data-delta="-0.5" aria-label="[[Stopperlengte korter||Shorter stopper]]">−</button>
+                    <input id="stopper_length" name="stopper_length" type="text" inputmode="decimal" value="[[4,0||4.0]]">
                     <span class="unit">mm</span>
-                    <button type="button" data-nudge="stopper_length" data-delta="0.5" aria-label="Stopperlengte langer">+</button>
+                    <button type="button" data-nudge="stopper_length" data-delta="0.5" aria-label="[[Stopperlengte langer||Longer stopper]]">+</button>
                   </div>
                 </div>
                 <div class="field-stack">
-                  <label for="stopper_height" id="t-stop-height">Stopperhoogte</label>
+                  <label for="stopper_height" id="t-stop-height">[[Stopperhoogte||Stopper height]]</label>
                   <div class="step" id="step-stopper_height">
-                    <button type="button" data-nudge="stopper_height" data-delta="-0.5" aria-label="Stopperhoogte lager">−</button>
-                    <input id="stopper_height" name="stopper_height" type="text" inputmode="decimal" value="2,0">
+                    <button type="button" data-nudge="stopper_height" data-delta="-0.5" aria-label="[[Stopperhoogte lager||Lower stopper]]">−</button>
+                    <input id="stopper_height" name="stopper_height" type="text" inputmode="decimal" value="[[2,0||2.0]]">
                     <span class="unit">mm</span>
-                    <button type="button" data-nudge="stopper_height" data-delta="0.5" aria-label="Stopperhoogte hoger">+</button>
+                    <button type="button" data-nudge="stopper_height" data-delta="0.5" aria-label="[[Stopperhoogte hoger||Higher stopper]]">+</button>
                   </div>
                 </div>
               </div>
 
-              <p class="helper-line" id="t-surcharge">Met een bocht, een rechte rand of een stopper betaalt u eenmalig €5,00 extra, ook als u ze combineert.</p>
+              <p class="helper-line" id="t-surcharge">[[Met een bocht, een rechte rand of een stopper betaalt u eenmalig €5,00 extra, ook als u ze combineert.||A bend, a flush edge or a stopper costs €5.00 extra once, even when combined.]]</p>
             </div>
           </details>
         </div>
@@ -1376,106 +1380,114 @@ ___SEO_HEAD___
           <div class="drawing-stage">
             <div class="drawing-labels">
               <span id="diag-vac-label">Miele</span>
-              <span id="diag-mac-label">Uw machine</span>
+              <span id="diag-mac-label">[[Uw machine||Your tool]]</span>
             </div>
-            <svg id="diagram" class="diagram-svg" viewBox="0 0 760 560" role="img" aria-label="Doorsnede: stofzuigerkant 35,0 mm, machinekant 32,0 mm, totale lengte 68,0 mm."></svg>
+            <svg id="diagram" class="diagram-svg" viewBox="0 0 760 560" role="img" aria-label="[[Doorsnede: stofzuigerkant 35,0 mm, machinekant 32,0 mm, totale lengte 68,0 mm.||Cross-section: vacuum end 35.0 mm, tool end 32.0 mm, total length 68.0 mm.]]"></svg>
           </div>
         </div>
 
         <div class="config-right-bottom">
           <dl class="specs-dl-inner">
-            <div><dt id="t-dl-vac">Stofzuigerkant, geprint</dt><dd id="dl-vac-val">35,2 / 40,2 mm</dd></div>
-            <div><dt id="t-dl-mac">Machinekant, geprint</dt><dd id="dl-mac-val">26,8 / 31,8 mm</dd></div>
-            <div><dt id="t-dl-tot">Totale lengte</dt><dd id="dl-tot-val">68,0 mm</dd></div>
+            <div><dt id="t-dl-vac">[[Stofzuigerkant, geprint||Vacuum end, printed]]</dt><dd id="dl-vac-val">[[35,2 / 40,2 mm||35.2 / 40.2 mm]]</dd></div>
+            <div><dt id="t-dl-mac">[[Machinekant, geprint||Tool end, printed]]</dt><dd id="dl-mac-val">[[26,8 / 31,8 mm||26.8 / 31.8 mm]]</dd></div>
+            <div><dt id="t-dl-tot">[[Totale lengte||Total length]]</dt><dd id="dl-tot-val">[[68,0 mm||68.0 mm]]</dd></div>
           </dl>
-          <p class="drawing-legend" id="t-drawing-legend">Gearceerd is uw adapter, blauwgrijs zijn uw eigen onderdelen. Geprinte maten staan als binnen / buiten.</p>
+          <p class="drawing-legend" id="t-drawing-legend">[[Gearceerd is uw adapter, blauwgrijs zijn uw eigen onderdelen. Geprinte maten staan als binnen / buiten.||Hatched is your adapter, blue-grey is your own hose/port. Printed sizes are shown as inner / outer.]]</p>
 
           <!-- Step 3: Order -->
           <div class="order-panel" id="bestellen">
-            <h3 id="t-step3">3. Controleren en bestellen</h3>
+            <h3 id="t-step3">[[3. Controleren en bestellen||3. Check and order]]</h3>
 
             <div class="callout-ok" id="cart-editing-banner" hidden>
               <span id="cart-editing-text"></span>
-              <button type="button" id="btn-cancel-edit">Annuleren</button>
+              <button type="button" id="btn-cancel-edit">[[Annuleren||Cancel]]</button>
             </div>
 
             <div class="price-qty-row">
               <div>
-                <div class="price-big" id="price-display" aria-live="polite">€16,95</div>
-                <div class="price-ship" id="shipping-line">Incl. btw. Verzending alleen in Nederland: €6,95, gratis vanaf €45,00.</div>
+                <div class="price-big" id="price-display" aria-live="polite">[[€16,95||€16.95]]</div>
+                <div class="price-ship" id="shipping-line">[[Incl. btw. Verzending alleen in Nederland: €6,95, gratis vanaf €45,00.||Incl. VAT. Shipping within the Netherlands only: €6.95, free from €45.00.]]</div>
               </div>
               <div class="qty-col">
-                <label for="quantity" id="t-qty-label">Aantal</label>
+                <label for="quantity" id="t-qty-label">[[Aantal||Quantity]]</label>
                 <div class="step">
-                  <button type="button" id="qty-minus" aria-label="Eén minder">−</button>
+                  <button type="button" id="qty-minus" aria-label="[[Eén minder||One fewer]]">−</button>
                   <input id="quantity" type="text" inputmode="numeric" value="1" readonly>
-                  <button type="button" id="qty-plus" aria-label="Eén meer">+</button>
+                  <button type="button" id="qty-plus" aria-label="[[Eén meer||One more]]">+</button>
                 </div>
               </div>
             </div>
 
             <div class="order-btns">
-              <button type="button" class="btn-primary-orange" id="btn-add-to-cart">In winkelwagen</button>
-              <button type="button" class="btn-secondary-ink" id="btn-open-checkout">Direct betalen met iDEAL</button>
+              <button type="button" class="btn-primary-orange" id="btn-add-to-cart">[[In winkelwagen||Add to cart]]</button>
+              <button type="button" class="btn-secondary-ink" id="btn-open-checkout">[[Direct betalen met iDEAL||Pay now with iDEAL]]</button>
             </div>
 
             <div class="callout-ok" id="cart-feedback" hidden>
               <span id="cart-feedback-text"></span>
-              <button type="button" id="btn-feedback-view-cart">Bekijk winkelwagen</button>
-              <button type="button" id="btn-feedback-add-another">+ Nog een adapter</button>
+              <button type="button" id="btn-feedback-view-cart">[[Bekijk winkelwagen||View cart]]</button>
+              <button type="button" id="btn-feedback-add-another">[[+ Nog een adapter||+ Add another adapter]]</button>
             </div>
 
-            <p class="guarantee-line" id="t-guarantee-line"><strong>30 dagen pasgarantie.</strong> Wijkt de adapter af van uw opgegeven maat, dan printen en verzenden wij gratis opnieuw. Extra exemplaren kosten €11,95 per stuk. <a href="___BASE_PREFIX___/retour-en-pasgarantie?lang=nl" id="link-guarantee-inline">Lees voorwaarden</a>.</p>
-            <p class="stl-line"><span id="t-maker-head">Eigen 3D-printer?</span> <button type="button" class="stl-link-btn" id="download-stl">Download de STL gratis</button></p>
+            <p class="guarantee-line" id="t-guarantee-line"><strong>[[30 dagen pasgarantie.||30-day fit guarantee.]]</strong> [[Wijkt de adapter af van uw opgegeven maat, dan printen en verzenden wij gratis opnieuw. Extra exemplaren kosten €11,95 per stuk.||If the adapter deviates from your entered size, we reprint and ship free. Extra identical copies are €11.95 each.]] <a href="___BASE_PREFIX___/retour-en-pasgarantie?lang=___HTML_LANG___" id="link-guarantee-inline">[[Lees voorwaarden||Read the terms]]</a>.</p>
+            <p class="stl-line"><span id="t-maker-head">[[Eigen 3D-printer?||Own a 3D printer?]]</span> <button type="button" class="stl-link-btn" id="download-stl">[[Download de STL gratis||Download free STL]]</button></p>
             <p class="status-msg" id="status" role="status"></p>
           </div>
 
           <!-- Shopping Cart (preserved localStorage vacuum_cart_v1) -->
           <section class="cart-panel" id="cart-card" hidden aria-labelledby="t-cart-heading">
             <div class="cart-panel-head">
-              <h4 id="t-cart-heading">Winkelwagen</h4>
+              <h4 id="t-cart-heading">[[Winkelwagen||Cart]]</h4>
               <span id="cart-head-meta" style="font-size:15px;color:var(--ink-2)"></span>
             </div>
             <div id="cart-items-list"></div>
             <div style="font-size:15px;color:var(--ink-2)" id="cart-shipping-line"></div>
             <div id="cart-totals"></div>
             <div style="display:flex;flex-wrap:wrap;gap:10px">
-              <button type="button" class="btn-primary-orange" id="btn-cart-checkout">Afrekenen met iDEAL</button>
-              <button type="button" class="btn-secondary-ink" id="btn-cart-add-another">+ Nog een adapter</button>
+              <button type="button" class="btn-primary-orange" id="btn-cart-checkout">[[Afrekenen met iDEAL||Pay with iDEAL]]</button>
+              <button type="button" class="btn-secondary-ink" id="btn-cart-add-another">[[+ Nog een adapter||+ Add another adapter]]</button>
             </div>
           </section>
 
           <!-- Checkout Box (preserved localStorage vacuum_checkout_v1 + PDOK + Terms checkbox) -->
           <section class="checkout-panel" id="checkout-box" hidden aria-labelledby="t-checkout-title">
             <div class="checkout-summary" id="checkout-summary"></div>
+            <form class="field-stack" id="discount-form" novalidate>
+              <label for="c-discount" id="t-c-discount">[[Kortingscode||Discount code]]</label>
+              <div class="discount-row">
+                <input id="c-discount" class="text-input" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="discount-status">
+                <button type="submit" class="btn-secondary-ink" id="btn-discount">[[Toepassen||Apply]]</button>
+              </div>
+              <div class="addr-status" id="discount-status" role="status" hidden></div>
+            </form>
             <div class="checkout-nl-banner" id="checkout-nl-banner"></div>
-            <h4 id="t-checkout-title">Verzendgegevens (Nederland)</h4>
+            <h4 id="t-checkout-title">[[Verzendgegevens (Nederland)||Shipping details (Netherlands)]]</h4>
             <div class="field-stack">
-              <label for="c-name" id="t-c-name">Volledige naam</label>
+              <label for="c-name" id="t-c-name">[[Volledige naam||Full name]]</label>
               <input id="c-name" class="text-input" type="text" autocomplete="name" required>
             </div>
             <div class="field-stack">
-              <label for="c-email" id="t-c-email">E-mailadres</label>
+              <label for="c-email" id="t-c-email">[[E-mailadres||Email address]]</label>
               <input id="c-email" class="text-input" type="email" autocomplete="email" required>
             </div>
             <div class="field-grid-2">
               <div class="field-stack">
-                <label for="c-postcode" id="t-c-postcode">Postcode</label>
+                <label for="c-postcode" id="t-c-postcode">[[Postcode||Postal code]]</label>
                 <input id="c-postcode" class="text-input" type="text" placeholder="1234 AB" autocomplete="postal-code" required>
               </div>
               <div class="field-stack">
-                <label for="c-house" id="t-c-house">Huisnummer</label>
+                <label for="c-house" id="t-c-house">[[Huisnummer||House number]]</label>
                 <input id="c-house" class="text-input" type="text" placeholder="14a" required>
               </div>
             </div>
             <div class="addr-status" id="address-lookup-status" role="status" hidden></div>
             <div class="field-grid-2">
               <div class="field-stack">
-                <label for="c-street" id="t-c-street">Straatnaam</label>
+                <label for="c-street" id="t-c-street">[[Straatnaam||Street]]</label>
                 <input id="c-street" class="text-input" type="text" autocomplete="address-line1" required>
               </div>
               <div class="field-stack">
-                <label for="c-city" id="t-c-city">Woonplaats</label>
+                <label for="c-city" id="t-c-city">[[Woonplaats||City]]</label>
                 <input id="c-city" class="text-input" type="text" autocomplete="address-level2" required>
               </div>
             </div>
@@ -1484,7 +1496,7 @@ ___SEO_HEAD___
               <span id="t-terms-accept-label"></span>
             </label>
             <div class="callout-err" id="checkout-error" role="alert" hidden></div>
-            <button type="button" class="btn-primary-orange" id="btn-submit-order">Afrekenen met iDEAL</button>
+            <button type="button" class="btn-primary-orange" id="btn-submit-order">[[Afrekenen met iDEAL||Pay with iDEAL]]</button>
           </section>
         </div>
       </div>
@@ -1493,8 +1505,8 @@ ___SEO_HEAD___
     <!-- 5. MEASURING SECTION (keeps #measuring-guide anchor) -->
     <section class="measuring-section" id="measuring-guide" aria-labelledby="t-meas-h2">
       <div class="measuring-head" id="meten">
-        <h2 id="t-meas-h2">Meet het deel waar de adapter op moet passen</h2>
-        <a href="___BASE_PREFIX___/meetgids?lang=nl" id="link-full-guide">Volledige meetgids met foto’s</a>
+        <h2 id="t-meas-h2">[[Meet het deel waar de adapter op moet passen||Measure the part your adapter connects to]]</h2>
+        <a href="___BASE_PREFIX___/meetgids?lang=___HTML_LANG___" id="link-full-guide">[[Volledige meetgids met foto’s||Full photo measuring guide]]</a>
       </div>
       <div class="measuring-grid">
         <div class="measuring-col">
@@ -1503,8 +1515,8 @@ ___SEO_HEAD___
             <path d="M150 10H190V60H150ZM150 130H190V180H150Z" fill="#1C1F1D"></path>
             <path d="M60 60H104M60 130H104M74 60V130M68 71L74 60L80 71M68 119L74 130L80 119" fill="none" stroke="#FF6314" stroke-width="3"></path>
           </svg>
-          <h3 id="t-m1-h">Buitenmaat</h3>
-          <p id="t-m1-p">Schuift de adapter over uw buis? Zet de grote bekken haaks op de buitenkant. Meet op het gladde deel, niet op een ribbel.</p>
+          <h3 id="t-m1-h">[[Buitenmaat||Outside diameter]]</h3>
+          <p id="t-m1-p">[[Schuift de adapter over uw buis? Zet de grote bekken haaks op de buitenkant. Meet op het gladde deel, niet op een ribbel.||Does the adapter slide over your tube? Place the large jaws square on the outside of the smooth barrel, not on a rib.]]</p>
         </div>
         <div class="measuring-col">
           <svg viewBox="0 0 360 190" aria-hidden="true">
@@ -1512,8 +1524,8 @@ ___SEO_HEAD___
             <path d="M104 57H190V72H104ZM104 118H190V133H104Z" fill="#1C1F1D"></path>
             <path d="M60 57H98M60 133H98M74 57V133M68 68L74 57L80 68M68 122L74 133L80 122" fill="none" stroke="#FF6314" stroke-width="3"></path>
           </svg>
-          <h3 id="t-m2-h">Binnenmaat</h3>
-          <p id="t-m2-p">Schuift de adapter in uw slang? Steek de smalle bekken recht in de mof tot ze de wand raken. Rek zacht rubber niet op.</p>
+          <h3 id="t-m2-h">[[Binnenmaat||Inside diameter]]</h3>
+          <p id="t-m2-p">[[Schuift de adapter in uw slang? Steek de smalle bekken recht in de mof tot ze de wand raken. Rek zacht rubber niet op.||Does the adapter slide into your hose? Insert the small jaws straight into the cuff until they touch the wall. Do not stretch soft rubber.]]</p>
         </div>
         <div class="measuring-col">
           <svg viewBox="0 0 360 190" aria-hidden="true">
@@ -1523,19 +1535,19 @@ ___SEO_HEAD___
             <path d="M78 88V102M98 88V98M118 88V102M138 88V98M158 88V102M178 88V98M198 88V102M218 88V98M238 88V102M258 88V98M278 88V102" stroke="#1C1F1D" stroke-width="2"></path>
             <path d="M118 78V8M242 78V8M118 16H242M129 10L118 16L129 22M231 10L242 16L231 22" fill="none" stroke="#FF6314" stroke-width="3"></path>
           </svg>
-          <h3 id="t-m3-h">Geen schuifmaat?</h3>
-          <p id="t-m3-p">Leg een stalen liniaal precies over het midden van de buis. Zoek het breedste punt en rond af op 0,5 mm.</p>
+          <h3 id="t-m3-h">[[Geen schuifmaat?||No caliper?]]</h3>
+          <p id="t-m3-p">[[Leg een stalen liniaal precies over het midden van de buis. Zoek het breedste punt en rond af op 0,5 mm.||Lay a steel ruler straight across the widest centerline of the tube and round to 0.5 mm.]]</p>
         </div>
       </div>
     </section>
 
     <!-- 6. EXAMPLE SHOWCASE -->
     <section class="example-section" id="finished-examples" aria-labelledby="t-ex-h2">
-      <img src="___BASE_PREFIX___/static/gallery/finished-cleantec-d27.jpg" width="1344" height="756" loading="lazy" decoding="async" id="ex-img" alt="Zwarte adapter tussen een Festool-slang met groene ring en een schuurmachine">
+      <img src="___BASE_PREFIX___/static/gallery/finished-cleantec-d27.jpg" width="1344" height="756" loading="lazy" decoding="async" id="ex-img" alt="[[Zwarte adapter tussen een Festool-slang met groene ring en een schuurmachine||Black custom adapter fitted between a green-ringed Festool hose and an orbital sander]]">
       <div class="example-copy">
-        <h2 id="t-ex-h2">Festool-slang op een schuurmachine</h2>
-        <p id="t-ex-p">Links klikt de adapter op de CLEANTEC D27-slang. Rechts zit hij op maat over de ronde stofuitlaat. Slagvast PETG, bestand tegen stof, stoten en warmte tot ca. 75 °C.</p>
-        <a href="#samenstellen" id="btn-start-festool">Begin met Festool D27</a>
+        <h2 id="t-ex-h2">[[Festool-slang op een schuurmachine||Festool hose on an orbital sander]]</h2>
+        <p id="t-ex-p">[[Links klikt de adapter op de CLEANTEC D27-slang. Rechts zit hij op maat over de ronde stofuitlaat. Slagvast PETG, bestand tegen stof, stoten en warmte tot ca. 75 °C.||On the left the adapter clicks onto the CLEANTEC D27 hose. On the right it slides onto the round sander port. Impact-resistant PETG, stable up to ~75 °C.]]</p>
+        <a href="#samenstellen" id="btn-start-festool">[[Begin met Festool D27||Start with Festool D27]]</a>
       </div>
     </section>
   </main>
@@ -1550,22 +1562,22 @@ ___SEO_HEAD___
   <!-- MOBILE STICKY BOTTOM ORDER BAR -->
   <div class="mobile-order-bar" id="mobile-order-bar">
     <div>
-      <div class="mob-dims" id="mob-dims">35,0 naar 32,0 mm</div>
-      <div class="mob-price" id="mob-price">€16,95</div>
+      <div class="mob-dims" id="mob-dims">[[35,0 naar 32,0 mm||35.0 to 32.0 mm]]</div>
+      <div class="mob-price" id="mob-price">[[€16,95||€16.95]]</div>
     </div>
-    <a href="#bestellen" class="mob-cta" id="mob-cta">Bestellen</a>
+    <a href="#bestellen" class="mob-cta" id="mob-cta">[[Bestellen||Order]]</a>
   </div>
 
   <!-- SLIM OPT-IN COOKIE CONSENT BAR -->
   <aside class="consent-banner" id="cookie-consent-banner" role="dialog" aria-live="polite" aria-label="Cookies" hidden>
     <div class="consent-copy">
-      <strong id="consent-title">Cookies &amp; statistieken</strong>
-      <span id="consent-desc">Alleen met uw toestemming laden wij Google Tag Manager en anonieme configurator-statistieken.</span>
-      <a id="consent-privacy-link" href="___BASE_PREFIX___/privacy?lang=nl">Privacyverklaring</a>
+      <strong id="consent-title">[[Cookies &amp; statistieken||Cookies &amp; analytics]]</strong>
+      <span id="consent-desc">[[Alleen met uw toestemming laden wij Google Tag Manager en anonieme configurator-statistieken.||Only with your consent do we load Google Tag Manager and anonymous configurator analytics.]]</span>
+      <a id="consent-privacy-link" href="___BASE_PREFIX___/privacy?lang=___HTML_LANG___">[[Privacyverklaring||Privacy policy]]</a>
     </div>
     <div class="consent-actions">
-      <button type="button" class="consent-btn" id="btn-consent-deny">Alleen noodzakelijk</button>
-      <button type="button" class="consent-btn primary" id="btn-consent-accept">Analytics accepteren</button>
+      <button type="button" class="consent-btn" id="btn-consent-deny">[[Alleen noodzakelijk||Essential only]]</button>
+      <button type="button" class="consent-btn primary" id="btn-consent-accept">[[Analytics accepteren||Accept analytics]]</button>
     </div>
   </aside>
 
@@ -1672,6 +1684,12 @@ ___SEO_HEAD___
         termsErr: "Vink eerst aan dat u akkoord gaat met de voorwaarden, pasgarantie en privacyverklaring.",
         submitOrder: (tot) => `Afrekenen (€${tot}) met iDEAL`,
         submitting: "Betaling voorbereiden bij Mollie...",
+        dLabel: "Kortingscode", dApply: "Toepassen", dRemove: "Verwijderen", dBusy: "Controleren...",
+        dOk: (code) => `Code ${code} is toegepast.`, dEmpty: "Vul eerst een kortingscode in.",
+        dMin: (min) => `Deze kortingscode geldt vanaf €${min} aan adapters.`,
+        dShipFree: "De verzending is al gratis, u heeft deze code nu niet nodig.",
+        dErr: "De code kon niet worden gecontroleerd. Probeer het opnieuw.",
+        sumDiscount: (code) => `Kortingscode ${code}`, sumDiscountShip: "Gratis verzending",
         sumTitle: "Overzicht van uw bestelling", sumVac: "Stofzuigerkant", sumMac: "Machinekant",
         sumOpts: "Uitvoering", sumQty: "Aantal & materiaal", sumSub: "Subtotaal",
         sumShip: "Verzending (PostNL, NL)", sumFree: "Gratis", sumTot: "Totaal (incl. 21% btw)",
@@ -1776,6 +1794,12 @@ ___SEO_HEAD___
         termsErr: "Please confirm you agree to the terms, fit guarantee, and privacy policy before paying.",
         submitOrder: (tot) => `Pay €${tot} with iDEAL`,
         submitting: "Starting Mollie payment...",
+        dLabel: "Discount code", dApply: "Apply", dRemove: "Remove", dBusy: "Checking...",
+        dOk: (code) => `Code ${code} applied.`, dEmpty: "Enter a discount code first.",
+        dMin: (min) => `This discount code applies from €${min} of adapters.`,
+        dShipFree: "Shipping is already free, so you do not need this code now.",
+        dErr: "The code could not be checked. Please try again.",
+        sumDiscount: (code) => `Discount code ${code}`, sumDiscountShip: "Free shipping",
         sumTitle: "Order summary", sumVac: "Vacuum end", sumMac: "Tool end",
         sumOpts: "Options", sumQty: "Quantity & material", sumSub: "Subtotal",
         sumShip: "Shipping (PostNL, NL)", sumFree: "Free", sumTot: "Total (incl. 21% VAT)",
@@ -1812,7 +1836,7 @@ ___SEO_HEAD___
     };
 
     const appState = {
-      lang: document.documentElement.lang === "en" ? "en" : "nl",
+      lang: document.documentElement.lang === "nl" ? "nl" : "en",
       vacTile: "miele",
       presetId: "miele-35-plain",
       top_style: "tube",
@@ -1838,6 +1862,9 @@ ___SEO_HEAD___
       editingCartId: null,
       justAdded: false,
       checkoutOpen: false,
+      discount: null,
+      discountError: "",
+      discountBusy: false,
       stlBusy: false,
       orderBusy: false,
     };
@@ -1886,6 +1913,7 @@ ___SEO_HEAD___
     // Preserved storage keys
     const CART_KEY = "vacuum_cart_v1";
     const CHECKOUT_KEY = "vacuum_checkout_v1";
+    const DISCOUNT_KEY = "vacuum_discount_v1";
     const VISITOR_KEY = "vacuum_visitor_v1";
     const SESSION_KEY = "vacuum_session_v1";
     const CHECKOUT_FIELDS = [
@@ -2023,6 +2051,29 @@ ___SEO_HEAD___
       if (cfg.top_style !== "tube") skip.push("top_diameter", "top_measurement", "top_length");
       return appState.cart.find((it) => Object.keys(cfg).every((k) => skip.includes(k) || it.config[k] === cfg[k]));
     }
+    // Mirrors apply_discount() in shop/domain.py; the server checks the code again on ordering.
+    function applyDiscount(totals) {
+      const d = appState.discount, c = COPY[appState.lang];
+      const out = { ...totals, discount: 0, discountCode: "", discountMsg: "" };
+      if (!d || totals.subtotal === 0) return out;
+      if (totals.subtotal < d.min_subtotal_cents) return { ...out, discountMsg: c.dMin(fmtEur(d.min_subtotal_cents)) };
+      if (d.kind === "shipping") {
+        if (totals.shipping === 0) return { ...out, discountMsg: c.dShipFree };
+        out.shipping = 0;
+      } else {
+        out.discount = d.kind === "percent"
+          ? Math.floor((totals.subtotal * d.value + 50) / 100)
+          : Math.min(d.value, totals.subtotal);
+      }
+      out.discountCode = d.code;
+      out.totalCents = out.subtotal - out.discount + out.shipping;
+      return out;
+    }
+    function discountRowHtml(t) {
+      const c = COPY[appState.lang];
+      if (!t.discountCode) return "";
+      return `<div class="cs-row"><span>${escHtml(c.sumDiscount(t.discountCode))}</span><strong>${t.discount ? "−€" + fmtEur(t.discount) : escHtml(c.sumDiscountShip)}</strong></div>`;
+    }
     function calcCartTotals() {
       let subtotal = 0, totalQty = 0;
       const items = appState.cart.map((it) => {
@@ -2032,7 +2083,7 @@ ___SEO_HEAD___
         return { ...it, pricing };
       });
       const shipping = (subtotal === 0 || subtotal >= 4500) ? 0 : 695;
-      return { items, totalQty, subtotal, shipping, totalCents: subtotal + shipping, remFree: subtotal === 0 ? 4500 : Math.max(0, 4500 - subtotal) };
+      return applyDiscount({ items, totalQty, subtotal, shipping, totalCents: subtotal + shipping, remFree: subtotal === 0 ? 4500 : Math.max(0, 4500 - subtotal) });
     }
 
     function describe() {
@@ -2411,7 +2462,7 @@ ___SEO_HEAD___
 
     function buildQueryString() {
       const p = new URLSearchParams();
-      if (appState.lang === "en") p.set("lang", "en");
+      if (appState.lang === "nl") p.set("lang", "nl");
       if (appState.presetId) p.set("preset", appState.presetId);
       p.set("top", appState.top_style);
       if (appState.top_style === "tube") {
@@ -2604,6 +2655,7 @@ ___SEO_HEAD___
       const c = COPY[appState.lang];
       const nl = appState.lang === "nl";
       document.documentElement.lang = appState.lang;
+      document.querySelectorAll("[data-aria-nl]").forEach((el) => el.setAttribute("aria-label", nl ? el.dataset.ariaNl : el.dataset.ariaEn));
       const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
       const setHref = (id, url) => { const el = document.getElementById(id); if (el) el.href = url; };
 
@@ -2708,6 +2760,20 @@ ___SEO_HEAD___
       return `${fmtLocal(cfg.bottom_diameter, 1)} mm (${cfg.bottom_measurement === "inner" ? (nl ? "eroverheen" : "slides over") : (nl ? "erin" : "slides in")}, ${fmtLocal(cfg.bottom_length, 0)} mm)`;
     }
 
+    function renderDiscountField(due) {
+      const c = COPY[appState.lang], inp = document.getElementById("c-discount");
+      const btn = document.getElementById("btn-discount"), st = document.getElementById("discount-status");
+      document.getElementById("t-c-discount").textContent = c.dLabel;
+      inp.readOnly = Boolean(appState.discount) || appState.discountBusy;
+      if (appState.discount) inp.value = appState.discount.code;
+      btn.textContent = appState.discountBusy ? c.dBusy : (appState.discount ? c.dRemove : c.dApply);
+      btn.disabled = appState.discountBusy;
+      const msg = appState.discountError || due.discountMsg;
+      st.hidden = !msg && !due.discountCode;
+      st.className = `addr-status ${msg ? "err" : "ok"}`;
+      st.textContent = msg || (due.discountCode ? c.dOk(due.discountCode) : "");
+    }
+
     function renderCartAndCheckout(spec) {
       const c = COPY[appState.lang];
       const cart = calcCartTotals();
@@ -2747,6 +2813,7 @@ ___SEO_HEAD___
         document.getElementById("cart-shipping-line").textContent = cart.shipping === 0 ? c.shipFree : c.shipPaid(fmtEur(cart.remFree));
         document.getElementById("cart-totals").innerHTML = `
           <div class="cs-row"><span>${escHtml(c.sumSub)}</span><strong>€${fmtEur(cart.subtotal)}</strong></div>
+          ${discountRowHtml(cart)}
           <div class="cs-row"><span>${escHtml(c.sumShip)}</span><strong>${cart.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(cart.shipping)}</strong></div>
           <div class="cs-row cs-total"><span>${escHtml(c.sumTot)}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>
         `;
@@ -2759,22 +2826,25 @@ ___SEO_HEAD___
         const sumEl = document.getElementById("checkout-summary");
         if (hasCart) {
           const rows = cart.items.map((it, i) => `<div class="cs-row"><span>#${i + 1} (${it.quantity}×) ${escHtml(describeEndText(it.config, true))} → ${escHtml(describeEndText(it.config, false))}</span><strong>€${fmtEur(it.pricing.subtotal)}</strong></div>`).join("");
-          sumEl.innerHTML = `<div style="font-weight:600;margin-bottom:4px">${escHtml(c.sumTitle)}</div>${rows}<div class="cs-row"><span>${escHtml(c.sumShip)}</span><strong>${cart.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(cart.shipping)}</strong></div><div class="cs-row cs-total"><span>${escHtml(c.sumTot)}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>`;
+          sumEl.innerHTML = `<div style="font-weight:600;margin-bottom:4px">${escHtml(c.sumTitle)}</div>${rows}${discountRowHtml(cart)}<div class="cs-row"><span>${escHtml(c.sumShip)}</span><strong>${cart.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(cart.shipping)}</strong></div><div class="cs-row cs-total"><span>${escHtml(c.sumTot)}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>`;
         } else {
           const cfg = configPayload();
-          const pr = spec.pricing;
+          const pr = applyDiscount(spec.pricing);
           sumEl.innerHTML = `
             <div style="font-weight:600;margin-bottom:4px">${escHtml(c.sumTitle)}</div>
             <div class="cs-row"><span>${escHtml(c.sumVac)}</span><strong>${escHtml(describeEndText(cfg, true))}</strong></div>
             <div class="cs-row"><span>${escHtml(c.sumMac)}</span><strong>${escHtml(describeEndText(cfg, false))}</strong></div>
             <div class="cs-row"><span>${escHtml(c.sumQty)}</span><strong>${pr.qty}× PETG</strong></div>
             <div class="cs-row"><span>${escHtml(c.sumSub)}</span><strong>€${fmtEur(pr.subtotal)}</strong></div>
+            ${discountRowHtml(pr)}
             <div class="cs-row"><span>${escHtml(c.sumShip)}</span><strong>${pr.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(pr.shipping)}</strong></div>
             <div class="cs-row cs-total"><span>${escHtml(c.sumTot)}</span><strong>€${fmtEur(pr.totalCents)}</strong></div>
           `;
         }
       }
-      const totalCents = hasCart ? cart.totalCents : spec.pricing.totalCents;
+      const due = hasCart ? cart : applyDiscount(spec.pricing);
+      const totalCents = due.totalCents;
+      renderDiscountField(due);
       const submitBtn = document.getElementById("btn-submit-order");
       submitBtn.textContent = appState.orderBusy ? c.submitting : c.submitOrder(fmtEur(totalCents));
       submitBtn.disabled = (!hasCart && Boolean(spec.error)) || appState.orderBusy;
@@ -3331,6 +3401,60 @@ ___SEO_HEAD___
       }
     });
 
+    // Discount code: the server returns the rule, applyDiscount() keeps it in step with the cart
+    let refusedCode = "";
+    function setDiscount(rule) {
+      appState.discount = rule;
+      try {
+        if (rule) localStorage.setItem(DISCOUNT_KEY, rule.code); else localStorage.removeItem(DISCOUNT_KEY);
+      } catch (_) {}
+    }
+    async function checkDiscount(code) {
+      const c = COPY[appState.lang];
+      appState.discountBusy = true;
+      appState.discountError = "";
+      refresh();
+      try {
+        const resp = await fetch(`${basePath()}/api/discount`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, lang: appState.lang }),
+        });
+        const data = await resp.json();
+        if (resp.ok) setDiscount(data);
+        else {
+          appState.discountError = typeof data.detail === "string" ? data.detail : c.dErr;
+          if (resp.status === 422) setDiscount(null);
+        }
+      } catch (_) {
+        appState.discountError = c.dErr;
+      } finally {
+        appState.discountBusy = false;
+        refusedCode = appState.discountError ? code.trim() : "";
+        refresh();
+      }
+    }
+    document.getElementById("c-discount").addEventListener("input", () => {
+      if (!appState.discountError) return;
+      appState.discountError = "";
+      refresh();
+    });
+    document.getElementById("discount-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("c-discount");
+      if (appState.discountBusy) return;
+      if (appState.discount) {
+        setDiscount(null);
+        appState.discountError = "";
+        inp.value = "";
+        refresh();
+        inp.focus();
+        return;
+      }
+      if (!inp.value.trim()) { appState.discountError = COPY[appState.lang].dEmpty; refresh(); return; }
+      checkDiscount(inp.value);
+    });
+
     // Checkout submission (preserves Mollie iDEAL flow + terms checkbox)
     document.getElementById("btn-submit-order").addEventListener("click", async () => {
       const usingCart = appState.cart.length > 0;
@@ -3347,6 +3471,18 @@ ___SEO_HEAD___
       saveCheckoutDraft();
       appState.orderBusy = true;
       refresh();
+      // A code that was typed but never applied would otherwise be lost without a word
+      const typedCode = document.getElementById("c-discount").value.trim();
+      if (!appState.discount && typedCode && typedCode !== refusedCode) {
+        await checkDiscount(typedCode);
+        if (appState.discountError) {
+          errBox.hidden = false;
+          errBox.textContent = appState.discountError;
+          appState.orderBusy = false;
+          refresh();
+          return;
+        }
+      }
       try {
         const ids = getVisitorIds();
         const orderBody = {
@@ -3367,6 +3503,9 @@ ___SEO_HEAD___
           orderBody.configuration = configPayload();
           orderBody.quantity = appState.quantity;
         }
+        // Only a code that lowers the shown total is sent; the server refuses one that does not apply
+        const due = usingCart ? calcCartTotals() : applyDiscount(describe().pricing);
+        if (due.discountCode) orderBody.discount_code = due.discountCode;
         const resp = await fetch(`${basePath()}/api/orders`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -3523,6 +3662,10 @@ ___SEO_HEAD___
     refresh();
     updateMobileOrderBar();
     loadToolModelsCatalog();
+    try {
+      const savedCode = localStorage.getItem(DISCOUNT_KEY);
+      if (savedCode) { document.getElementById("c-discount").value = savedCode; checkDiscount(savedCode); }
+    } catch (_) {}
     if (openCart && appState.cart.length > 0) {
       setTimeout(() => document.getElementById("cart-card").scrollIntoView({ behavior: "smooth", block: "start" }), 120);
     }
