@@ -760,10 +760,12 @@ ___SEO_HEAD___
       border: 1.5px solid var(--ink);
       background: var(--paper);
       color: var(--ink);
+      min-height: 44px;
       padding: 6px 12px;
       font-weight: 600;
       font-size: 14px;
     }
+    .callout-ok #btn-feedback-view-cart { background: var(--ink); color: var(--paper); }
 
     /* Cart & Checkout panels styled in tokens */
     .cart-panel, .checkout-panel {
@@ -1420,6 +1422,7 @@ ___SEO_HEAD___
 
             <div class="callout-ok" id="cart-feedback" hidden>
               <span id="cart-feedback-text"></span>
+              <button type="button" id="btn-feedback-view-cart">Bekijk winkelwagen</button>
               <button type="button" id="btn-feedback-add-another">+ Nog een adapter</button>
             </div>
 
@@ -1648,7 +1651,8 @@ ___SEO_HEAD___
         saveCartEdit: "Wijziging opslaan in winkelwagen",
         cancelEdit: "Annuleren",
         editingBanner: (idx) => `U past Adapter #${idx} uit uw winkelwagen aan.`,
-        cartAddedMsg: "Toegevoegd aan uw winkelwagen.",
+        cartAddedMsg: (n) => n === 1 ? "Toegevoegd. Er zit 1 adapter in uw winkelwagen." : `Toegevoegd. Er zitten ${n} adapters in uw winkelwagen.`,
+        cartView: "Bekijk winkelwagen",
         cartAddMore: "+ Nog een adapter",
         payNow: "Direct betalen met iDEAL",
         guaranteeHtml: (href) => `<strong>30 dagen pasgarantie.</strong> Wijkt de adapter af van uw opgegeven maat, dan printen en verzenden wij gratis opnieuw. Extra exemplaren kosten €11,95 per stuk. <a href="${href}">Volledige voorwaarden (incl. €9,95 herdruk)</a>.`,
@@ -1751,7 +1755,8 @@ ___SEO_HEAD___
         saveCartEdit: "Save changes to cart",
         cancelEdit: "Cancel",
         editingBanner: (idx) => `Editing Adapter #${idx} from your cart.`,
-        cartAddedMsg: "Added to your cart.",
+        cartAddedMsg: (n) => `Added. Your cart has ${n} adapter${n === 1 ? "" : "s"}.`,
+        cartView: "View cart",
         cartAddMore: "+ Add another adapter",
         payNow: "Pay now with iDEAL",
         guaranteeHtml: (href) => `<strong>30-day fit guarantee.</strong> If the adapter deviates from your entered size, we reprint and ship free. Extra identical copies are €11.95 each. <a href="${href}">Full terms (incl. €9.95 reprint)</a>.`,
@@ -1833,6 +1838,7 @@ ___SEO_HEAD___
       userTouchedWall: false,
       cart: [],
       editingCartId: null,
+      justAdded: false,
       checkoutOpen: false,
       stlBusy: false,
       orderBusy: false,
@@ -1842,6 +1848,7 @@ ___SEO_HEAD___
     let selectedToolModel = null;
     let pendingUrlModel = null;
     let lastValidSpec = null;
+    let step3Visible = false, keyboardOpen = false, payingCart = false;
 
     function basePath() {
       const p = location.pathname.replace(/\/+$/, "");
@@ -2010,6 +2017,13 @@ ___SEO_HEAD___
       const subtotal = firstUnit + (q - 1) * 1195;
       const shipping = subtotal >= 4500 ? 0 : 695;
       return { isComplex, firstUnit, qty: q, subtotal, shipping, totalCents: subtotal + shipping, remFree: Math.max(0, 4500 - subtotal) };
+    }
+    // The cart line for this exact adapter, ignoring display language. Lines added on /adapters
+    // have no vacuum diameter for D27/V6, where the configurator keeps an unused one.
+    function findCartLine(cfg) {
+      const skip = ["lang"];
+      if (cfg.top_style !== "tube") skip.push("top_diameter", "top_measurement", "top_length");
+      return appState.cart.find((it) => Object.keys(cfg).every((k) => skip.includes(k) || it.config[k] === cfg[k]));
     }
     function calcCartTotals() {
       let subtotal = 0, totalQty = 0;
@@ -2638,6 +2652,7 @@ ___SEO_HEAD___
       set("t-drawing-legend", c.legend);
       set("t-qty-label", c.qty);
       set("btn-cancel-edit", c.cancelEdit);
+      set("btn-feedback-view-cart", c.cartView);
       set("btn-feedback-add-another", c.cartAddMore);
       set("btn-cart-add-another", c.cartAddMore);
       set("btn-open-checkout", c.payNow);
@@ -2868,9 +2883,13 @@ ___SEO_HEAD___
       // Mobile sticky bar text
       const topTxt = appState.top_style === "cleantec" ? "D27" : (appState.top_style === "dyson" ? "V6" : (Number.isFinite(appState.top_diameter) ? fmtLocal(appState.top_diameter, 1) : "—"));
       const botTxt = Number.isFinite(appState.diameter) ? fmtLocal(appState.diameter, 1) : "—";
-      // While the buyer checks out a cart, show what they pay instead of the adapter in the editor
-      const payingCart = appState.checkoutOpen && appState.cart.length > 0 && !appState.editingCartId;
+      // Once this adapter is in the cart, or the buyer is checking out, show what they pay for the cart
+      const inCart = Boolean(findCartLine(configPayload()));
       const cartTotals = calcCartTotals();
+      if (!inCart || appState.editingCartId) appState.justAdded = false;
+      document.getElementById("cart-feedback").hidden = !appState.justAdded;
+      document.getElementById("cart-feedback-text").textContent = c.cartAddedMsg(cartTotals.totalQty);
+      payingCart = appState.cart.length > 0 && !appState.editingCartId && (appState.checkoutOpen || inCart);
       document.getElementById("mob-dims").textContent = payingCart
         ? c.navCart(cartTotals.totalQty)
         : `${topTxt} ${c.mobTo} ${botTxt} mm`;
@@ -2880,6 +2899,7 @@ ___SEO_HEAD___
       mobCta.setAttribute("href", payingCart ? "#checkout-box" : "#bestellen");
 
       renderCartAndCheckout(spec);
+      updateMobileOrderBar();
       syncUrl();
     }
 
@@ -3218,46 +3238,61 @@ ___SEO_HEAD___
     mobMenu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => { mobMenu.open = false; }));
 
     // Cart & Checkout actions
-    document.getElementById("btn-add-to-cart").addEventListener("click", () => {
-      const spec = describe();
-      if (spec.error) return;
+    function addCurrentToCart() {
       const cfg = configPayload();
       const vacObj = VACS.find((v) => v.id === appState.vacTile);
       const label = `${vacObj && vacObj.id !== "eigen" ? vacObj.name : fmtLocal(appState.top_diameter, 1) + " mm"} → ${selectedToolModel ? selectedToolModel.brand + " " + selectedToolModel.model_number : fmtLocal(appState.diameter, 1) + " mm"}`;
+      const same = findCartLine(cfg);
       if (appState.editingCartId) {
         const idx = appState.cart.findIndex((x) => x.id === appState.editingCartId);
         if (idx >= 0) appState.cart[idx] = { ...appState.cart[idx], config: cfg, quantity: appState.quantity, label };
         appState.editingCartId = null;
+      } else if (same) {
+        // Same adapter again: raise the quantity, so extra copies get the lower price
+        same.quantity = Math.min(20, (Number(same.quantity) || 1) + appState.quantity);
       } else {
         appState.cart.push({ id: `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, config: cfg, quantity: appState.quantity, label });
       }
       saveCart();
       sendTelemetry("cart_add", cfg, appState.quantity);
-      const fb = document.getElementById("cart-feedback");
-      document.getElementById("cart-feedback-text").textContent = COPY[appState.lang].cartAddedMsg;
-      fb.hidden = false;
+      appState.justAdded = true;
+    }
+    function openCheckout() {
+      appState.checkoutOpen = true;
       refresh();
+      document.getElementById("checkout-box").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      document.getElementById("c-name").focus();
+    }
+    document.getElementById("btn-add-to-cart").addEventListener("click", () => {
+      if (describe().error) return;
+      addCurrentToCart();
+      refresh();
+    });
+    document.getElementById("btn-feedback-view-cart").addEventListener("click", () => {
+      document.getElementById("cart-card").scrollIntoView({ behavior: "smooth", block: "start" });
     });
     document.getElementById("btn-cancel-edit").addEventListener("click", () => { appState.editingCartId = null; refresh(); });
     ["btn-feedback-add-another", "btn-cart-add-another"].forEach((id) => {
       document.getElementById(id).addEventListener("click", () => {
         appState.editingCartId = null; appState.quantity = 1;
-        document.getElementById("cart-feedback").hidden = true;
+        appState.justAdded = false;
         refresh();
         document.getElementById("samenstellen").scrollIntoView({ behavior: "smooth" });
       });
     });
     document.getElementById("btn-open-checkout").addEventListener("click", () => {
-      appState.checkoutOpen = true;
-      refresh();
-      document.getElementById("checkout-box").scrollIntoView({ behavior: "smooth", block: "nearest" });
-      document.getElementById("c-name").focus();
+      // An order with a cart contains only the cart, so the adapter on screen has to be in it
+      if (describe().error) return;
+      if (appState.editingCartId || (appState.cart.length > 0 && !findCartLine(configPayload()))) addCurrentToCart();
+      openCheckout();
     });
-    document.getElementById("btn-cart-checkout").addEventListener("click", () => {
+    document.getElementById("btn-cart-checkout").addEventListener("click", openCheckout);
+    document.getElementById("mob-cta").addEventListener("click", (e) => {
+      if (!payingCart) return;
+      e.preventDefault();
       appState.checkoutOpen = true;
       refresh();
-      document.getElementById("checkout-box").scrollIntoView({ behavior: "smooth", block: "nearest" });
-      document.getElementById("c-name").focus();
+      document.getElementById("checkout-box").scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
     // STL download with descriptive filename
@@ -3390,13 +3425,12 @@ ___SEO_HEAD___
     document.getElementById("c-house").addEventListener("input", () => { lastAddrKey = ""; clearTimeout(addrTimer); addrTimer = setTimeout(() => lookupNlAddress(false), 320); });
     document.getElementById("c-house").addEventListener("blur", () => lookupNlAddress(true));
 
-    // Mobile order bar visibility (hide when Step 3 visible, keyboard open, or consent open)
-    let step3Visible = false, keyboardOpen = false;
+    // Mobile order bar visibility (hide when Step 3 visible unless it shows the cart, keyboard open, or consent open)
     function updateMobileOrderBar() {
       const bar = document.getElementById("mobile-order-bar");
       const consent = document.getElementById("cookie-consent-banner");
       const consentOpen = consent && !consent.hidden;
-      if (bar) bar.hidden = step3Visible || keyboardOpen || consentOpen;
+      if (bar) bar.hidden = (step3Visible && !payingCart) || keyboardOpen || consentOpen;
     }
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((entries) => {
