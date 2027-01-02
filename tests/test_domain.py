@@ -188,7 +188,7 @@ class PricingValidationUrlTests(unittest.TestCase):
             args = ("Jan", "jan@example.nl", "Street", "1", rate["postcode_example"], "City")
             self.assertEqual(domain.validate_address(*args, country=code, state="TX"), [], code)
         # Regions outside the EU VAT area have other customs rules and PostNL rates
-        for code, pc in (("ES", "35001"), ("ES", "51001"), ("FR", "97110"), ("DK", "3900"), ("IT", "47890"), ("DE", "27498")):
+        for code, pc in (("ES", "35001"), ("ES", "51001"), ("FR", "97110"), ("DK", "3900"), ("IT", "47890"), ("DE", "27498"), ("FI", "22100"), ("GR", "630 86"), ("CY", "99010")):
             errs = domain.validate_address("Jan", "jan@example.nl", "Street", "1", pc, "City", country=code)
             self.assertEqual(len(errs), 1, (code, pc))
         errs = domain.validate_address("Jan", "bad", "Kerkstraat", "12", "90210", "Utrecht", lang="en")

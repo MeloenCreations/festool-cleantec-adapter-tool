@@ -293,11 +293,11 @@ def _excluded_areas(lang: str) -> str:
     areas = []
     if "GB" in countries:
         areas.append("Northern Ireland and the Channel Islands" if en else "Noord-Ierland en de Kanaaleilanden")
-    if countries.keys() & {"DE", "DK", "ES", "FR", "IT"}:
+    if countries.keys() & {"DE", "DK", "ES", "FI", "FR", "GR", "IT"}:
         areas.append(
-            "parts of EU countries outside the EU VAT area, such as the Canary Islands, Ceuta, Melilla, Greenland, and the French overseas territories"
+            "parts of EU countries outside the EU VAT area, such as the Canary Islands, Ceuta, Melilla, Greenland, Åland, and the French overseas territories"
             if en
-            else "delen van EU-landen buiten het btw-gebied van de EU, zoals de Canarische Eilanden, Ceuta, Melilla, Groenland en de Franse overzeese gebieden"
+            else "delen van EU-landen buiten het btw-gebied van de EU, zoals de Canarische Eilanden, Ceuta, Melilla, Groenland, Åland en de Franse overzeese gebieden"
         )
     if not areas:
         return ""
@@ -305,15 +305,18 @@ def _excluded_areas(lang: str) -> str:
 
 
 def _shipping_rates_html(lang: str) -> str:
-    """One list item per country with its rate and free-shipping threshold."""
-    items = []
+    """One list item per rate, with the countries that share it."""
+    groups: dict[tuple[int, int | None], list[str]] = {}
     for code, rate in domain.open_countries().items():
-        cost = domain.format_eur(rate["shipping_cents"], lang)
+        groups.setdefault((rate["shipping_cents"], rate["free_from_cents"]), []).append(domain.country_name(code, lang))
+    items = []
+    for (cents, free_from_cents), names in groups.items():
         free = ""
-        if rate["free_from_cents"] is not None:
-            free_from = domain.format_eur(rate["free_from_cents"], lang)
+        if free_from_cents is not None:
+            free_from = domain.format_eur(free_from_cents, lang)
             free = f", {'free from' if lang == 'en' else 'gratis vanaf'} <strong>{free_from}</strong>"
-        items.append(f"<li>{_esc(domain.country_name(code, lang))}: <strong>{cost}</strong>{free}</li>")
+        cost = domain.format_eur(cents, lang)
+        items.append(f"<li>{_esc(domain.join_names(names, lang))}: <strong>{cost}</strong>{free}</li>")
     return "".join(items)
 
 
@@ -444,7 +447,7 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "en") -> str:
         contact_form = f"""
         <form class="contact-form" id="contact-form" novalidate>
           <h2 style="margin-top:0">Send us a message</h2>
-          <p style="font-size:14px;color:var(--muted);margin-bottom:14px">Ask about a missing vacuum/tool preset, shipping outside the Netherlands, payment options, or sizing advice.</p>
+          <p style="font-size:14px;color:var(--muted);margin-bottom:14px">Ask about a missing vacuum/tool preset, shipping outside the EU, payment options, or sizing advice.</p>
           <input type="hidden" name="form_token" value="{form_token}">
           <input type="hidden" name="language" value="en">
           <div class="cf-hp" aria-hidden="true">
@@ -526,7 +529,7 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "en") -> str:
         contact_form = f"""
         <form class="contact-form" id="contact-form" novalidate>
           <h2 style="margin-top:0">Stuur ons een bericht</h2>
-          <p style="font-size:14px;color:var(--muted);margin-bottom:14px">Vraag een specifiek stofzuiger- of machinemodel aan, informeer naar verzending naar België of een ander land, of stel een vraag over betaling of opmeten.</p>
+          <p style="font-size:14px;color:var(--muted);margin-bottom:14px">Vraag een specifiek stofzuiger- of machinemodel aan, informeer naar verzending buiten de EU, of stel een vraag over betaling of opmeten.</p>
           <input type="hidden" name="form_token" value="{form_token}">
           <input type="hidden" name="language" value="nl">
           <div class="cf-hp" aria-hidden="true">
@@ -585,7 +588,7 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "en") -> str:
           <tr><th>KvK-nummer</th><td class="mono">{kvk}</td></tr>
           <tr><th>Btw-identificatienummer</th><td class="mono">{btw}</td></tr>
           <tr><th>Klantenservice</th><td><a href="mailto:{email}">{email}</a></td></tr>
-          <tr><th>Verzendgebied &amp; vervoerder</th><td>{domain.shipping_area(lang)} via {_esc(settings.shop_carrier)} (vraag hierboven naar andere landen)</td></tr>
+          <tr><th>Verzendgebied &amp; vervoerder</th><td>{domain.shipping_area(lang)[0].upper()}{domain.shipping_area(lang)[1:]} via {_esc(settings.shop_carrier)} (vraag hierboven naar andere landen)</td></tr>
         </table>
         <h2>Snel geholpen worden</h2>
         <ul>
