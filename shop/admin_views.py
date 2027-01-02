@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import html
-import json
 from datetime import datetime
 from typing import Any
 from urllib.parse import urlencode, urlparse
@@ -190,6 +189,21 @@ def _render_admin_topbar(settings: Settings, active: str) -> str:
     """
 
 
+# Headline and reason per unpaid status on the order page
+UNPAID_COPY = {
+    "nl": {
+        "canceled": ("Betaling geannuleerd", "U heeft de betaling geannuleerd. Er is niets afgeschreven."),
+        "expired": ("Betaling verlopen", "De tijd om te betalen is verstreken."),
+        "failed": ("Betaling mislukt", "De betaling is niet gelukt."),
+    },
+    "en": {
+        "canceled": ("Payment canceled", "You canceled the payment. Nothing was charged."),
+        "expired": ("Payment expired", "The time to pay ran out."),
+        "failed": ("Payment failed", "The payment did not go through."),
+    },
+}
+
+
 def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
     lang = "en" if order.get("language") == "en" else "nl"
     items = domain.order_items(order)
@@ -202,7 +216,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
         f'<tr><th>{_esc(discount[0])}</th><td class="mono">{_esc(discount[1])}</td></tr>' if discount else ""
     )
 
-    if status in ("paid", "printing", "posted"):
+    if status in ("paid", "printing", "posted", "reprint"):
         headline = "Betaling ontvangen — bedankt!" if lang == "nl" else "Payment received — thank you!"
         if order["total_cents"] == 0:
             headline = "Bestelling ontvangen — bedankt!" if lang == "nl" else "Order received — thank you!"
@@ -223,26 +237,15 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
           setTimeout(() => location.reload(), 2500);
         </script>"""
     else:
-        headline = "Betaling niet voltooid" if lang == "nl" else "Payment not completed"
+        headline, reason = UNPAID_COPY[lang].get(status, UNPAID_COPY[lang]["failed"])
         lead = (
-            "Uw betaling is geannuleerd, verlopen of mislukt. Uw naam, adresgegevens en configuratie zijn bewaard — u kunt het direct opnieuw proberen."
+            f"{reason} Uw gegevens zijn bewaard in deze browser, dus u kunt het direct opnieuw proberen."
             if lang == "nl"
-            else "Your payment was canceled, expired, or failed. Your name, address, and configuration have been kept so you can try again right away."
+            else f"{reason} Your details are saved in this browser, so you can try again right away."
         )
-        draft_json = json.dumps(
-            {
-                "customer_name": order.get("customer_name", ""),
-                "customer_email": order.get("customer_email", ""),
-                "street": order.get("street", ""),
-                "house_number": order.get("house_number", ""),
-                "postal_code": order.get("postal_code", ""),
-                "city": order.get("city", ""),
-                "country": order["country"],
-                "state": order["state"],
-            },
-            ensure_ascii=False,
-        ).replace("<", "\\u003c")
-        poll_script = f'<script>try{{localStorage.setItem("vacuum_checkout_v1",{draft_json});}}catch(e){{}}</script>'
+        # The checkout saved the buyer's details in their own browser before sending them to Mollie.
+        # Do not write them from here: anyone with this link would get them in their browser too.
+        poll_script = ""
 
     is_unpaid_retry = status in ("canceled", "expired", "failed")
     if len(items) == 1:
@@ -321,7 +324,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
   </header>
   <main style="max-width:740px">
     <div class="card">
-      <span class="badge {_esc(status)}">{_esc(status)}</span>
+      {"" if is_unpaid_retry else f'<span class="badge {_esc(status)}">{_esc(status)}</span>'}
       <h1 style="margin-top:8px">{headline}</h1>
       <p style="color:var(--muted)">{lead}</p>
       <table>
