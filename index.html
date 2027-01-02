@@ -75,7 +75,7 @@
       scroll-padding-top: 24px;
       scroll-padding-bottom: 92px;
     }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .drawing-sticky-wrap { transition: none !important; } }
     body {
       margin: 0;
       background: var(--paper);
@@ -825,6 +825,11 @@
       gap: 10px;
       font-weight: 600;
     }
+    .cart-item-body { display: flex; align-items: center; gap: 14px; }
+    .cart-item-drawing { flex: none; width: 116px; height: 75px; }
+    .cart-item-drawing path { fill-rule: evenodd; stroke-linejoin: round; }
+    .cart-item-drawing .part { fill: var(--part); stroke: var(--part-line); stroke-width: 0.75; }
+    .cart-item-drawing .wall { fill: var(--ink); }
     .cart-item-specs { font-size: 14px; color: var(--ink-2); }
     .cart-item-actions {
       display: flex;
@@ -1090,8 +1095,15 @@
           position: sticky;
           top: 0;
           z-index: 20;
+          transition: transform 0.2s ease-out, visibility 0.2s;
+        }
+        /* The drawing shows the adapter being configured, not the ones in the cart */
+        .drawing-sticky-wrap.is-away {
+          transform: translateY(-100%);
+          visibility: hidden;
         }
         html { scroll-padding-top: 265px; }
+        .cart-panel, .checkout-panel { scroll-margin-top: -250px; }
       }
       .drawing-stage { padding: 10px 20px 8px; gap: 6px; }
       .drawing-labels { font-size: 18px; }
@@ -2336,7 +2348,8 @@
     let selectedToolModel = null;
     let pendingUrlModel = null;
     let lastValidSpec = null;
-    let step3Visible = false, keyboardOpen = false, payingCart = false;
+    let step3Visible = false, keyboardOpen = false, payingCart = false, cartReached = false;
+    let barTexts = { dims: "", price: 0, inCart: false };
 
     function basePath() {
       const p = location.pathname.replace(/\/+$/, "");
@@ -2579,19 +2592,20 @@
       return applyDiscount({ items, totalQty, subtotal, shipping, totalCents: subtotal + shipping, remFree });
     }
 
-    function describe() {
+    // Geometry of the adapter on screen, or of a cart line through cartLineSvg()
+    function describe(src = appState) {
       const c = COPY[appState.lang];
-      const topStyle = appState.top_style;
-      const diameter = appState.diameter;
-      const topDiameter = appState.top_diameter;
-      const length = appState.length;
-      const topLength = appState.top_length;
-      const thickness = appState.thickness;
-      const angle = appState.angle;
-      const allowVal = appState.print_allowance;
-      const stopperSide = appState.stopper_side;
-      const stopperLength = appState.stopper_length;
-      const stopperHeight = appState.stopper_height;
+      const topStyle = src.top_style;
+      const diameter = src.diameter;
+      const topDiameter = src.top_diameter;
+      const length = src.length;
+      const topLength = src.top_length;
+      const thickness = src.thickness;
+      const angle = src.angle;
+      const allowVal = src.print_allowance;
+      const stopperSide = src.stopper_side;
+      const stopperLength = src.stopper_length;
+      const stopperHeight = src.stopper_height;
       const pricing = calcItemPricing(configPayload(), appState.quantity);
 
       if (topStyle === "tube" && !Number.isFinite(topDiameter)) return { error: c.errMissingTop, errField: "top_diameter", pricing };
@@ -2601,13 +2615,13 @@
       if (!Number.isFinite(length) || length < 15 || length > 60) return { error: c.errLenRange, errField: "length", pricing };
       if (topStyle === "tube" && (!Number.isFinite(topLength) || topLength < 15 || topLength > 60)) return { error: c.errLenRange, errField: "top_length", pricing };
       if (!Number.isFinite(thickness) || thickness < 2.0 || thickness > 4.0) return { error: c.errWallRange, errField: "thickness", pricing };
-      if (appState.optimize && (!Number.isFinite(allowVal) || allowVal < 0 || allowVal > 0.6)) return { error: c.errAllowRange, errField: "print_allowance", pricing };
+      if (src.optimize && (!Number.isFinite(allowVal) || allowVal < 0 || allowVal > 0.6)) return { error: c.errAllowRange, errField: "print_allowance", pricing };
       if (!Number.isFinite(angle) || angle < -90 || angle > 90) return { error: c.errAngleRange, errField: "angle", pricing };
 
-      const allowance = appState.optimize ? allowVal : 0;
-      const sized = appState.measurement === "outer" ? diameter - allowance : diameter + allowance;
-      const tubeId = appState.measurement === "outer" ? sized - 2 * thickness : sized;
-      const tubeOd = appState.measurement === "outer" ? sized : sized + 2 * thickness;
+      const allowance = src.optimize ? allowVal : 0;
+      const sized = src.measurement === "outer" ? diameter - allowance : diameter + allowance;
+      const tubeId = src.measurement === "outer" ? sized - 2 * thickness : sized;
+      const tubeOd = src.measurement === "outer" ? sized : sized + 2 * thickness;
       if (tubeId <= 0.5) return { error: c.errAirflow, errField: "diameter", pricing };
 
       let topOd, topId, topH, topBoreD, topMouthD;
@@ -2618,9 +2632,9 @@
         topOd = DYSON.od - allowance; topId = DYSON.id; topH = DYSON.h;
         topBoreD = DYSON.id; topMouthD = DYSON.id;
       } else {
-        const tSized = appState.top_measurement === "outer" ? topDiameter - allowance : topDiameter + allowance;
-        topId = appState.top_measurement === "outer" ? tSized - 2 * thickness : tSized;
-        topOd = appState.top_measurement === "outer" ? tSized : tSized + 2 * thickness;
+        const tSized = src.top_measurement === "outer" ? topDiameter - allowance : topDiameter + allowance;
+        topId = src.top_measurement === "outer" ? tSized - 2 * thickness : tSized;
+        topOd = src.top_measurement === "outer" ? tSized : tSized + 2 * thickness;
         if (topId <= 0.5) return { error: c.errAirflow, errField: "top_diameter", pricing };
         topH = topLength; topBoreD = topId; topMouthD = topId;
       }
@@ -2636,12 +2650,12 @@
         stopperSide !== "none" ? stopperLength : 0
       );
       const total = length + transition + topH;
-      const stopperChamfer = (appState.optimize && stopperSide !== "none") ? Math.min(stopperHeight, stopperLength / 2) : 0;
+      const stopperChamfer = (src.optimize && stopperSide !== "none") ? Math.min(stopperHeight, stopperLength / 2) : 0;
 
       return {
-        diameter, tubeId, tubeOd, length, thickness, measurement: appState.measurement,
-        alignment: appState.alignment, angle, optimize: appState.optimize, printAllowance: allowVal,
-        transition, total, topStyle, topDiameter, topMeasurement: appState.top_measurement, topLength,
+        diameter, tubeId, tubeOd, length, thickness, measurement: src.measurement,
+        alignment: src.alignment, angle, optimize: src.optimize, printAllowance: allowVal,
+        transition, total, topStyle, topDiameter, topMeasurement: src.top_measurement, topLength,
         topOd, topId, topH, topBoreD, topMouthD,
         stopperSide, stopperLength, stopperHeight, stopperChamfer,
         warnWall: thickness < 2.4,
@@ -2772,6 +2786,59 @@
         inner: [lEA, ...lA.slice().reverse(), ...leftTipAir, ...rightTipAir, ...rA, rEA],
         bent: g,
       };
+    }
+
+    // The adapter measurements of a cart line, under the names appState uses
+    function cartGeometry(cfg) {
+      return {
+        top_style: cfg.top_style || "tube",
+        top_diameter: cfg.top_diameter != null ? Number(cfg.top_diameter) : 35.0,
+        top_measurement: cfg.top_measurement || "inner",
+        top_length: cfg.top_length != null ? Number(cfg.top_length) : 30,
+        diameter: Number(cfg.bottom_diameter),
+        measurement: cfg.bottom_measurement || "outer",
+        length: Number(cfg.bottom_length || 30),
+        thickness: Number(cfg.wall_thickness || 2.5),
+        optimize: cfg.optimize !== false,
+        print_allowance: Number(cfg.print_allowance != null ? cfg.print_allowance : 0.2),
+        alignment: cfg.alignment || "center",
+        angle: Number(cfg.angle || 0),
+        stopper_side: cfg.stopper_side || "none",
+        stopper_length: Number(cfg.stopper_length || 4.0),
+        stopper_height: Number(cfg.stopper_height || 2.0),
+      };
+    }
+
+    // Small to-scale cross-section for a cart line, in the style of the cards on /adapters:
+    // vacuum end on the left, the buyer's own parts in blue-grey, one shared scale unless it would not fit.
+    function cartLineSvg(cfg) {
+      const spec = describe(cartGeometry(cfg));
+      if (spec.error) return "";
+      const W = 130, H = 84, STUB = 12, WALL = 3;
+      const prof = sectionProfile(spec), g = prof.bent;
+      const tipZ = g ? g.lift : prof.z2;
+      const toolDir = g ? g.dir : [0, -1];
+      const toolEnd = g ? [g.tubeEnd[0], g.tubeEnd[1] + g.lift] : [prof.off, 0];
+
+      // A tube of diameter d from `from`, `len` long: solid when the adapter slides over it, else its two walls
+      const tube = (from, dir, len, d, adapterSlidesOver) => {
+        const strip = (a, b) => [[a, 0], [b, 0], [b, len], [a, len]].map(([o, l]) => [from[0] - dir[1] * o + dir[0] * l, from[1] + dir[0] * o + dir[1] * l]);
+        return adapterSlidesOver ? [strip(-d / 2, d / 2)] : [strip(-d / 2 - WALL, -d / 2), strip(d / 2, d / 2 + WALL)];
+      };
+      const vacD = { cleantec: 36.0, dyson: 34.1 }[spec.topStyle] || spec.topDiameter;
+      const vacOver = spec.topStyle === "cleantec" || (spec.topStyle === "tube" && spec.topMeasurement === "inner");
+      const vacGap = spec.topStyle === "cleantec" ? 6 : 0;
+      const parts = [
+        ...tube([0, tipZ + vacGap], [0, 1], spec.topH - vacGap + STUB, vacD, vacOver),
+        ...tube([toolEnd[0] - toolDir[0] * spec.length, toolEnd[1] - toolDir[1] * spec.length], toolDir, spec.length + STUB, spec.diameter, spec.measurement === "inner"),
+      ];
+
+      const pts = [prof.outer, ...parts].flat();
+      const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+      const k = Math.min(1, (W - 2) / (maxZ - minZ), (H - 2) / (maxX - minX));
+      const path = (poly) => `M${poly.map(([x, z]) => `${(W / 2 + ((minZ + maxZ) / 2 - z) * k).toFixed(1)} ${(H / 2 + (x - (minX + maxX) / 2) * k).toFixed(1)}`).join("L")}Z`;
+      return `<svg class="cart-item-drawing" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="part" d="${parts.map(path).join("")}"/><path class="wall" d="${path(prof.outer)}${path(prof.inner)}"/></svg>`;
     }
 
     function drawHorizontalDiagram(spec) {
@@ -3297,7 +3364,10 @@
               <span>#${idx + 1} ${escHtml(it.label || (appState.lang === "nl" ? "Adapter op maat" : "Custom adapter"))}</span>
               <span style="font-family:var(--font-num)">€${fmtEur(it.pricing.subtotal)}</span>
             </div>
-            <div class="cart-item-specs">${escHtml(describeEndText(it.config, true))} → ${escHtml(describeEndText(it.config, false))}</div>
+            <div class="cart-item-body">
+              ${cartLineSvg(it.config)}
+              <div class="cart-item-specs">${escHtml(describeEndText(it.config, true))} → ${escHtml(describeEndText(it.config, false))}</div>
+            </div>
             <div class="cart-item-actions">
               <button type="button" class="mini-btn" data-cart-qty="-1" data-cart-id="${it.id}">−</button>
               <span style="font-family:var(--font-num);font-weight:600">${it.quantity}×</span>
@@ -3451,17 +3521,12 @@
       if (!inCart || appState.editingCartId) appState.justAdded = false;
       document.getElementById("cart-feedback").hidden = !appState.justAdded;
       document.getElementById("cart-feedback-text").textContent = c.cartAddedMsg(cartTotals.totalQty);
-      payingCart = appState.cart.length > 0 && !appState.editingCartId && (appState.checkoutOpen || inCart);
-      document.getElementById("mob-dims").textContent = payingCart
-        ? c.navCart(cartTotals.totalQty)
-        : `${topTxt} ${c.mobTo} ${botTxt} mm`;
-      document.getElementById("mob-price").textContent = `€${fmtEur(payingCart ? cartTotals.totalCents : pr.subtotal)}`;
-      const mobCta = document.getElementById("mob-cta");
-      mobCta.textContent = payingCart ? c.mobPay : c.mobCta;
-      mobCta.setAttribute("href", payingCart ? "#checkout-box" : "#bestellen");
+      barTexts = { dims: `${topTxt} ${c.mobTo} ${botTxt} mm`, price: pr.subtotal, inCart };
+      renderMobileBarTexts();
 
       renderCartAndCheckout(spec);
       updateMobileOrderBar();
+      updateCartReached();
       syncUrl();
     }
 
@@ -3738,21 +3803,7 @@
           const cfg = it.config;
           appState.editingCartId = it.id;
           appState.presetId = cfg.preset_id || null;
-          appState.top_style = cfg.top_style || "tube";
-          appState.top_diameter = cfg.top_diameter != null ? Number(cfg.top_diameter) : 35.0;
-          appState.top_measurement = cfg.top_measurement || "inner";
-          appState.top_length = cfg.top_length != null ? Number(cfg.top_length) : 30;
-          appState.diameter = Number(cfg.bottom_diameter);
-          appState.measurement = cfg.bottom_measurement || "outer";
-          appState.length = Number(cfg.bottom_length || 30);
-          appState.thickness = Number(cfg.wall_thickness || 2.5);
-          appState.optimize = cfg.optimize !== false;
-          appState.print_allowance = Number(cfg.print_allowance != null ? cfg.print_allowance : 0.2);
-          appState.alignment = cfg.alignment || "center";
-          appState.angle = Number(cfg.angle || 0);
-          appState.stopper_side = cfg.stopper_side || "none";
-          appState.stopper_length = Number(cfg.stopper_length || 4.0);
-          appState.stopper_height = Number(cfg.stopper_height || 2.0);
+          Object.assign(appState, cartGeometry(cfg));
           appState.quantity = Number(it.quantity || 1);
           appState.vacTile = appState.top_style === "cleantec" ? "festool" : (appState.top_style === "dyson" ? "dyson" : (VACS.find((v) => v.presetId === appState.presetId)?.id || "eigen"));
           if (cfg.bottom_brand || cfg.bottom_model) {
@@ -4070,6 +4121,18 @@
     document.getElementById("c-house").addEventListener("input", () => { lastAddrKey = ""; clearTimeout(addrTimer); addrTimer = setTimeout(() => lookupNlAddress(false), 320); });
     document.getElementById("c-house").addEventListener("blur", () => lookupNlAddress(true));
 
+    function renderMobileBarTexts() {
+      const c = COPY[appState.lang], cartTotals = calcCartTotals();
+      payingCart = appState.cart.length > 0 && !appState.editingCartId && (appState.checkoutOpen || barTexts.inCart || cartReached);
+      document.getElementById("mob-dims").textContent = payingCart
+        ? c.navCart(cartTotals.totalQty)
+        : barTexts.dims;
+      document.getElementById("mob-price").textContent = `€${fmtEur(payingCart ? cartTotals.totalCents : barTexts.price)}`;
+      const mobCta = document.getElementById("mob-cta");
+      mobCta.textContent = payingCart ? c.mobPay : c.mobCta;
+      mobCta.setAttribute("href", payingCart ? "#checkout-box" : "#bestellen");
+    }
+
     // Mobile order bar visibility (hide when Step 3 visible unless it shows the cart, keyboard open, or consent open)
     function updateMobileOrderBar() {
       const bar = document.getElementById("mobile-order-bar");
@@ -4077,6 +4140,20 @@
       const consentOpen = consent && !consent.hidden;
       if (bar) bar.hidden = (step3Visible && !payingCart) || keyboardOpen || consentOpen;
     }
+    // The pinned drawing and the order bar show the adapter being configured. Once the cart or checkout
+    // reaches the drawing, slide the drawing away and let the bar show the cart instead.
+    function updateCartReached() {
+      const wrap = document.querySelector(".drawing-sticky-wrap");
+      const first = ["cart-card", "checkout-box"].map((id) => document.getElementById(id)).find((el) => !el.hidden);
+      const reached = Boolean(first) && first.getBoundingClientRect().top < wrap.offsetHeight;
+      wrap.classList.toggle("is-away", reached);
+      if (reached === cartReached) return;
+      cartReached = reached;
+      renderMobileBarTexts();
+      updateMobileOrderBar();
+    }
+    window.addEventListener("scroll", updateCartReached, { passive: true });
+    window.addEventListener("resize", updateCartReached);
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((entries) => {
         step3Visible = entries.some((en) => en.isIntersecting);
