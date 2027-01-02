@@ -4286,7 +4286,8 @@
               }
               document.getElementById("bottom-model-search").value = `${matched.brand} ${matched.model_number}`;
               refresh();
-              setTimeout(() => document.getElementById("samenstellen").scrollIntoView({ behavior: "smooth" }), 120);
+              // A page opened at the cart or checkout (such as a payment retry) stays there
+              if (!openCart && !appState.checkoutOpen) setTimeout(() => document.getElementById("samenstellen").scrollIntoView({ behavior: "smooth" }), 120);
             }
             pendingUrlModel = null;
           }
@@ -4346,16 +4347,20 @@
     renderCopy();
     refresh();
     updateMobileOrderBar();
-    loadToolModelsCatalog();
+    const lateContent = [loadToolModelsCatalog()];
     try {
       const savedCode = localStorage.getItem(DISCOUNT_KEY);
-      if (savedCode) { document.getElementById("c-discount").value = savedCode; checkDiscount(savedCode); }
+      if (savedCode) { document.getElementById("c-discount").value = savedCode; lateContent.push(checkDiscount(savedCode)); }
     } catch (_) {}
-    if (openCart && appState.cart.length > 0) {
-      setTimeout(() => document.getElementById("cart-card").scrollIntoView({ behavior: "smooth", block: "start" }), 120);
-    }
-    if (appState.checkoutOpen) {
-      setTimeout(() => document.getElementById("checkout-box").scrollIntoView({ behavior: "smooth", block: "nearest" }), 120);
+    // Open at the checkout (such as a payment retry) or the cart. The models and the discount load later and
+    // move the page, so go there again after each, unless the buyer has already started to scroll or type.
+    const openAt = appState.checkoutOpen ? "checkout-box" : openCart && appState.cart.length > 0 ? "cart-card" : "";
+    if (openAt) {
+      let buyerActed = false;
+      ["pointerdown", "touchstart", "wheel", "keydown"].forEach((ev) => window.addEventListener(ev, () => { buyerActed = true; }, { once: true, passive: true }));
+      const go = () => { if (!buyerActed) document.getElementById(openAt).scrollIntoView({ behavior: "instant", block: "start" }); };
+      setTimeout(go, 120);
+      lateContent.forEach((p) => p.then(go, go));
     }
   </script>
 </body>
