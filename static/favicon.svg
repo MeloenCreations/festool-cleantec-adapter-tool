@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Stepped adapter in half section: outside on the left, bore side on the right.
-       Coordinates sit on the 32 px grid so the edges stay sharp in a browser tab.
+  <!-- V for vacuumadapter with a stepped adapter cut through the middle.
+       Straight edges sit on the 16 px grid (multiples of 4) so they stay sharp in a tab.
        The PNG and ICO icons are rendered from this file. -->
   <rect width="64" height="64" fill="#FF6314"/>
-  <path fill="#1C1F1D" d="M12 8H32V56H22V40L12 26Z"/>
-  <path fill="#F1F0EB" d="M32 8H52V26L42 40V56H32Z"/>
+  <path fill="#1C1F1D" d="M4 8H60L44 56H20Z"/>
+  <path fill="#F1F0EB" d="M20 8H44V24L36 32V56H28V32L20 24Z"/>
 </svg>
