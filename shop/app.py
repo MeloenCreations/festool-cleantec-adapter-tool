@@ -527,7 +527,9 @@ def create_app(
         target = (static_root / file_path).resolve()
         if not str(target).startswith(str(static_root)) or not target.is_file():
             raise HTTPException(status_code=404, detail="Asset not found.")
-        return FileResponse(target)
+        # Mail apps load the shop's fonts from another origin
+        headers = {"Access-Control-Allow-Origin": "*"} if target.suffix == ".woff2" else None
+        return FileResponse(target, headers=headers)
 
     @router.get("/health")
     async def health() -> JSONResponse:

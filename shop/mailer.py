@@ -20,6 +20,12 @@ _STOPPER_LABELS = {
 }
 
 
+# The shop's fonts (static/tokens.css) with fallbacks for mail apps that do not load web fonts
+_BODY = "Barlow,Helvetica,Arial,sans-serif"
+_HEAD = "'Barlow Semi Condensed',Barlow,Helvetica,Arial,sans-serif"
+_MONO = "'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace"
+
+
 def _esc(val: Any) -> str:
     return html.escape("" if val is None else str(val), quote=True)
 
@@ -44,8 +50,6 @@ def _render_email_shell(
     lang: str,
     preheader: str,
     badge_text: str,
-    badge_bg: str,
-    badge_fg: str,
     heading: str,
     lead_html: str,
     body_html: str,
@@ -69,23 +73,36 @@ def _render_email_shell(
     cta_block = ""
     if cta_label and cta_url:
         cta_block = f"""
-          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 8px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 4px;">
             <tr>
-              <td align="center" bgcolor="#1D5FD6" style="border-radius:8px;">
-                <a href="{_esc(cta_url)}" target="_blank" style="display:inline-block;padding:13px 22px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:8px;">{_esc(cta_label)}</a>
+              <td align="center" bgcolor="#FF6314" style="background-color:#FF6314;border:1px solid #1C1F1D;">
+                <a href="{_esc(cta_url)}" target="_blank" style="display:inline-block;padding:15px 24px;font-family:{_BODY};font-size:18px;line-height:1.3;font-weight:600;color:#1C1F1D;text-decoration:none;">{_esc(cta_label)}</a>
               </td>
             </tr>
           </table>
         """
 
-    links_html = (
-        f'<a href="{_esc(returns_url)}" style="color:#1D5FD6;text-decoration:none;font-weight:600;">{"Retour &amp; pasgarantie" if lang == "nl" else "Returns &amp; fit guarantee"}</a>'
-        f' &nbsp;&middot;&nbsp; '
-        f'<a href="{_esc(contact_url)}" style="color:#1D5FD6;text-decoration:none;font-weight:600;">Contact</a>'
-        f' &nbsp;&middot;&nbsp; '
-        f'<a href="{_esc(terms_url)}" style="color:#1D5FD6;text-decoration:none;font-weight:600;">{"Voorwaarden" if lang == "nl" else "Terms"}</a>'
-        f' &nbsp;&middot;&nbsp; '
-        f'<a href="{_esc(privacy_url)}" style="color:#1D5FD6;text-decoration:none;font-weight:600;">Privacy</a>'
+    footer_links = (
+        (returns_url, "Retour & pasgarantie" if lang == "nl" else "Returns & fit guarantee"),
+        (contact_url, "Contact"),
+        (terms_url, "Voorwaarden" if lang == "nl" else "Terms"),
+        (privacy_url, "Privacy"),
+    )
+    links_html = " ".join(
+        f'<a href="{_esc(url)}" style="display:inline-block;margin:0 16px 6px 0;color:#1C1F1D;text-decoration:underline;font-weight:500;">{_esc(label)}</a>'
+        for url, label in footer_links
+    )
+    # Mail apps that load web fonts (such as Apple Mail) show the shop's fonts, the others fall back to Arial.
+    font_faces = "".join(
+        f"@font-face{{font-family:'{family}';font-weight:{weight};src:url({settings.absolute_url(f'/static/fonts/{name}-latin-{weight}-normal.woff2')}) format('woff2')}}"
+        for family, name, weight in (
+            ("Barlow", "barlow", 400),
+            ("Barlow", "barlow", 500),
+            ("Barlow", "barlow", 600),
+            ("Barlow Semi Condensed", "barlow-semi-condensed", 600),
+            ("Barlow Semi Condensed", "barlow-semi-condensed", 700),
+            ("IBM Plex Mono", "ibm-plex-mono", 600),
+        )
     )
 
     return f"""<!DOCTYPE html>
@@ -93,69 +110,63 @@ def _render_email_shell(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
   <title>{_esc(heading)} — {_esc(settings.shop_company_name)}</title>
+  <style>@media screen {{ {font_faces} }}</style>
+  <!--[if mso]><style>* {{ font-family: Arial, sans-serif !important; }}</style><![endif]-->
 </head>
-<body style="margin:0;padding:0;background-color:#F2F5F8;color:#131B23;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<body style="margin:0;padding:0;background-color:#F1F0EB;color:#1C1F1D;font-family:{_BODY};-webkit-font-smoothing:antialiased;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">{_esc(preheader)}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F2F5F8;padding:24px 12px 40px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F1F0EB;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:#FFFFFF;border:1px solid #D8E0E8;border-radius:14px;overflow:hidden;">
-          <!-- Dark Machined Slate Brand Header -->
+      <td align="center" style="padding:24px 12px 40px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:#FBFAF7;border:1px solid #1C1F1D;">
+          <!-- Brand header -->
           <tr>
-            <td bgcolor="#16202A" style="background-color:#16202A;padding:22px 26px;border-bottom:3px solid #4EE6AE;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <td bgcolor="#F1F0EB" style="background-color:#F1F0EB;padding:16px 22px;border-bottom:1px solid #1C1F1D;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td valign="middle" style="width:48px;padding-right:14px;">
-                    <a href="{_esc(home_url)}" target="_blank" style="text-decoration:none;">
-                      <img src="{_esc(logo_url)}" width="42" height="42" alt="{_esc(settings.shop_company_name)}" style="display:block;width:42px;height:42px;border-radius:10px;border:1px solid #2A3948;">
-                    </a>
+                  <td valign="middle" style="padding-right:12px;">
+                    <a href="{_esc(home_url)}" target="_blank" style="text-decoration:none;"><img src="{_esc(logo_url)}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border:0;"></a>
                   </td>
                   <td valign="middle">
-                    <a href="{_esc(home_url)}" target="_blank" style="text-decoration:none;color:#F8FAFC;font-size:20px;font-weight:800;letter-spacing:-0.02em;display:block;line-height:1.15;">vacuumadapter.com</a>
-                    <span style="color:#9EB0C2;font-size:13px;font-weight:500;display:block;margin-top:3px;">by Meloen Creations</span>
+                    <a href="{_esc(home_url)}" target="_blank" style="text-decoration:none;color:#1C1F1D;font-family:{_HEAD};font-size:22px;font-weight:700;letter-spacing:-0.01em;display:block;line-height:1.1;">vacuumadapter.com</a>
+                    <span style="color:#5A5E58;font-size:14px;display:block;margin-top:2px;">by Meloen Creations</span>
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
 
-          <!-- Main Content -->
+          <!-- Main content -->
           <tr>
-            <td style="padding:26px 26px 24px;">
-              <div style="margin:0 0 12px;">
-                <span style="display:inline-block;background-color:{badge_bg};color:{badge_fg};font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;font-weight:700;letter-spacing:0.06em;padding:5px 10px;border-radius:6px;">{_esc(badge_text)}</span>
-              </div>
-              <h1 style="margin:0 0 10px;font-size:26px;line-height:1.2;font-weight:800;color:#16202A;letter-spacing:-0.025em;">{_esc(heading)}</h1>
-              <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#3B4A59;">{lead_html}</p>
+            <td style="padding:26px 22px 24px;">
+              <p style="margin:0 0 12px;"><span style="display:inline-block;border:1px solid #1C1F1D;color:#1C1F1D;font-family:{_MONO};font-size:13px;line-height:1.3;font-weight:600;padding:4px 8px;">{_esc(badge_text)}</span></p>
+              <h1 style="margin:0 0 12px;font-family:{_HEAD};font-size:32px;line-height:1.1;font-weight:600;color:#1C1F1D;letter-spacing:-0.01em;">{_esc(heading)}</h1>
+              <p style="margin:0 0 22px;font-size:16px;line-height:1.55;color:#1C1F1D;">{lead_html}</p>
               {body_html}
               {cta_block}
             </td>
           </tr>
 
-          <!-- Fit Guarantee Callout -->
+          <!-- Fit guarantee -->
           <tr>
-            <td style="padding:0 26px 24px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#E8F6F0;border-left:4px solid #0F7A52;border-radius:8px;">
-                <tr>
-                  <td style="padding:14px 16px;font-size:13.5px;line-height:1.55;color:#144332;">
-                    <strong style="display:block;margin-bottom:3px;font-size:14px;color:#0F7A52;">{"30 dagen pasgarantie" if lang == "nl" else "30-day fit guarantee"}</strong>
-                    {_esc(legal['reprint'])}
-                  </td>
-                </tr>
-              </table>
+            <td bgcolor="#E5E6E1" style="background-color:#E5E6E1;border-top:1px solid #1C1F1D;padding:18px 22px;font-size:15px;line-height:1.5;color:#1C1F1D;">
+              <strong style="display:block;margin-bottom:4px;font-family:{_HEAD};font-size:18px;font-weight:600;color:#23613A;">{"30 dagen pasgarantie" if lang == "nl" else "30-day fit guarantee"}</strong>
+              {_esc(legal['reprint'])}
             </td>
           </tr>
 
-          <!-- Footer & Seller Details -->
+          <!-- Footer and seller details -->
           <tr>
-            <td bgcolor="#F7F9FB" style="background-color:#F7F9FB;border-top:1px solid #D8E0E8;padding:18px 26px 22px;">
-              <p style="margin:0 0 10px;font-size:13px;line-height:1.5;color:#131B23;">{links_html}</p>
-              <p style="margin:0 0 8px;font-size:12.5px;line-height:1.55;color:#526170;">
-                {_esc(" · ".join(seller_parts))}<br>
-                {"Vragen? Mail naar" if lang == "nl" else "Questions? Email"} <a href="mailto:{_esc(settings.shop_support_email)}" style="color:#1D5FD6;text-decoration:none;font-weight:600;">{_esc(settings.shop_support_email)}</a>.
+            <td bgcolor="#F1F0EB" style="background-color:#F1F0EB;border-top:1px solid #1C1F1D;padding:18px 22px 22px;">
+              <p style="margin:0 0 8px;font-size:14px;line-height:1.5;">{links_html}</p>
+              <p style="margin:0 0 10px;font-size:14px;line-height:1.55;color:#1C1F1D;">
+                {"<br>".join(_esc(part) for part in seller_parts)}<br>
+                {"Vragen? Mail naar" if lang == "nl" else "Questions? Email"} <a href="mailto:{_esc(settings.shop_support_email)}" style="color:#1C1F1D;text-decoration:underline;">{_esc(settings.shop_support_email)}</a>.
               </p>
-              <p style="margin:0;font-size:11.5px;line-height:1.5;color:#6C7C8C;">
+              <p style="margin:0;font-size:13px;line-height:1.5;color:#5A5E58;">
                 {_esc(legal['safety'])}<br>
                 {_esc(legal['trademark'])}
               </p>
@@ -170,11 +181,11 @@ def _render_email_shell(
 
 
 def _spec_row(label: str, value_html: str, *, last: bool = False) -> str:
-    border = "" if last else "border-bottom:1px solid #E6ECF2;"
+    border = "" if last else "border-bottom:1px solid #BDBBB0;"
     return f"""
       <tr>
-        <td style="padding:10px 0;{border}font-size:12.5px;font-weight:600;color:#526170;width:36%;vertical-align:top;">{_esc(label)}</td>
-        <td style="padding:10px 0 10px 12px;{border}font-size:14px;font-weight:600;color:#131B23;vertical-align:top;">{value_html}</td>
+        <td style="padding:10px 0;{border}font-size:15px;line-height:1.4;color:#4F534D;width:36%;vertical-align:top;overflow-wrap:anywhere;word-break:break-word;">{_esc(label)}</td>
+        <td style="padding:10px 0 10px 12px;{border}font-size:16px;line-height:1.4;font-weight:500;color:#1C1F1D;vertical-align:top;overflow-wrap:anywhere;word-break:break-word;">{value_html}</td>
       </tr>
     """
 
@@ -197,7 +208,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
     discount_row = (
         _spec_row(
             discount[0],
-            f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(discount[1])}</span>',
+            f'<span style="font-family:{_MONO};">{_esc(discount[1])}</span>',
         )
         if discount
         else ""
@@ -251,20 +262,20 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
                 f"Material & quantity: PETG, {order['quantity']}x\n"
             )
             rows = "".join([
-                _spec_row("Order number", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F2F5F8;padding:3px 7px;border-radius:5px;color:#16202A;">{_esc(order["order_id"])}</span>'),
+                _spec_row("Order number", f'<span style="font-family:{_MONO};font-weight:600;">{_esc(order["order_id"])}</span>'),
                 _spec_row("Configuration", _esc(d0["preset_full"])),
                 _spec_row("Top end", _esc(d0["top_desc"])),
                 _spec_row("Bottom end", _esc(d0["bottom_desc"])),
-                _spec_row("Wall / bend / stopper", _esc(f"{d0['wall_str']} · {d0['angle']:g}° · {d0['stopper_label']}")),
+                _spec_row("Wall / bend / stopper", _esc(f"{d0['wall_str']} / {d0['angle']:g}° / {d0['stopper_label']}")),
                 _spec_row("Quantity & material", _esc(f"{order['quantity']}× industrial PETG")),
-                _spec_row("Subtotal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'),
+                _spec_row("Subtotal", f'<span style="font-family:{_MONO};">{_esc(subtotal_str)}</span>'),
                 discount_row,
-                _spec_row(f"Shipping ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True),
+                _spec_row(f"Shipping ({settings.shop_carrier})", f'<span style="font-family:{_MONO};">{_esc(ship_str)}</span>', last=True),
             ])
         else:
             plain_blocks = []
             html_rows = [
-                _spec_row("Order number", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F2F5F8;padding:3px 7px;border-radius:5px;color:#16202A;">{_esc(order["order_id"])}</span>'),
+                _spec_row("Order number", f'<span style="font-family:{_MONO};font-weight:600;">{_esc(order["order_id"])}</span>'),
             ]
             for d in item_details:
                 plain_blocks.append(
@@ -277,14 +288,14 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
                 html_rows.append(
                     _spec_row(
                         f"Adapter #{d['idx']} ({d['qty']}×)",
-                        f'<div style="margin-bottom:3px;"><strong>{_esc(d["preset_full"])}</strong> &middot; <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#1D5FD6;">{_esc(d["sub_str"])}</span></div>'
-                        f'<div style="font-size:12.5px;font-weight:500;color:#526170;line-height:1.45;">Top: {_esc(d["top_desc"])}<br>Bottom: {_esc(d["bottom_desc"])}<br>{_esc(d["wall_str"])} &middot; {d["angle"]:g}&deg; &middot; {_esc(d["stopper_label"])}</div>',
+                        f'<div style="margin-bottom:3px;"><strong>{_esc(d["preset_full"])}</strong>, <span style="font-family:{_MONO};color:#1C1F1D;">{_esc(d["sub_str"])}</span></div>'
+                        f'<div style="font-size:15px;font-weight:400;color:#4F534D;line-height:1.45;">Top: {_esc(d["top_desc"])}<br>Bottom: {_esc(d["bottom_desc"])}<br>{_esc(d["wall_str"])} / {d["angle"]:g}&deg; / {_esc(d["stopper_label"])}</div>',
                     )
                 )
             plain_items = "\n".join(plain_blocks) + f"Total quantity: {order['quantity']}x PETG\n"
-            html_rows.append(_spec_row("Subtotal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'))
+            html_rows.append(_spec_row("Subtotal", f'<span style="font-family:{_MONO};">{_esc(subtotal_str)}</span>'))
             html_rows.append(discount_row)
-            html_rows.append(_spec_row(f"Shipping ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True))
+            html_rows.append(_spec_row(f"Shipping ({settings.shop_carrier})", f'<span style="font-family:{_MONO};">{_esc(ship_str)}</span>', last=True))
             rows = "".join(html_rows)
 
         plain = (
@@ -309,9 +320,9 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             f"Questions? Reply to {settings.shop_support_email}\n"
         )
         body_html = f"""
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#FFFFFF;margin-bottom:18px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #1C1F1D;background-color:#FBFAF7;margin-bottom:18px;">
             <tr>
-              <td style="padding:14px 18px 4px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;">{"Adapter specifications" if multi else "Adapter specification"}</td>
+              <td style="padding:14px 18px 4px;font-family:{_HEAD};font-size:20px;line-height:1.2;font-weight:600;color:#1C1F1D;">{"Adapter specifications" if multi else "Adapter specification"}</td>
             </tr>
             <tr>
               <td style="padding:2px 18px 6px;">
@@ -319,27 +330,27 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
               </td>
             </tr>
             <tr>
-              <td bgcolor="#F7F9FB" style="background-color:#F7F9FB;border-top:1px solid #D8E0E8;padding:13px 18px;border-radius:0 0 10px 10px;">
+              <td bgcolor="#E5E6E1" style="background-color:#E5E6E1;border-top:1px solid #1C1F1D;padding:13px 18px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td style="font-size:14px;font-weight:700;color:#16202A;">Total paid <span style="font-weight:500;color:#526170;font-size:12.5px;">({_esc(vat_note)})</span></td>
-                    <td align="right" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:800;color:#1D5FD6;">{_esc(total_str)}</td>
+                    <td style="font-size:16px;font-weight:600;color:#1C1F1D;">Total paid <span style="font-weight:400;color:#4F534D;font-size:14px;">({_esc(vat_note)})</span></td>
+                    <td align="right" style="font-family:{_MONO};font-size:22px;font-weight:600;white-space:nowrap;color:#1C1F1D;">{_esc(total_str)}</td>
                   </tr>
                 </table>
               </td>
             </tr>
           </table>
 
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #1C1F1D;background-color:#E5E6E1;">
             <tr>
               <td style="padding:14px 18px;">
-                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Shipping address ({_esc(settings.shop_carrier)}, {_esc(country)})</div>
-                <div style="font-size:14.5px;line-height:1.55;color:#131B23;">
+                <div style="font-family:{_HEAD};font-size:20px;line-height:1.2;font-weight:600;color:#1C1F1D;margin-bottom:6px;">Shipping address ({_esc(settings.shop_carrier)}, {_esc(country)})</div>
+                <div style="font-size:16px;line-height:1.55;color:#1C1F1D;">
                   <strong>{_esc(order['customer_name'])}</strong><br>
                   {_esc(street_line)}<br>
                   {_esc(city_line)}, {_esc(country)}
                 </div>
-                <div style="margin-top:8px;font-size:13px;font-weight:600;color:#0F7A52;">{_esc(legal['lead_time'])}</div>
+                <div style="margin-top:8px;font-size:15px;font-weight:500;color:#23613A;">{_esc(legal['lead_time'])}</div>
               </td>
             </tr>
           </table>
@@ -348,9 +359,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             settings=settings,
             lang=lang,
             preheader=f"Order {order['order_id']} confirmed — custom PETG adapter{'s' if multi else ''} printed to order and shipped via {settings.shop_carrier}.",
-            badge_text="PAYMENT CONFIRMED",
-            badge_bg="#E8F6F0",
-            badge_fg="#0F7A52",
+            badge_text="Order received" if is_free else "Payment received",
             heading=f"Thank you, {order['customer_name']}!",
             lead_html=f"We have received your {'order' if is_free else 'payment'} and queued your custom PETG vacuum adapter{'s' if multi else ''} for production. You will receive another email as soon as your parcel is handed over to PostNL.",
             body_html=body_html,
@@ -369,20 +378,20 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
                 f"Materiaal & aantal: PETG, {order['quantity']}x\n"
             )
             rows = "".join([
-                _spec_row("Bestelnummer", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F2F5F8;padding:3px 7px;border-radius:5px;color:#16202A;">{_esc(order["order_id"])}</span>'),
+                _spec_row("Bestelnummer", f'<span style="font-family:{_MONO};font-weight:600;">{_esc(order["order_id"])}</span>'),
                 _spec_row("Uitvoering", _esc(d0["preset_full"])),
                 _spec_row("Bovenkant", _esc(d0["top_desc"])),
                 _spec_row("Onderkant", _esc(d0["bottom_desc"])),
-                _spec_row("Wand / hoek / stopper", _esc(f"{d0['wall_str']} · {d0['angle']:g}° · {d0['stopper_label']}")),
+                _spec_row("Wand / hoek / stopper", _esc(f"{d0['wall_str']} / {d0['angle']:g}° / {d0['stopper_label']}")),
                 _spec_row("Aantal & materiaal", _esc(f"{order['quantity']}× slagvast PETG")),
-                _spec_row("Subtotaal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'),
+                _spec_row("Subtotaal", f'<span style="font-family:{_MONO};">{_esc(subtotal_str)}</span>'),
                 discount_row,
-                _spec_row(f"Verzending ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True),
+                _spec_row(f"Verzending ({settings.shop_carrier})", f'<span style="font-family:{_MONO};">{_esc(ship_str)}</span>', last=True),
             ])
         else:
             plain_blocks = []
             html_rows = [
-                _spec_row("Bestelnummer", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:#F2F5F8;padding:3px 7px;border-radius:5px;color:#16202A;">{_esc(order["order_id"])}</span>'),
+                _spec_row("Bestelnummer", f'<span style="font-family:{_MONO};font-weight:600;">{_esc(order["order_id"])}</span>'),
             ]
             for d in item_details:
                 plain_blocks.append(
@@ -395,14 +404,14 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
                 html_rows.append(
                     _spec_row(
                         f"Adapter #{d['idx']} ({d['qty']}×)",
-                        f'<div style="margin-bottom:3px;"><strong>{_esc(d["preset_full"])}</strong> &middot; <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#1D5FD6;">{_esc(d["sub_str"])}</span></div>'
-                        f'<div style="font-size:12.5px;font-weight:500;color:#526170;line-height:1.45;">Boven: {_esc(d["top_desc"])}<br>Onder: {_esc(d["bottom_desc"])}<br>{_esc(d["wall_str"])} &middot; {d["angle"]:g}&deg; &middot; {_esc(d["stopper_label"])}</div>',
+                        f'<div style="margin-bottom:3px;"><strong>{_esc(d["preset_full"])}</strong>, <span style="font-family:{_MONO};color:#1C1F1D;">{_esc(d["sub_str"])}</span></div>'
+                        f'<div style="font-size:15px;font-weight:400;color:#4F534D;line-height:1.45;">Boven: {_esc(d["top_desc"])}<br>Onder: {_esc(d["bottom_desc"])}<br>{_esc(d["wall_str"])} / {d["angle"]:g}&deg; / {_esc(d["stopper_label"])}</div>',
                     )
                 )
             plain_items = "\n".join(plain_blocks) + f"Totaal aantal: {order['quantity']}x PETG\n"
-            html_rows.append(_spec_row("Subtotaal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'))
+            html_rows.append(_spec_row("Subtotaal", f'<span style="font-family:{_MONO};">{_esc(subtotal_str)}</span>'))
             html_rows.append(discount_row)
-            html_rows.append(_spec_row(f"Verzending ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True))
+            html_rows.append(_spec_row(f"Verzending ({settings.shop_carrier})", f'<span style="font-family:{_MONO};">{_esc(ship_str)}</span>', last=True))
             rows = "".join(html_rows)
 
         plain = (
@@ -427,9 +436,9 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             f"Vragen? Mail naar {settings.shop_support_email}\n"
         )
         body_html = f"""
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#FFFFFF;margin-bottom:18px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #1C1F1D;background-color:#FBFAF7;margin-bottom:18px;">
             <tr>
-              <td style="padding:14px 18px 4px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;">{"Specificaties van uw adapters" if multi else "Specificaties van uw adapter"}</td>
+              <td style="padding:14px 18px 4px;font-family:{_HEAD};font-size:20px;line-height:1.2;font-weight:600;color:#1C1F1D;">{"Specificaties van uw adapters" if multi else "Specificaties van uw adapter"}</td>
             </tr>
             <tr>
               <td style="padding:2px 18px 6px;">
@@ -437,27 +446,27 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
               </td>
             </tr>
             <tr>
-              <td bgcolor="#F7F9FB" style="background-color:#F7F9FB;border-top:1px solid #D8E0E8;padding:13px 18px;border-radius:0 0 10px 10px;">
+              <td bgcolor="#E5E6E1" style="background-color:#E5E6E1;border-top:1px solid #1C1F1D;padding:13px 18px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td style="font-size:14px;font-weight:700;color:#16202A;">Totaal betaald <span style="font-weight:500;color:#526170;font-size:12.5px;">({_esc(vat_note)})</span></td>
-                    <td align="right" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:800;color:#1D5FD6;">{_esc(total_str)}</td>
+                    <td style="font-size:16px;font-weight:600;color:#1C1F1D;">Totaal betaald <span style="font-weight:400;color:#4F534D;font-size:14px;">({_esc(vat_note)})</span></td>
+                    <td align="right" style="font-family:{_MONO};font-size:22px;font-weight:600;white-space:nowrap;color:#1C1F1D;">{_esc(total_str)}</td>
                   </tr>
                 </table>
               </td>
             </tr>
           </table>
 
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #1C1F1D;background-color:#E5E6E1;">
             <tr>
               <td style="padding:14px 18px;">
-                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Verzendadres ({_esc(settings.shop_carrier)}, {_esc(country)})</div>
-                <div style="font-size:14.5px;line-height:1.55;color:#131B23;">
+                <div style="font-family:{_HEAD};font-size:20px;line-height:1.2;font-weight:600;color:#1C1F1D;margin-bottom:6px;">Verzendadres ({_esc(settings.shop_carrier)}, {_esc(country)})</div>
+                <div style="font-size:16px;line-height:1.55;color:#1C1F1D;">
                   <strong>{_esc(order['customer_name'])}</strong><br>
                   {_esc(street_line)}<br>
                   {_esc(city_line)}, {_esc(country)}
                 </div>
-                <div style="margin-top:8px;font-size:13px;font-weight:600;color:#0F7A52;">{_esc(legal['lead_time'])}</div>
+                <div style="margin-top:8px;font-size:15px;font-weight:500;color:#23613A;">{_esc(legal['lead_time'])}</div>
               </td>
             </tr>
           </table>
@@ -466,9 +475,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             settings=settings,
             lang=lang,
             preheader=f"Bestelling {order['order_id']} bevestigd — professioneel op maat gemaakt in PETG en verzonden via {settings.shop_carrier}.",
-            badge_text="BETALING ONTVANGEN",
-            badge_bg="#E8F6F0",
-            badge_fg="#0F7A52",
+            badge_text="Bestelling ontvangen" if is_free else "Betaling ontvangen",
             heading=f"Bedankt voor uw bestelling, {order['customer_name']}!",
             lead_html=f"Wij hebben uw {'bestelling' if is_free else 'betaling'} ontvangen en uw op maat gemaakte PETG-stofzuigeradapter{'s staan' if multi else ' staat'} klaar voor productie. Zodra uw pakket op de post gaat, ontvangt u direct een verzendbericht.",
             body_html=body_html,
@@ -500,11 +507,11 @@ def render_posted_email(order: dict[str, Any], settings: Settings) -> tuple[str,
         )
         track_card = (
             f"""
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;margin-bottom:14px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #1C1F1D;background-color:#E5E6E1;margin-bottom:14px;">
               <tr>
                 <td style="padding:14px 18px;">
-                  <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:4px;">{_esc(settings.shop_carrier)} Track &amp; Trace</div>
-                  <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;font-weight:700;color:#16202A;">{_esc(tracking)}</div>
+                  <div style="font-family:{_HEAD};font-size:20px;line-height:1.2;font-weight:600;color:#1C1F1D;margin-bottom:4px;">{_esc(settings.shop_carrier)} Track &amp; Trace</div>
+                  <div style="font-family:{_MONO};font-size:18px;font-weight:600;color:#1C1F1D;">{_esc(tracking)}</div>
                 </td>
               </tr>
             </table>
@@ -514,19 +521,17 @@ def render_posted_email(order: dict[str, Any], settings: Settings) -> tuple[str,
         )
         body_html = f"""
           {track_card}
-          <p style="margin:0;font-size:14.5px;line-height:1.6;color:#3B4A59;">
-            Please test the fit as soon as your parcel arrives. If anything feels too tight or too loose, reply directly to this email with your order number <strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(order['order_id'])}</strong> and we will help you sort it out.
+          <p style="margin:0;font-size:16px;line-height:1.55;color:#1C1F1D;">
+            Please test the fit as soon as your parcel arrives. If anything feels too tight or too loose, reply directly to this email with your order number <strong style="font-family:{_MONO};">{_esc(order['order_id'])}</strong> and we will help you sort it out.
           </p>
         """
         html_body = _render_email_shell(
             settings=settings,
             lang=lang,
             preheader=f"Your custom adapter ({order['order_id']}) is on its way via {settings.shop_carrier}.",
-            badge_text=f"SHIPPED · {settings.shop_carrier.upper()}",
-            badge_bg="#EBF2FE",
-            badge_fg="#1D5FD6",
+            badge_text=f"Shipped with {settings.shop_carrier}",
             heading=f"Your adapter is on the way!",
-            lead_html=f"Hi {_esc(order['customer_name'])}, your custom PETG vacuum adapter (<strong style=\"font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;\">{_esc(order['order_id'])}</strong>) has been handed over to {_esc(settings.shop_carrier)}.",
+            lead_html=f"Hi {_esc(order['customer_name'])}, your custom PETG vacuum adapter (<strong style=\"font-family:{_MONO};\">{_esc(order['order_id'])}</strong>) has been handed over to {_esc(settings.shop_carrier)}.",
             body_html=body_html,
             cta_label="View order details",
             cta_url=order_url,
@@ -546,11 +551,11 @@ def render_posted_email(order: dict[str, Any], settings: Settings) -> tuple[str,
         )
         track_card = (
             f"""
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;margin-bottom:14px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #1C1F1D;background-color:#E5E6E1;margin-bottom:14px;">
               <tr>
                 <td style="padding:14px 18px;">
-                  <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:4px;">{_esc(settings.shop_carrier)} Track &amp; Trace</div>
-                  <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;font-weight:700;color:#16202A;">{_esc(tracking)}</div>
+                  <div style="font-family:{_HEAD};font-size:20px;line-height:1.2;font-weight:600;color:#1C1F1D;margin-bottom:4px;">{_esc(settings.shop_carrier)} Track &amp; Trace</div>
+                  <div style="font-family:{_MONO};font-size:18px;font-weight:600;color:#1C1F1D;">{_esc(tracking)}</div>
                 </td>
               </tr>
             </table>
@@ -560,19 +565,17 @@ def render_posted_email(order: dict[str, Any], settings: Settings) -> tuple[str,
         )
         body_html = f"""
           {track_card}
-          <p style="margin:0;font-size:14.5px;line-height:1.6;color:#3B4A59;">
-            Controleer bij ontvangst gerust direct de passing. Zit de adapter toch te strak of te ruim? Beantwoord deze e-mail met uw bestelnummer <strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(order['order_id'])}</strong>, dan lossen we het samen op.
+          <p style="margin:0;font-size:16px;line-height:1.55;color:#1C1F1D;">
+            Controleer bij ontvangst gerust direct de passing. Zit de adapter toch te strak of te ruim? Beantwoord deze e-mail met uw bestelnummer <strong style="font-family:{_MONO};">{_esc(order['order_id'])}</strong>, dan lossen we het samen op.
           </p>
         """
         html_body = _render_email_shell(
             settings=settings,
             lang=lang,
             preheader=f"Uw op maat gemaakte adapter ({order['order_id']}) is onderweg via {settings.shop_carrier}.",
-            badge_text=f"VERZONDEN · {settings.shop_carrier.upper()}",
-            badge_bg="#EBF2FE",
-            badge_fg="#1D5FD6",
+            badge_text=f"Verzonden met {settings.shop_carrier}",
             heading="Uw adapter is verzonden!",
-            lead_html=f"Beste {_esc(order['customer_name'])}, uw op maat gemaakte PETG-stofzuigeradapter (<strong style=\"font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;\">{_esc(order['order_id'])}</strong>) is aangeboden bij {_esc(settings.shop_carrier)}.",
+            lead_html=f"Beste {_esc(order['customer_name'])}, uw op maat gemaakte PETG-stofzuigeradapter (<strong style=\"font-family:{_MONO};\">{_esc(order['order_id'])}</strong>) is aangeboden bij {_esc(settings.shop_carrier)}.",
             body_html=body_html,
             cta_label="Bekijk bestelgegevens",
             cta_url=order_url,
@@ -627,8 +630,8 @@ def render_contact_confirmation_email(
     for k, v in summary_rows:
         rows_html += (
             f'<tr>'
-            f'<td style="padding:7px 0;font-size:13px;color:#526170;vertical-align:top;width:155px;">{_esc(k)}</td>'
-            f'<td style="padding:7px 0;font-size:13.5px;font-weight:600;color:#16202A;vertical-align:top;">{_esc(v)}</td>'
+            f'<td style="padding:7px 0;font-size:15px;color:#4F534D;vertical-align:top;width:36%;">{_esc(k)}</td>'
+            f'<td style="padding:7px 0;font-size:16px;font-weight:500;color:#1C1F1D;vertical-align:top;">{_esc(v)}</td>'
             f'</tr>'
         )
 
@@ -650,16 +653,16 @@ def render_contact_confirmation_email(
             f"{home_url}\n"
         )
         body_html = f"""
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;margin-bottom:14px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #1C1F1D;background-color:#E5E6E1;margin-bottom:14px;">
             <tr>
               <td style="padding:14px 18px;">
-                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Your message (#{_esc(msg_id)})</div>
+                <div style="font-family:{_HEAD};font-size:20px;line-height:1.2;font-weight:600;color:#1C1F1D;margin-bottom:6px;">Your message (#{_esc(msg_id)})</div>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{rows_html}</table>
-                <div style="margin-top:10px;padding-top:10px;border-top:1px solid #E2E8F0;font-size:14px;line-height:1.6;color:#16202A;">{msg_html_block}</div>
+                <div style="margin-top:10px;padding-top:10px;border-top:1px solid #BDBBB0;font-size:16px;line-height:1.55;color:#1C1F1D;">{msg_html_block}</div>
               </td>
             </tr>
           </table>
-          <p style="margin:0;font-size:14px;line-height:1.6;color:#3B4A59;">
+          <p style="margin:0;font-size:16px;line-height:1.55;color:#1C1F1D;">
             Want to add a photo of your vacuum port or an extra measurement? Simply reply directly to this email.
           </p>
         """
@@ -667,9 +670,7 @@ def render_contact_confirmation_email(
             settings=settings,
             lang="en",
             preheader=f"We received your contact inquiry (#{msg_id}) and will reply by email.",
-            badge_text=f"MESSAGE RECEIVED · #{msg_id}",
-            badge_bg="#E8F5EE",
-            badge_fg="#0F6B3E",
+            badge_text=f"Message #{msg_id}",
             heading="We received your message",
             lead_html=f"Hi {_esc(name)}, thank you for reaching out. We have received your inquiry and will reply to you by email.",
             body_html=body_html,
@@ -692,16 +693,16 @@ def render_contact_confirmation_email(
             f"{home_url}\n"
         )
         body_html = f"""
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;margin-bottom:14px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #1C1F1D;background-color:#E5E6E1;margin-bottom:14px;">
             <tr>
               <td style="padding:14px 18px;">
-                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:6px;">Uw bericht (#{_esc(msg_id)})</div>
+                <div style="font-family:{_HEAD};font-size:20px;line-height:1.2;font-weight:600;color:#1C1F1D;margin-bottom:6px;">Uw bericht (#{_esc(msg_id)})</div>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{rows_html}</table>
-                <div style="margin-top:10px;padding-top:10px;border-top:1px solid #E2E8F0;font-size:14px;line-height:1.6;color:#16202A;">{msg_html_block}</div>
+                <div style="margin-top:10px;padding-top:10px;border-top:1px solid #BDBBB0;font-size:16px;line-height:1.55;color:#1C1F1D;">{msg_html_block}</div>
               </td>
             </tr>
           </table>
-          <p style="margin:0;font-size:14px;line-height:1.6;color:#3B4A59;">
+          <p style="margin:0;font-size:16px;line-height:1.55;color:#1C1F1D;">
             Wilt u nog een foto van uw stofzuigeraansluiting of een extra maat meesturen? Beantwoord gerust direct deze e-mail.
           </p>
         """
@@ -709,9 +710,7 @@ def render_contact_confirmation_email(
             settings=settings,
             lang="nl",
             preheader=f"Uw bericht (#{msg_id}) is ontvangen. Wij antwoorden u per e-mail.",
-            badge_text=f"BERICHT ONTVANGEN · #{msg_id}",
-            badge_bg="#E8F5EE",
-            badge_fg="#0F6B3E",
+            badge_text=f"Bericht #{msg_id}",
             heading="We hebben uw bericht ontvangen",
             lead_html=f"Beste {_esc(name)}, bedankt voor uw bericht. Wij hebben uw aanvraag goed ontvangen en nemen per e-mail contact met u op.",
             body_html=body_html,
@@ -756,25 +755,25 @@ def render_contact_inquiry_email(
     ]
     rows_html = "".join(
         f'<tr>'
-        f'<td style="padding:6px 0;font-size:13px;color:#526170;vertical-align:top;width:155px;">{_esc(k)}</td>'
-        f'<td style="padding:6px 0;font-size:13.5px;font-weight:600;color:#16202A;vertical-align:top;">{_esc(v)}</td>'
+        f'<td style="padding:6px 0;font-size:15px;color:#4F534D;vertical-align:top;width:36%;">{_esc(k)}</td>'
+        f'<td style="padding:6px 0;font-size:16px;font-weight:500;color:#1C1F1D;vertical-align:top;">{_esc(v)}</td>'
         f'</tr>'
         for k, v in meta_rows
     )
     msg_html_block = _esc(message_text).replace("\n", "<br>")
     body_html = f"""
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#F7F9FB;margin-bottom:14px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #1C1F1D;background-color:#E5E6E1;margin-bottom:14px;">
         <tr>
           <td style="padding:14px 18px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{rows_html}</table>
           </td>
         </tr>
       </table>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D8E0E8;border-radius:10px;background-color:#FFFFFF;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #1C1F1D;background-color:#FBFAF7;">
         <tr>
           <td style="padding:16px 18px;">
-            <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#526170;margin-bottom:8px;">Inhoud van het bericht</div>
-            <div style="font-size:14.5px;line-height:1.65;color:#16202A;">{msg_html_block}</div>
+            <div style="font-family:{_HEAD};font-size:20px;line-height:1.2;font-weight:600;color:#1C1F1D;margin-bottom:8px;">Inhoud van het bericht</div>
+            <div style="font-size:16px;line-height:1.555;color:#1C1F1D;">{msg_html_block}</div>
           </td>
         </tr>
       </table>
@@ -783,9 +782,7 @@ def render_contact_inquiry_email(
         settings=settings,
         lang="nl",
         preheader=f"{msg_row['name']} ({topic_lbl}): {message_text[:90]}",
-        badge_text=f"CONTACTAANVRAAG · #{msg_id}",
-        badge_bg="#EBF2FE",
-        badge_fg="#1D5FD6",
+        badge_text=f"Contactaanvraag #{msg_id}",
         heading=f"Nieuw contactbericht van {msg_row['name']}",
         lead_html=f"Beantwoord deze e-mail direct (<strong>Reply-To</strong> staat op {_esc(msg_row['email'])}) of beheer de aanvraag in het admin-overzicht.",
         body_html=body_html,
