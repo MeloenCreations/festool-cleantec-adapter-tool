@@ -319,15 +319,26 @@ def country_name(code: str | None, lang: str = "nl", *, in_sentence: bool = Fals
     return name
 
 
+EU_COUNTRY_COUNT = 27
+
+
 def open_countries() -> dict[str, dict[str, Any]]:
     """Countries that can be ordered to now. Set "paused" in shipping.json to close one."""
     return {code: rate for code, rate in SHIPPING_COUNTRIES.items() if not rate.get("paused")}
 
 
 def shipping_area(lang: str = "nl") -> str:
-    """All shipping countries as running text, e.g. "Nederland, België en Duitsland"."""
-    names = [country_name(code, lang, in_sentence=True) for code in open_countries()]
-    return f"{', '.join(names[:-1])} {_t(lang, 'en', 'and')} {names[-1]}"
+    """All shipping countries as running text, e.g. "Nederland, België en Duitsland" or "alle EU-landen"."""
+    countries = open_countries()
+    names = [country_name(code, lang, in_sentence=True) for code in countries]
+    if sum(bool(rate.get("eu")) for rate in countries.values()) == EU_COUNTRY_COUNT:
+        others = [country_name(code, lang, in_sentence=True) for code, rate in countries.items() if not rate.get("eu")]
+        names = [_t(lang, "alle EU-landen", "all EU countries"), *others]
+    return join_names(names, lang)
+
+
+def join_names(names: list[str], lang: str = "nl") -> str:
+    return f" {_t(lang, 'en', 'and')} ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
 
 
 def shipping_for(subtotal_cents: int, country: str = HOME_COUNTRY) -> tuple[int, int]:
@@ -973,7 +984,11 @@ def validate_address(
     rate = open_countries().get(country)
     if rate is None:
         errors.append(
-            _t(lang, f"Wij verzenden alleen naar {shipping_area(lang)}.", f"We only ship to {shipping_area(lang)}.")
+            _t(
+                lang,
+                f"Wij verzenden nog niet naar dit land, wel naar {shipping_area(lang)}.",
+                f"We do not ship to this country yet. We ship to {shipping_area(lang)}.",
+            )
         )
     if not customer_name.strip():
         errors.append(_t(lang, "Vul uw naam in.", "Enter your name."))

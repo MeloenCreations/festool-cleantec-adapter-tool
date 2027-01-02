@@ -4,6 +4,7 @@
       "nl": "Nederland",
       "en": "Netherlands"
     },
+    "eu": true,
     "shipping_cents": 695,
     "free_from_cents": 4500,
     "postcode_pattern": "^\\d{4}\\s?[A-Za-z]{2}$",
@@ -15,6 +16,7 @@
       "nl": "België",
       "en": "Belgium"
     },
+    "eu": true,
     "shipping_cents": 1095,
     "free_from_cents": 7500,
     "postcode_pattern": "^[1-9]\\d{3}$",
@@ -26,6 +28,7 @@
       "nl": "Duitsland",
       "en": "Germany"
     },
+    "eu": true,
     "shipping_cents": 1095,
     "free_from_cents": 7500,
     "postcode_pattern": "^(?!27498|78266)\\d{5}$",
@@ -37,6 +40,7 @@
       "nl": "Frankrijk",
       "en": "France"
     },
+    "eu": true,
     "shipping_cents": 1095,
     "free_from_cents": 7500,
     "postcode_pattern": "^(?!97|98[1-9])\\d{5}$",
@@ -49,6 +53,7 @@
       "nl": "Luxemburg",
       "en": "Luxembourg"
     },
+    "eu": true,
     "shipping_cents": 1095,
     "free_from_cents": 7500,
     "postcode_pattern": "^([Ll]-?\\s?)?\\d{4}$",
@@ -61,6 +66,7 @@
       "nl": "Oostenrijk",
       "en": "Austria"
     },
+    "eu": true,
     "shipping_cents": 1395,
     "free_from_cents": 7500,
     "postcode_pattern": "^[1-9]\\d{3}$",
@@ -72,6 +78,7 @@
       "nl": "Denemarken",
       "en": "Denmark"
     },
+    "eu": true,
     "shipping_cents": 1395,
     "free_from_cents": 7500,
     "postcode_pattern": "^(?!39)\\d{4}$",
@@ -83,6 +90,7 @@
       "nl": "Italië",
       "en": "Italy"
     },
+    "eu": true,
     "shipping_cents": 1395,
     "free_from_cents": 7500,
     "postcode_pattern": "^(?!4789|00120|23041|22061)\\d{5}$",
@@ -94,6 +102,7 @@
       "nl": "Polen",
       "en": "Poland"
     },
+    "eu": true,
     "shipping_cents": 1395,
     "free_from_cents": 7500,
     "postcode_pattern": "^\\d{2}-?\\d{3}$",
@@ -105,6 +114,7 @@
       "nl": "Spanje",
       "en": "Spain"
     },
+    "eu": true,
     "shipping_cents": 1395,
     "free_from_cents": 7500,
     "postcode_pattern": "^(?!35|38|51|52)(0[1-9]|[1-4]\\d|50)\\d{3}$",
@@ -116,10 +126,205 @@
       "nl": "Zweden",
       "en": "Sweden"
     },
+    "eu": true,
     "shipping_cents": 1395,
     "free_from_cents": 7500,
     "postcode_pattern": "^\\d{3}\\s?\\d{2}$",
     "postcode_example": "111 20",
+    "house_example": "14"
+  },
+  "PT": {
+    "name": {
+      "nl": "Portugal",
+      "en": "Portugal"
+    },
+    "eu": true,
+    "shipping_cents": 1495,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^\\d{4}[-\\s]?\\d{3}$",
+    "postcode_example": "1000-001",
+    "house_example": "14"
+  },
+  "IE": {
+    "name": {
+      "nl": "Ierland",
+      "en": "Ireland"
+    },
+    "eu": true,
+    "shipping_cents": 1495,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^([AC-FHKNPRTV-Y]\\d{2}|D6W)\\s?[0-9AC-FHKNPRTV-Y]{4}$",
+    "postcode_example": "D02 X285",
+    "house_example": "14 / Rose Cottage",
+    "number_first": true
+  },
+  "FI": {
+    "name": {
+      "nl": "Finland",
+      "en": "Finland"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^(?!22)\\d{5}$",
+    "postcode_example": "00100",
+    "house_example": "14 A 3"
+  },
+  "CZ": {
+    "name": {
+      "nl": "Tsjechië",
+      "en": "Czechia"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^\\d{3}\\s?\\d{2}$",
+    "postcode_example": "110 00",
+    "house_example": "14/2"
+  },
+  "SK": {
+    "name": {
+      "nl": "Slowakije",
+      "en": "Slovakia"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^\\d{3}\\s?\\d{2}$",
+    "postcode_example": "811 01",
+    "house_example": "14"
+  },
+  "SI": {
+    "name": {
+      "nl": "Slovenië",
+      "en": "Slovenia"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^(SI[-\\s]?)?\\d{4}$",
+    "postcode_example": "1000",
+    "house_example": "14"
+  },
+  "HU": {
+    "name": {
+      "nl": "Hongarije",
+      "en": "Hungary"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^\\d{4}$",
+    "postcode_example": "1051",
+    "house_example": "14"
+  },
+  "HR": {
+    "name": {
+      "nl": "Kroatië",
+      "en": "Croatia"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^(HR[-\\s]?)?\\d{5}$",
+    "postcode_example": "10000",
+    "house_example": "14"
+  },
+  "RO": {
+    "name": {
+      "nl": "Roemenië",
+      "en": "Romania"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^\\d{6}$",
+    "postcode_example": "010011",
+    "house_example": "14, ap. 3"
+  },
+  "BG": {
+    "name": {
+      "nl": "Bulgarije",
+      "en": "Bulgaria"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^\\d{4}$",
+    "postcode_example": "1000",
+    "house_example": "14"
+  },
+  "GR": {
+    "name": {
+      "nl": "Griekenland",
+      "en": "Greece"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^(?!630\\s?8[67])\\d{3}\\s?\\d{2}$",
+    "postcode_example": "105 57",
+    "house_example": "14"
+  },
+  "EE": {
+    "name": {
+      "nl": "Estland",
+      "en": "Estonia"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^\\d{5}$",
+    "postcode_example": "10111",
+    "house_example": "14-3"
+  },
+  "LV": {
+    "name": {
+      "nl": "Letland",
+      "en": "Latvia"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^(LV[-\\s]?)?\\d{4}$",
+    "postcode_example": "LV-1010",
+    "house_example": "14-3"
+  },
+  "LT": {
+    "name": {
+      "nl": "Litouwen",
+      "en": "Lithuania"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^(LT[-\\s]?)?\\d{5}$",
+    "postcode_example": "LT-01100",
+    "house_example": "14-3"
+  },
+  "MT": {
+    "name": {
+      "nl": "Malta",
+      "en": "Malta"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^[A-Z]{3}\\s?\\d{4}$",
+    "postcode_example": "VLT 1117",
+    "house_example": "14",
+    "number_first": true
+  },
+  "CY": {
+    "name": {
+      "nl": "Cyprus",
+      "en": "Cyprus"
+    },
+    "eu": true,
+    "shipping_cents": 1695,
+    "free_from_cents": 10000,
+    "postcode_pattern": "^(?!99)\\d{4}$",
+    "postcode_example": "1010",
     "house_example": "14"
   },
   "GB": {
@@ -149,7 +354,60 @@
     "vat_percent": 0,
     "number_first": true,
     "needs_state": true,
-    "states": ["AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "PR"],
+    "states": [
+      "AL",
+      "AK",
+      "AZ",
+      "AR",
+      "CA",
+      "CO",
+      "CT",
+      "DE",
+      "DC",
+      "FL",
+      "GA",
+      "HI",
+      "ID",
+      "IL",
+      "IN",
+      "IA",
+      "KS",
+      "KY",
+      "LA",
+      "ME",
+      "MD",
+      "MA",
+      "MI",
+      "MN",
+      "MS",
+      "MO",
+      "MT",
+      "NE",
+      "NV",
+      "NH",
+      "NJ",
+      "NM",
+      "NY",
+      "NC",
+      "ND",
+      "OH",
+      "OK",
+      "OR",
+      "PA",
+      "RI",
+      "SC",
+      "SD",
+      "TN",
+      "TX",
+      "UT",
+      "VT",
+      "VA",
+      "WA",
+      "WV",
+      "WI",
+      "WY",
+      "PR"
+    ],
     "postcode_pattern": "^\\d{5}(-\\d{4})?$",
     "postcode_example": "78701",
     "house_example": "1400"

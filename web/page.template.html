@@ -2130,8 +2130,11 @@ ___SEO_HEAD___
       return (inSentence && article[code] || "") + name;
     }
     function shippingArea() {
-      const names = Object.keys(SHIPPING).map((code) => countryName(code, true));
-      return `${names.slice(0, -1).join(", ")} ${COPY[appState.lang].and} ${names[names.length - 1]}`;
+      const codes = Object.keys(SHIPPING), others = codes.filter((code) => !SHIPPING[code].eu);
+      const allEu = codes.length - others.length === 27;
+      const names = (allEu ? others : codes).map((code) => countryName(code, true));
+      if (allEu) names.unshift(appState.lang === "en" ? "all EU countries" : "alle EU-landen");
+      return [names.slice(0, -1).join(", "), names[names.length - 1]].filter(Boolean).join(` ${COPY[appState.lang].and} `);
     }
     function alsoShipsText() {
       const c = COPY[appState.lang], others = Object.keys(SHIPPING).filter((code) => code !== appState.country);
@@ -2885,7 +2888,8 @@ ___SEO_HEAD___
       set("t-cart-heading", c.cartHeading);
       set("t-checkout-title", c.checkoutTitle); set("t-c-country", c.cCountry);
       const countrySel = document.getElementById("c-country");
-      countrySel.innerHTML = Object.keys(SHIPPING).map((code) => `<option value="${code}">${escHtml(countryName(code))}</option>`).join("");
+      const byName = Object.keys(SHIPPING).sort((a, b) => (b === "NL") - (a === "NL") || countryName(a).localeCompare(countryName(b), appState.lang));
+      countrySel.innerHTML = byName.map((code) => `<option value="${code}">${escHtml(countryName(code))}</option>`).join("");
       countrySel.value = appState.country;
       setAddressExamples();
       set("t-c-name", c.cName); set("t-c-email", c.cEmail);
