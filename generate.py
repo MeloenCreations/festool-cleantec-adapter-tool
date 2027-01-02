@@ -34,6 +34,8 @@ SHIPPING_PLACEHOLDER = "___SHIPPING_JSON___"
 BASE_PREFIX_PLACEHOLDER = "___BASE_PREFIX___"
 SEO_HEAD_PLACEHOLDER = "___SEO_HEAD___"
 HTML_LANG_PLACEHOLDER = "___HTML_LANG___"
+LANGUAGE_MENU_PLACEHOLDER = "___LANGUAGE_MENU___"
+LANGUAGE_MENU_CSS_PLACEHOLDER = "___LANGUAGE_MENU_CSS___"
 PRESETS_PATH = ROOT / "presets.json"
 SHIPPING_PATH = ROOT / "shipping.json"
 DEFAULT_SELLER = {
@@ -702,6 +704,14 @@ def build_page(
         page = page.replace(HTML_LANG_PLACEHOLDER, norm_lang)
     if BASE_PREFIX_PLACEHOLDER in page:
         page = page.replace(BASE_PREFIX_PLACEHOLDER, path_prefix.rstrip("/"))
+    if LANGUAGE_MENU_PLACEHOLDER in page:
+        from shop import language_menu
+        from shop.config import home_path
+
+        base = path_prefix.rstrip("/")
+        menu = language_menu.render(lang=norm_lang, base=base, href=lambda code: f"{base}{home_path(code)}")
+        page = page.replace(LANGUAGE_MENU_PLACEHOLDER, menu)
+        page = page.replace(LANGUAGE_MENU_CSS_PLACEHOLDER, language_menu.CSS.strip("\n"))
     if SEO_HEAD_PLACEHOLDER in page:
         from shop.seo import build_homepage_seo_head
 

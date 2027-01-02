@@ -408,8 +408,7 @@ def _render_shell(
       settings=settings,
       lang=lang,
       active="contact" if active_slug == "contact" else "",
-      switch_nl_href=f"{base}{current_path}?lang=nl",
-      switch_en_href=f"{base}{current_path}?lang=en",
+      page_path=current_path,
   )}
   <main>
     <nav class="doc-nav" aria-label="Shop info">{nav_html}</nav>
@@ -607,6 +606,17 @@ def render_contact_page(settings: Settings, raw_lang: str | None = "en") -> str:
         const btn = document.getElementById("cf-submit");
         const okBox = document.getElementById("cf-ok");
         const errBox = document.getElementById("cf-err");
+        // A language switch reloads this page: take along what was already typed, once
+        const KEY = "vacuum_contact_switch";
+        const typed = () => [...form.elements].filter((el) => el.id && el.name && el.id !== "cf-website");
+        try {{
+          const saved = JSON.parse(sessionStorage.getItem(KEY) || "{{}}");
+          sessionStorage.removeItem(KEY);
+          typed().forEach((el) => {{ if (saved[el.id]) el.value = saved[el.id]; }});
+        }} catch (_) {{}}
+        document.querySelectorAll("#lang-menu a[data-lang]").forEach((a) => a.addEventListener("click", () => {{
+          try {{ sessionStorage.setItem(KEY, JSON.stringify(Object.fromEntries(typed().map((el) => [el.id, el.value])))); }} catch (_) {{}}
+        }}));
         form.addEventListener("submit", async (e) => {{
           e.preventDefault();
           okBox.hidden = true;

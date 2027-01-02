@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 from typing import Any
 
-from shop import domain
+from shop import domain, language_menu
 from shop.config import Settings, home_path
 
 
@@ -156,7 +156,7 @@ CHROME_CSS = """
     .va-mobile-drawer { right: -20px; top: calc(100% + 8px); }
     .va-footer { padding: 28px 20px 36px; }
   }
-"""
+""" + language_menu.CSS
 
 
 def render_font_links(base: str) -> str:
@@ -176,18 +176,19 @@ def render_site_header(
     settings: Settings,
     lang: str,
     active: str = "",
-    switch_nl_href: str | None = None,
-    switch_en_href: str | None = None,
+    page_path: str = "/",
     show_language: bool = True,
 ) -> str:
     nl = lang != "en"
     base = settings.external_path_prefix
-    other_href = switch_en_href if nl else switch_nl_href
-    if not other_href:
-        other_href = f"{base}/?lang={'en' if nl else 'nl'}"
-    other_label = "English" if nl else "Nederlands"
     # An order page has one language, the order's, so there is nothing to switch to
-    language_link = f'<a href="{_esc(other_href)}">{_esc(other_label)}</a>' if show_language else ""
+    language_dropdown = (
+        language_menu.render(
+            lang="nl" if nl else "en", base=base, href=lambda code: f"{base}{page_path}?lang={code}"
+        )
+        if show_language
+        else ""
+    )
     nav_items = [
         ("adapters", f"{base}/adapters?lang={lang}", "Alle adapters" if nl else "All adapters"),
         ("meetgids", f"{base}/meetgids?lang={lang}", "Meetgids" if nl else "Measuring guide"),
@@ -210,8 +211,8 @@ def render_site_header(
     <nav class="va-desktop-nav" aria-label="{"Hoofdnavigatie" if nl else "Main navigation"}">
       {desktop_links}
     </nav>
+    {language_dropdown}
     <div class="va-header-right">
-      {language_link}
       <a href="{_esc(home_href)}#samenstellen">{_esc(cart_lbl)}</a>
     </div>
     <details class="va-mobile-menu" id="va-mobile-menu">
@@ -219,7 +220,6 @@ def render_site_header(
       <nav class="va-mobile-drawer" aria-label="{"Mobiel menu" if nl else "Mobile menu"}">
         {mobile_links}
         <a href="{_esc(home_href)}#samenstellen">{_esc(cart_lbl)}</a>
-        {language_link}
       </nav>
     </details>
   </header>

@@ -436,8 +436,7 @@ def _render_blog_shell(
       settings=settings,
       lang=lang,
       active="blog",
-      switch_nl_href=f"{base}{path_without_query}?lang=nl",
-      switch_en_href=f"{base}{path_without_query}?lang=en",
+      page_path=path_without_query,
   )}
 
   <main class="{"is-article" if og_type == "article" else ""}">

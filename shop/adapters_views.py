@@ -867,8 +867,7 @@ def render_adapters_directory(
       settings=settings,
       lang=lang,
       active="adapters",
-      switch_nl_href=f"{base}/adapters?lang=nl",
-      switch_en_href=f"{base}/adapters?lang=en",
+      page_path="/adapters",
   )}
 
   <section class="hero">

@@ -361,8 +361,7 @@ def render_measuring_guide_page(settings: Settings, raw_lang: str | None = "en")
       settings=settings,
       lang=lang,
       active="meetgids",
-      switch_nl_href=f"{base}/meetgids?lang=nl",
-      switch_en_href=f"{base}/meetgids?lang=en",
+      page_path="/meetgids",
   )}
   <section class="guide-hero">
     <h1>{_esc(h1)}</h1>

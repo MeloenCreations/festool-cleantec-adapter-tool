@@ -99,7 +99,7 @@ python3 generate.py --top dyson --diameter 32 --measurement inner --optimize-pri
 
 ### Language
 
-Pages are English unless the URL has `?lang=nl`; the browser language is not used. In `web/page.template.html`, write visible markup text as `[[Dutch||English]]` so the first HTML is already in the right language, and keep it in step with `COPY` in the page script.
+The dropdown in the header lists the languages in `shop/language_menu.py`, with their flags in `static/flags/`; another language also needs its own texts. Pages are English unless the URL has `?lang=nl`; the browser language is not used. In `web/page.template.html`, write visible markup text as `[[Dutch||English]]` so the first HTML is already in the right language, and keep it in step with `COPY` in the page script.
 
 ## Running Tests
 

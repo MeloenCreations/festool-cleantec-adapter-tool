@@ -267,6 +267,23 @@ class ShopEndToEndTests(unittest.TestCase):
         for page in (english, dutch):
             self.assertNotRegex(page.split('<script type="application/json"')[0], r"\[\[|\|\|")
 
+    def test_header_has_one_language_dropdown_that_stays_on_the_page(self) -> None:
+        for path in ("/", "/adapters", "/meetgids", "/blog", "/contact", "/voorwaarden", "/retour-en-pasgarantie", "/privacy"):
+            for lang, label in (("en", "Language: English"), ("nl", "Taal: Nederlands")):
+                text = self.client.get(f"/vacuum{path}?lang={lang}").text
+                self.assertEqual(text.count('id="lang-menu"'), 1, path)
+                menu = text.split('id="lang-menu"')[1].split("</details>")[0]
+                self.assertIn(f'<summary aria-label="{label}"', menu, path)
+                self.assertRegex(menu, rf'data-lang="{lang}"[^>]* aria-current="true"')
+                self.assertEqual(menu.count("aria-current"), 1, path)
+                en_href = "/vacuum/" if path == "/" else f"/vacuum{path}?lang=en"
+                self.assertIn(f'href="{en_href}" data-lang="en"', menu)
+                self.assertIn(f'href="/vacuum{path}?lang=nl" data-lang="nl"', menu)
+        for flag in ("gb", "nl"):
+            resp = self.client.get(f"/vacuum/static/flags/{flag}.svg")
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn("image/svg+xml", resp.headers["content-type"])
+
     def test_checkout_page_checks_fields_with_the_server_rules(self) -> None:
         page = self.client.get("/vacuum/").text
         self.assertIn(f'"c-email": (v) => /{domain.EMAIL_RE.pattern}/.test(v)', page)
