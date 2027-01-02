@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 from typing import Any
 
-from shop.config import Settings
+from shop.config import Settings, home_path
 
 
 def _esc(val: Any) -> str:
@@ -198,7 +198,7 @@ def render_site_header(
         f'<a href="{_esc(href)}" class="{"active" if active == key else ""}">{_esc(lbl)}</a>'
         for key, href, lbl in nav_items
     )
-    home_href = f"{base}/{'?lang=en' if not nl else ''}"
+    home_href = f"{base}{home_path(lang)}"
     cart_lbl = "Configurator" if nl else "Builder"
     return f"""
   <header class="va-header">
