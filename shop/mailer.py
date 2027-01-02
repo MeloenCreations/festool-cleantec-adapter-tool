@@ -193,6 +193,17 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
         if order["shipping_cents"] == 0
         else domain.format_eur(order["shipping_cents"], lang)
     )
+    discount = domain.discount_summary(order, lang)
+    discount_plain = f"{discount[0]}: {discount[1]}\n" if discount else ""
+    discount_row = (
+        _spec_row(
+            discount[0],
+            f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(discount[1])}</span>',
+        )
+        if discount
+        else ""
+    )
+    is_free = order["total_cents"] == 0
     order_url = settings.absolute_url(f"/orders/{order['order_id']}?token={order['public_token']}")
 
     seller_bits = [f"{settings.shop_company_name} ({settings.shop_owner_name})", settings.shop_address]
@@ -246,6 +257,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
                 _spec_row("Wall / bend / stopper", _esc(f"{d0['wall_str']} · {d0['angle']:g}° · {d0['stopper_label']}")),
                 _spec_row("Quantity & material", _esc(f"{order['quantity']}× industrial PETG")),
                 _spec_row("Subtotal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'),
+                discount_row,
                 _spec_row(f"Shipping ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True),
             ])
         else:
@@ -270,15 +282,17 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
                 )
             plain_items = "\n".join(plain_blocks) + f"Total quantity: {order['quantity']}x PETG\n"
             html_rows.append(_spec_row("Subtotal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'))
+            html_rows.append(discount_row)
             html_rows.append(_spec_row(f"Shipping ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True))
             rows = "".join(html_rows)
 
         plain = (
             f"Hi {order['customer_name']},\n\n"
-            f"Thank you for your order! We have received your payment and queued your custom PETG adapter{'s' if multi else ''} for production.\n\n"
+            f"Thank you for your order! We have received your {'order' if is_free else 'payment'} and queued your custom PETG adapter{'s' if multi else ''} for production.\n\n"
             f"Order ID: {order['order_id']}\n"
             f"{plain_items}"
             f"Subtotal: {subtotal_str}\n"
+            f"{discount_plain}"
             f"Shipping ({settings.shop_carrier}, NL): {ship_str}\n"
             f"Total paid: {total_str} (incl. 21% VAT: {vat_str})\n\n"
             f"Shipping address:\n"
@@ -337,7 +351,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             badge_bg="#E8F6F0",
             badge_fg="#0F7A52",
             heading=f"Thank you, {order['customer_name']}!",
-            lead_html=f"We have received your iDEAL payment and queued your custom PETG vacuum adapter{'s' if multi else ''} for production. You will receive another email as soon as your parcel is handed over to PostNL.",
+            lead_html=f"We have received your {'order' if is_free else 'iDEAL payment'} and queued your custom PETG vacuum adapter{'s' if multi else ''} for production. You will receive another email as soon as your parcel is handed over to PostNL.",
             body_html=body_html,
             cta_label="View order & reopen configuration",
             cta_url=order_url,
@@ -361,6 +375,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
                 _spec_row("Wand / hoek / stopper", _esc(f"{d0['wall_str']} · {d0['angle']:g}° · {d0['stopper_label']}")),
                 _spec_row("Aantal & materiaal", _esc(f"{order['quantity']}× slagvast PETG")),
                 _spec_row("Subtotaal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'),
+                discount_row,
                 _spec_row(f"Verzending ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True),
             ])
         else:
@@ -385,15 +400,17 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
                 )
             plain_items = "\n".join(plain_blocks) + f"Totaal aantal: {order['quantity']}x PETG\n"
             html_rows.append(_spec_row("Subtotaal", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(subtotal_str)}</span>'))
+            html_rows.append(discount_row)
             html_rows.append(_spec_row(f"Verzending ({settings.shop_carrier})", f'<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">{_esc(ship_str)}</span>', last=True))
             rows = "".join(html_rows)
 
         plain = (
             f"Beste {order['customer_name']},\n\n"
-            f"Bedankt voor uw bestelling! Wij hebben uw betaling ontvangen en uw PETG-adapter{'s staan' if multi else ' staat'} klaar voor productie.\n\n"
+            f"Bedankt voor uw bestelling! Wij hebben uw {'bestelling' if is_free else 'betaling'} ontvangen en uw PETG-adapter{'s staan' if multi else ' staat'} klaar voor productie.\n\n"
             f"Bestelnummer: {order['order_id']}\n"
             f"{plain_items}"
             f"Subtotaal: {subtotal_str}\n"
+            f"{discount_plain}"
             f"Verzending ({settings.shop_carrier}, NL): {ship_str}\n"
             f"Totaal betaald: {total_str} (incl. 21% btw: {vat_str})\n\n"
             f"Verzendadres:\n"
@@ -452,7 +469,7 @@ def render_confirmation_email(order: dict[str, Any], settings: Settings) -> tupl
             badge_bg="#E8F6F0",
             badge_fg="#0F7A52",
             heading=f"Bedankt voor uw bestelling, {order['customer_name']}!",
-            lead_html=f"Wij hebben uw iDEAL-betaling ontvangen en uw op maat gemaakte PETG-stofzuigeradapter{'s staan' if multi else ' staat'} klaar voor productie. Zodra uw pakket op de post gaat, ontvangt u direct een verzendbericht.",
+            lead_html=f"Wij hebben uw {'bestelling' if is_free else 'iDEAL-betaling'} ontvangen en uw op maat gemaakte PETG-stofzuigeradapter{'s staan' if multi else ' staat'} klaar voor productie. Zodra uw pakket op de post gaat, ontvangt u direct een verzendbericht.",
             body_html=body_html,
             cta_label="Bekijk bestelling & open configuratie",
             cta_url=order_url,
@@ -886,6 +903,8 @@ class Mailer:
             return "skipped"
         items = domain.order_items(order)
         total_str = domain.format_eur(order["total_cents"], "nl")
+        discount = domain.discount_summary(order, "nl")
+        discount_note = f" ({discount[0]}: {discount[1]})" if discount else ""
         admin_url = self.settings.absolute_url("/admin")
         subject = f"Nieuwe betaalde bestelling: {order['order_id']} ({total_str})"
         item_lines = []
@@ -900,7 +919,7 @@ class Mailer:
             f"Klant: {order['customer_name']} ({order['customer_email']})\n"
             f"Adres: {order['street']} {order['house_number']}, {order['postal_code']} {order['city']}\n"
             + "\n".join(item_lines)
-            + f"\nAantal & materiaal: {order['quantity']}x PETG ({len(items)} ontwerp{'en' if len(items) > 1 else ''}) | Totaal: {total_str}\n\n"
+            + f"\nAantal & materiaal: {order['quantity']}x PETG ({len(items)} ontwerp{'en' if len(items) > 1 else ''}) | Totaal: {total_str}{discount_note}\n\n"
             f"Open werkplaats-admin voor STL & pakbon:\n{admin_url}\n"
         )
         return await self.send(to_email=target, subject=subject, body=body)

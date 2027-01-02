@@ -866,6 +866,10 @@
     .checkout-seller-bar { font-size: 14px; color: var(--ink-2); }
     .addr-status { font-size: 14px; color: var(--ink-2); }
     .addr-status.ok { color: var(--green); font-weight: 600; }
+    .addr-status.err { color: var(--ink); border-left: 3px solid var(--orange); padding-left: 8px; }
+    .discount-row { display: flex; gap: 10px; }
+    .discount-row .text-input { flex: 1 1 0; min-width: 0; text-transform: uppercase; }
+    .discount-row .btn-secondary-ink { flex: none; }
     .terms-check {
       display: flex;
       align-items: flex-start;
@@ -1471,6 +1475,14 @@
           <!-- Checkout Box (preserved localStorage vacuum_checkout_v1 + PDOK + Terms checkbox) -->
           <section class="checkout-panel" id="checkout-box" hidden aria-labelledby="t-checkout-title">
             <div class="checkout-summary" id="checkout-summary"></div>
+            <form class="field-stack" id="discount-form" novalidate>
+              <label for="c-discount" id="t-c-discount">Kortingscode</label>
+              <div class="discount-row">
+                <input id="c-discount" class="text-input" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="discount-status">
+                <button type="submit" class="btn-secondary-ink" id="btn-discount">Toepassen</button>
+              </div>
+              <div class="addr-status" id="discount-status" role="status" hidden></div>
+            </form>
             <div class="checkout-nl-banner" id="checkout-nl-banner"></div>
             <div class="checkout-seller-bar" id="checkout-seller-bar"></div>
             <h4 id="t-checkout-title">Verzendgegevens (Nederland)</h4>
@@ -2121,6 +2133,12 @@
         termsErr: "Vink eerst aan dat u akkoord gaat met de voorwaarden, pasgarantie en privacyverklaring.",
         submitOrder: (tot) => `Afrekenen (€${tot}) met iDEAL`,
         submitting: "Betaling voorbereiden bij Mollie...",
+        dLabel: "Kortingscode", dApply: "Toepassen", dRemove: "Verwijderen", dBusy: "Controleren...",
+        dOk: (code) => `Code ${code} is toegepast.`, dEmpty: "Vul eerst een kortingscode in.",
+        dMin: (min) => `Deze kortingscode geldt vanaf €${min} aan adapters.`,
+        dShipFree: "De verzending is al gratis, u heeft deze code nu niet nodig.",
+        dErr: "De code kon niet worden gecontroleerd. Probeer het opnieuw.",
+        sumDiscount: (code) => `Kortingscode ${code}`, sumDiscountShip: "Gratis verzending",
         sumTitle: "Overzicht van uw bestelling", sumVac: "Stofzuigerkant", sumMac: "Machinekant",
         sumOpts: "Uitvoering", sumQty: "Aantal & materiaal", sumSub: "Subtotaal",
         sumShip: "Verzending (PostNL, NL)", sumFree: "Gratis", sumTot: "Totaal (incl. 21% btw)",
@@ -2225,6 +2243,12 @@
         termsErr: "Please confirm you agree to the terms, fit guarantee, and privacy policy before paying.",
         submitOrder: (tot) => `Pay €${tot} with iDEAL`,
         submitting: "Starting Mollie payment...",
+        dLabel: "Discount code", dApply: "Apply", dRemove: "Remove", dBusy: "Checking...",
+        dOk: (code) => `Code ${code} applied.`, dEmpty: "Enter a discount code first.",
+        dMin: (min) => `This discount code applies from €${min} of adapters.`,
+        dShipFree: "Shipping is already free, so you do not need this code now.",
+        dErr: "The code could not be checked. Please try again.",
+        sumDiscount: (code) => `Discount code ${code}`, sumDiscountShip: "Free shipping",
         sumTitle: "Order summary", sumVac: "Vacuum end", sumMac: "Tool end",
         sumOpts: "Options", sumQty: "Quantity & material", sumSub: "Subtotal",
         sumShip: "Shipping (PostNL, NL)", sumFree: "Free", sumTot: "Total (incl. 21% VAT)",
@@ -2287,6 +2311,9 @@
       editingCartId: null,
       justAdded: false,
       checkoutOpen: false,
+      discount: null,
+      discountError: "",
+      discountBusy: false,
       stlBusy: false,
       orderBusy: false,
     };
@@ -2335,6 +2362,7 @@
     // Preserved storage keys
     const CART_KEY = "vacuum_cart_v1";
     const CHECKOUT_KEY = "vacuum_checkout_v1";
+    const DISCOUNT_KEY = "vacuum_discount_v1";
     const VISITOR_KEY = "vacuum_visitor_v1";
     const SESSION_KEY = "vacuum_session_v1";
     const CHECKOUT_FIELDS = [
@@ -2472,6 +2500,29 @@
       if (cfg.top_style !== "tube") skip.push("top_diameter", "top_measurement", "top_length");
       return appState.cart.find((it) => Object.keys(cfg).every((k) => skip.includes(k) || it.config[k] === cfg[k]));
     }
+    // Mirrors apply_discount() in shop/domain.py; the server checks the code again on ordering.
+    function applyDiscount(totals) {
+      const d = appState.discount, c = COPY[appState.lang];
+      const out = { ...totals, discount: 0, discountCode: "", discountMsg: "" };
+      if (!d || totals.subtotal === 0) return out;
+      if (totals.subtotal < d.min_subtotal_cents) return { ...out, discountMsg: c.dMin(fmtEur(d.min_subtotal_cents)) };
+      if (d.kind === "shipping") {
+        if (totals.shipping === 0) return { ...out, discountMsg: c.dShipFree };
+        out.shipping = 0;
+      } else {
+        out.discount = d.kind === "percent"
+          ? Math.floor((totals.subtotal * d.value + 50) / 100)
+          : Math.min(d.value, totals.subtotal);
+      }
+      out.discountCode = d.code;
+      out.totalCents = out.subtotal - out.discount + out.shipping;
+      return out;
+    }
+    function discountRowHtml(t) {
+      const c = COPY[appState.lang];
+      if (!t.discountCode) return "";
+      return `<div class="cs-row"><span>${escHtml(c.sumDiscount(t.discountCode))}</span><strong>${t.discount ? "−€" + fmtEur(t.discount) : escHtml(c.sumDiscountShip)}</strong></div>`;
+    }
     function calcCartTotals() {
       let subtotal = 0, totalQty = 0;
       const items = appState.cart.map((it) => {
@@ -2481,7 +2532,7 @@
         return { ...it, pricing };
       });
       const shipping = (subtotal === 0 || subtotal >= 4500) ? 0 : 695;
-      return { items, totalQty, subtotal, shipping, totalCents: subtotal + shipping, remFree: subtotal === 0 ? 4500 : Math.max(0, 4500 - subtotal) };
+      return applyDiscount({ items, totalQty, subtotal, shipping, totalCents: subtotal + shipping, remFree: subtotal === 0 ? 4500 : Math.max(0, 4500 - subtotal) });
     }
 
     function describe() {
@@ -3160,6 +3211,20 @@
       return `${fmtLocal(cfg.bottom_diameter, 1)} mm (${cfg.bottom_measurement === "inner" ? (nl ? "eroverheen" : "slides over") : (nl ? "erin" : "slides in")}, ${fmtLocal(cfg.bottom_length, 0)} mm)`;
     }
 
+    function renderDiscountField(due) {
+      const c = COPY[appState.lang], inp = document.getElementById("c-discount");
+      const btn = document.getElementById("btn-discount"), st = document.getElementById("discount-status");
+      document.getElementById("t-c-discount").textContent = c.dLabel;
+      inp.readOnly = Boolean(appState.discount) || appState.discountBusy;
+      if (appState.discount) inp.value = appState.discount.code;
+      btn.textContent = appState.discountBusy ? c.dBusy : (appState.discount ? c.dRemove : c.dApply);
+      btn.disabled = appState.discountBusy;
+      const msg = appState.discountError || due.discountMsg;
+      st.hidden = !msg && !due.discountCode;
+      st.className = `addr-status ${msg ? "err" : "ok"}`;
+      st.textContent = msg || (due.discountCode ? c.dOk(due.discountCode) : "");
+    }
+
     function renderCartAndCheckout(spec) {
       const c = COPY[appState.lang];
       const cart = calcCartTotals();
@@ -3199,6 +3264,7 @@
         document.getElementById("cart-shipping-line").textContent = cart.shipping === 0 ? c.shipFree : c.shipPaid(fmtEur(cart.remFree));
         document.getElementById("cart-totals").innerHTML = `
           <div class="cs-row"><span>${escHtml(c.sumSub)}</span><strong>€${fmtEur(cart.subtotal)}</strong></div>
+          ${discountRowHtml(cart)}
           <div class="cs-row"><span>${escHtml(c.sumShip)}</span><strong>${cart.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(cart.shipping)}</strong></div>
           <div class="cs-row cs-total"><span>${escHtml(c.sumTot)}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>
         `;
@@ -3211,22 +3277,25 @@
         const sumEl = document.getElementById("checkout-summary");
         if (hasCart) {
           const rows = cart.items.map((it, i) => `<div class="cs-row"><span>#${i + 1} (${it.quantity}×) ${escHtml(describeEndText(it.config, true))} → ${escHtml(describeEndText(it.config, false))}</span><strong>€${fmtEur(it.pricing.subtotal)}</strong></div>`).join("");
-          sumEl.innerHTML = `<div style="font-weight:600;margin-bottom:4px">${escHtml(c.sumTitle)}</div>${rows}<div class="cs-row"><span>${escHtml(c.sumShip)}</span><strong>${cart.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(cart.shipping)}</strong></div><div class="cs-row cs-total"><span>${escHtml(c.sumTot)}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>`;
+          sumEl.innerHTML = `<div style="font-weight:600;margin-bottom:4px">${escHtml(c.sumTitle)}</div>${rows}${discountRowHtml(cart)}<div class="cs-row"><span>${escHtml(c.sumShip)}</span><strong>${cart.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(cart.shipping)}</strong></div><div class="cs-row cs-total"><span>${escHtml(c.sumTot)}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>`;
         } else {
           const cfg = configPayload();
-          const pr = spec.pricing;
+          const pr = applyDiscount(spec.pricing);
           sumEl.innerHTML = `
             <div style="font-weight:600;margin-bottom:4px">${escHtml(c.sumTitle)}</div>
             <div class="cs-row"><span>${escHtml(c.sumVac)}</span><strong>${escHtml(describeEndText(cfg, true))}</strong></div>
             <div class="cs-row"><span>${escHtml(c.sumMac)}</span><strong>${escHtml(describeEndText(cfg, false))}</strong></div>
             <div class="cs-row"><span>${escHtml(c.sumQty)}</span><strong>${pr.qty}× PETG</strong></div>
             <div class="cs-row"><span>${escHtml(c.sumSub)}</span><strong>€${fmtEur(pr.subtotal)}</strong></div>
+            ${discountRowHtml(pr)}
             <div class="cs-row"><span>${escHtml(c.sumShip)}</span><strong>${pr.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(pr.shipping)}</strong></div>
             <div class="cs-row cs-total"><span>${escHtml(c.sumTot)}</span><strong>€${fmtEur(pr.totalCents)}</strong></div>
           `;
         }
       }
-      const totalCents = hasCart ? cart.totalCents : spec.pricing.totalCents;
+      const due = hasCart ? cart : applyDiscount(spec.pricing);
+      const totalCents = due.totalCents;
+      renderDiscountField(due);
       const submitBtn = document.getElementById("btn-submit-order");
       submitBtn.textContent = appState.orderBusy ? c.submitting : c.submitOrder(fmtEur(totalCents));
       submitBtn.disabled = (!hasCart && Boolean(spec.error)) || appState.orderBusy;
@@ -3783,6 +3852,60 @@
       }
     });
 
+    // Discount code: the server returns the rule, applyDiscount() keeps it in step with the cart
+    let refusedCode = "";
+    function setDiscount(rule) {
+      appState.discount = rule;
+      try {
+        if (rule) localStorage.setItem(DISCOUNT_KEY, rule.code); else localStorage.removeItem(DISCOUNT_KEY);
+      } catch (_) {}
+    }
+    async function checkDiscount(code) {
+      const c = COPY[appState.lang];
+      appState.discountBusy = true;
+      appState.discountError = "";
+      refresh();
+      try {
+        const resp = await fetch(`${basePath()}/api/discount`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, lang: appState.lang }),
+        });
+        const data = await resp.json();
+        if (resp.ok) setDiscount(data);
+        else {
+          appState.discountError = typeof data.detail === "string" ? data.detail : c.dErr;
+          if (resp.status === 422) setDiscount(null);
+        }
+      } catch (_) {
+        appState.discountError = c.dErr;
+      } finally {
+        appState.discountBusy = false;
+        refusedCode = appState.discountError ? code.trim() : "";
+        refresh();
+      }
+    }
+    document.getElementById("c-discount").addEventListener("input", () => {
+      if (!appState.discountError) return;
+      appState.discountError = "";
+      refresh();
+    });
+    document.getElementById("discount-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("c-discount");
+      if (appState.discountBusy) return;
+      if (appState.discount) {
+        setDiscount(null);
+        appState.discountError = "";
+        inp.value = "";
+        refresh();
+        inp.focus();
+        return;
+      }
+      if (!inp.value.trim()) { appState.discountError = COPY[appState.lang].dEmpty; refresh(); return; }
+      checkDiscount(inp.value);
+    });
+
     // Checkout submission (preserves Mollie iDEAL flow + terms checkbox)
     document.getElementById("btn-submit-order").addEventListener("click", async () => {
       const usingCart = appState.cart.length > 0;
@@ -3799,6 +3922,18 @@
       saveCheckoutDraft();
       appState.orderBusy = true;
       refresh();
+      // A code that was typed but never applied would otherwise be lost without a word
+      const typedCode = document.getElementById("c-discount").value.trim();
+      if (!appState.discount && typedCode && typedCode !== refusedCode) {
+        await checkDiscount(typedCode);
+        if (appState.discountError) {
+          errBox.hidden = false;
+          errBox.textContent = appState.discountError;
+          appState.orderBusy = false;
+          refresh();
+          return;
+        }
+      }
       try {
         const ids = getVisitorIds();
         const orderBody = {
@@ -3819,6 +3954,9 @@
           orderBody.configuration = configPayload();
           orderBody.quantity = appState.quantity;
         }
+        // Only a code that lowers the shown total is sent; the server refuses one that does not apply
+        const due = usingCart ? calcCartTotals() : applyDiscount(describe().pricing);
+        if (due.discountCode) orderBody.discount_code = due.discountCode;
         const resp = await fetch(`${basePath()}/api/orders`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -3975,6 +4113,10 @@
     refresh();
     updateMobileOrderBar();
     loadToolModelsCatalog();
+    try {
+      const savedCode = localStorage.getItem(DISCOUNT_KEY);
+      if (savedCode) { document.getElementById("c-discount").value = savedCode; checkDiscount(savedCode); }
+    } catch (_) {}
     if (openCart && appState.cart.length > 0) {
       setTimeout(() => document.getElementById("cart-card").scrollIntoView({ behavior: "smooth", block: "start" }), 120);
     }
