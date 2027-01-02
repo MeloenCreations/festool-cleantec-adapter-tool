@@ -378,16 +378,24 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertIn("Order confirmed:", self.mailer.sent_log[0]["subject"])
         self.assertEqual(self.mailer.sent_log[1]["to"], "support@meloencreations.com")
 
-        # Canceled payment preserves customer address draft & links back with checkout=1
+        # Canceled payment links back with checkout=1 and leaves the details that the checkout saved
+        # in the buyer's browser alone
         resp2 = self.client.post("/vacuum/api/orders", json=self._order_payload(lang="nl"))
         d2 = resp2.json()
         self.mollie_payments[d2["mollie_payment_id"]]["status"] = "canceled"
         ret2 = self.client.get(f"/vacuum/orders/{d2['order_id']}?token={d2['public_token']}")
         self.assertEqual(ret2.status_code, 200)
-        self.assertIn("Betaling niet voltooid", ret2.text)
+        self.assertIn("Betaling geannuleerd", ret2.text)
         self.assertIn("checkout=1", ret2.text)
-        self.assertIn("localStorage.setItem(\"vacuum_checkout_v1\"", ret2.text)
+        self.assertNotIn("vacuum_checkout_v1", ret2.text)
         self.assertIn("Werkplaatslaan", ret2.text)
+
+        # Each unpaid status has its own wording, in the language of the order
+        for status, headline in (("canceled", "Payment canceled"), ("expired", "Payment expired"), ("failed", "Payment failed")):
+            d3 = self.client.post("/vacuum/api/orders", json=self._order_payload(lang="en")).json()
+            self.mollie_payments[d3["mollie_payment_id"]]["status"] = status
+            ret3 = self.client.get(f"/vacuum/orders/{d3['order_id']}?token={d3['public_token']}")
+            self.assertIn(headline, ret3.text)
 
     def test_reprints_fit_error_free_and_customer_error_mollie(self):
         resp = self.client.post("/vacuum/api/orders", json=self._order_payload())
