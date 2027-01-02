@@ -869,7 +869,12 @@
     .addr-status.err { color: var(--ink); border-left: 3px solid var(--orange); padding-left: 8px; }
     .discount-row { display: flex; gap: 10px; }
     .discount-row .text-input { flex: 1 1 0; min-width: 0; text-transform: uppercase; }
-    .discount-row .btn-secondary-ink { flex: none; }
+    .discount-row .btn-secondary-ink { flex: none; height: var(--control-h); min-height: 0; }
+    .checkout-panel .text-input[aria-invalid="true"] { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+    /* Browsers paint their own background on autofilled fields; only an inset shadow covers it */
+    .checkout-panel .text-input[aria-invalid="true"]:-webkit-autofill { box-shadow: inset 0 0 0 100px var(--danger-bg); -webkit-text-fill-color: var(--danger); }
+    .checkout-panel .field-stack { scroll-margin-top: 28px; }
+    .field-err:empty { display: none; }
     .terms-check {
       display: flex;
       align-items: flex-start;
@@ -1491,36 +1496,43 @@
             </div>
             <div class="field-stack">
               <label for="c-name" id="t-c-name">Full name</label>
-              <input id="c-name" class="text-input" type="text" autocomplete="name" required>
+              <input id="c-name" class="text-input" type="text" autocomplete="name" required aria-describedby="c-name-err">
+              <p class="field-err" id="c-name-err" aria-live="polite"></p>
             </div>
             <div class="field-stack">
               <label for="c-email" id="t-c-email">Email address</label>
-              <input id="c-email" class="text-input" type="email" autocomplete="email" required>
+              <input id="c-email" class="text-input" type="email" autocomplete="email" required aria-describedby="c-email-err">
+              <p class="field-err" id="c-email-err" aria-live="polite"></p>
             </div>
             <div class="field-grid-2">
               <div class="field-stack">
                 <label for="c-postcode" id="t-c-postcode">Postal code</label>
-                <input id="c-postcode" class="text-input" type="text" placeholder="1234 AB" autocomplete="postal-code" required>
+                <input id="c-postcode" class="text-input" type="text" placeholder="1234 AB" autocomplete="postal-code" required aria-describedby="c-postcode-err">
+                <p class="field-err" id="c-postcode-err" aria-live="polite"></p>
               </div>
               <div class="field-stack">
                 <label for="c-house" id="t-c-house">House number</label>
-                <input id="c-house" class="text-input" type="text" placeholder="14a" required>
+                <input id="c-house" class="text-input" type="text" placeholder="14a" required aria-describedby="c-house-err">
+                <p class="field-err" id="c-house-err" aria-live="polite"></p>
               </div>
             </div>
             <div class="addr-status" id="address-lookup-status" role="status" hidden></div>
             <div class="field-grid-2">
               <div class="field-stack">
                 <label for="c-street" id="t-c-street">Street</label>
-                <input id="c-street" class="text-input" type="text" autocomplete="address-line1" required>
+                <input id="c-street" class="text-input" type="text" autocomplete="address-line1" required aria-describedby="c-street-err">
+                <p class="field-err" id="c-street-err" aria-live="polite"></p>
               </div>
               <div class="field-stack">
                 <label for="c-city" id="t-c-city">City</label>
-                <input id="c-city" class="text-input" type="text" autocomplete="address-level2" required>
+                <input id="c-city" class="text-input" type="text" autocomplete="address-level2" required aria-describedby="c-city-err">
+                <p class="field-err" id="c-city-err" aria-live="polite"></p>
               </div>
             </div>
             <div class="field-stack" id="c-state-field" hidden>
               <label for="c-state" id="t-c-state">State (two letters)</label>
-              <input id="c-state" class="text-input" type="text" placeholder="TX" maxlength="2" autocomplete="address-level1" autocapitalize="characters">
+              <input id="c-state" class="text-input" type="text" placeholder="TX" maxlength="2" autocomplete="address-level1" autocapitalize="characters" aria-describedby="c-state-err">
+              <p class="field-err" id="c-state-err" aria-live="polite"></p>
             </div>
             <label class="terms-check" for="c-terms-accept">
               <input type="checkbox" id="c-terms-accept">
@@ -2039,7 +2051,7 @@
     }
   ]
 }</script>
-  <script type="application/json" id="shipping-data">{"NL": {"name": {"nl": "Nederland", "en": "Netherlands"}, "shipping_cents": 695, "free_from_cents": 4500, "postcode_pattern": "^\\d{4}\\s?[A-Za-z]{2}$", "postcode_example": "1234 AB", "house_example": "14a"}, "BE": {"name": {"nl": "België", "en": "Belgium"}, "shipping_cents": 1095, "free_from_cents": 7500, "postcode_pattern": "^[1-9]\\d{3}$", "postcode_example": "2000", "house_example": "14 bus 3"}, "DE": {"name": {"nl": "Duitsland", "en": "Germany"}, "shipping_cents": 1095, "free_from_cents": 7500, "postcode_pattern": "^(?!27498|78266)\\d{5}$", "postcode_example": "10115", "house_example": "14a"}, "FR": {"name": {"nl": "Frankrijk", "en": "France"}, "shipping_cents": 1095, "free_from_cents": 7500, "postcode_pattern": "^(?!97|98[1-9])\\d{5}$", "postcode_example": "75001", "house_example": "14 bis", "number_first": true}, "LU": {"name": {"nl": "Luxemburg", "en": "Luxembourg"}, "shipping_cents": 1095, "free_from_cents": 7500, "postcode_pattern": "^([Ll]-?\\s?)?\\d{4}$", "postcode_example": "1111", "house_example": "14", "number_first": true}, "AT": {"name": {"nl": "Oostenrijk", "en": "Austria"}, "shipping_cents": 1395, "free_from_cents": 7500, "postcode_pattern": "^[1-9]\\d{3}$", "postcode_example": "1010", "house_example": "14/3"}, "DK": {"name": {"nl": "Denemarken", "en": "Denmark"}, "shipping_cents": 1395, "free_from_cents": 7500, "postcode_pattern": "^(?!39)\\d{4}$", "postcode_example": "2100", "house_example": "14, 2. tv"}, "IT": {"name": {"nl": "Italië", "en": "Italy"}, "shipping_cents": 1395, "free_from_cents": 7500, "postcode_pattern": "^(?!4789|00120|23041|22061)\\d{5}$", "postcode_example": "20121", "house_example": "14"}, "PL": {"name": {"nl": "Polen", "en": "Poland"}, "shipping_cents": 1395, "free_from_cents": 7500, "postcode_pattern": "^\\d{2}-?\\d{3}$", "postcode_example": "00-001", "house_example": "14/3"}, "ES": {"name": {"nl": "Spanje", "en": "Spain"}, "shipping_cents": 1395, "free_from_cents": 7500, "postcode_pattern": "^(?!35|38|51|52)(0[1-9]|[1-4]\\d|50)\\d{3}$", "postcode_example": "28001", "house_example": "14, 3B"}, "SE": {"name": {"nl": "Zweden", "en": "Sweden"}, "shipping_cents": 1395, "free_from_cents": 7500, "postcode_pattern": "^\\d{3}\\s?\\d{2}$", "postcode_example": "111 20", "house_example": "14"}, "GB": {"name": {"nl": "Verenigd Koninkrijk", "en": "United Kingdom"}, "shipping_cents": 1495, "free_from_cents": 10000, "max_subtotal_cents": 15000, "vat_percent": 20, "number_first": true, "postcode_pattern": "^(?!BT|JE|GY)[A-Z]{1,2}\\d[A-Z\\d]?\\s?\\d[A-Z]{2}$", "postcode_example": "SW1A 2AA", "house_example": "14"}, "US": {"name": {"nl": "Verenigde Staten", "en": "United States"}, "shipping_cents": 2495, "free_from_cents": null, "max_subtotal_cents": 200000, "vat_percent": 0, "number_first": true, "needs_state": true, "postcode_pattern": "^\\d{5}(-\\d{4})?$", "postcode_example": "78701", "house_example": "1400"}}</script>
+  <script type="application/json" id="shipping-data">{"NL": {"name": {"nl": "Nederland", "en": "Netherlands"}, "shipping_cents": 695, "free_from_cents": 4500, "postcode_pattern": "^\\d{4}\\s?[A-Za-z]{2}$", "postcode_example": "1234 AB", "house_example": "14a"}, "BE": {"name": {"nl": "België", "en": "Belgium"}, "shipping_cents": 1095, "free_from_cents": 7500, "postcode_pattern": "^[1-9]\\d{3}$", "postcode_example": "2000", "house_example": "14 bus 3"}, "DE": {"name": {"nl": "Duitsland", "en": "Germany"}, "shipping_cents": 1095, "free_from_cents": 7500, "postcode_pattern": "^(?!27498|78266)\\d{5}$", "postcode_example": "10115", "house_example": "14a"}, "FR": {"name": {"nl": "Frankrijk", "en": "France"}, "shipping_cents": 1095, "free_from_cents": 7500, "postcode_pattern": "^(?!97|98[1-9])\\d{5}$", "postcode_example": "75001", "house_example": "14 bis", "number_first": true}, "LU": {"name": {"nl": "Luxemburg", "en": "Luxembourg"}, "shipping_cents": 1095, "free_from_cents": 7500, "postcode_pattern": "^([Ll]-?\\s?)?\\d{4}$", "postcode_example": "1111", "house_example": "14", "number_first": true}, "AT": {"name": {"nl": "Oostenrijk", "en": "Austria"}, "shipping_cents": 1395, "free_from_cents": 7500, "postcode_pattern": "^[1-9]\\d{3}$", "postcode_example": "1010", "house_example": "14/3"}, "DK": {"name": {"nl": "Denemarken", "en": "Denmark"}, "shipping_cents": 1395, "free_from_cents": 7500, "postcode_pattern": "^(?!39)\\d{4}$", "postcode_example": "2100", "house_example": "14, 2. tv"}, "IT": {"name": {"nl": "Italië", "en": "Italy"}, "shipping_cents": 1395, "free_from_cents": 7500, "postcode_pattern": "^(?!4789|00120|23041|22061)\\d{5}$", "postcode_example": "20121", "house_example": "14"}, "PL": {"name": {"nl": "Polen", "en": "Poland"}, "shipping_cents": 1395, "free_from_cents": 7500, "postcode_pattern": "^\\d{2}-?\\d{3}$", "postcode_example": "00-001", "house_example": "14/3"}, "ES": {"name": {"nl": "Spanje", "en": "Spain"}, "shipping_cents": 1395, "free_from_cents": 7500, "postcode_pattern": "^(?!35|38|51|52)(0[1-9]|[1-4]\\d|50)\\d{3}$", "postcode_example": "28001", "house_example": "14, 3B"}, "SE": {"name": {"nl": "Zweden", "en": "Sweden"}, "shipping_cents": 1395, "free_from_cents": 7500, "postcode_pattern": "^\\d{3}\\s?\\d{2}$", "postcode_example": "111 20", "house_example": "14"}, "GB": {"name": {"nl": "Verenigd Koninkrijk", "en": "United Kingdom"}, "shipping_cents": 1495, "free_from_cents": 10000, "max_subtotal_cents": 15000, "vat_percent": 20, "number_first": true, "postcode_pattern": "^(?!BT|JE|GY)[A-Z]{1,2}\\d[A-Z\\d]?\\s?\\d[A-Z]{2}$", "postcode_example": "SW1A 2AA", "house_example": "14"}, "US": {"name": {"nl": "Verenigde Staten", "en": "United States"}, "shipping_cents": 2495, "free_from_cents": null, "max_subtotal_cents": 200000, "vat_percent": 0, "number_first": true, "needs_state": true, "states": ["AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "PR"], "postcode_pattern": "^\\d{5}(-\\d{4})?$", "postcode_example": "78701", "house_example": "1400"}}</script>
   <script type="application/json" id="seller-data">{"company_name": "MeloenCreations", "owner_name": "Jeroen Schipper", "address": "Loosduinseweg 495a, 2571 AG Den Haag, Nederland", "kvk": "42138346", "btw_id": "NL004447993B36", "support_email": "contact@meloencreations.com", "carrier": "PostNL", "fit_window_days": 30}</script>
   <script type="application/json" id="catalog-summary-data">{"total": 177, "brands": [{"brand": "Bosch Professional", "count": 28}, {"brand": "DeWalt", "count": 18}, {"brand": "Festool", "count": 9}, {"brand": "Kärcher", "count": 16}, {"brand": "Makita", "count": 29}, {"brand": "Metabo", "count": 11}, {"brand": "Miele", "count": 15}, {"brand": "Mirka", "count": 12}, {"brand": "Nilfisk", "count": 12}, {"brand": "Numatic", "count": 15}, {"brand": "Philips", "count": 12}]}</script>
 
@@ -2137,6 +2149,13 @@
         checkoutNlBanner: (href) => `Wij verzenden met PostNL naar <strong>${shippingArea()}</strong>. Staat uw land er niet bij? <a href="${href}">Vraag het aan via Contact</a>.`,
         cName: "Volledige naam", cEmail: "E-mailadres (voor bevestiging en verzendbericht)",
         cPostcode: "Postcode", cHouse: "Huisnummer", cStreet: "Straatnaam", cCity: "Woonplaats", cState: "Staat (twee letters)",
+        fieldErr: {
+          "c-name": () => "Vul uw naam in.",
+          "c-email": (v) => v ? "Dit e-mailadres is niet compleet. Voorbeeld: naam@voorbeeld.nl." : "Vul uw e-mailadres in.",
+          "c-postcode": (v, land, ex) => v ? `Deze postcode klopt niet voor ${land}. Voorbeeld: ${ex}.` : "Vul uw postcode in.",
+          "c-house": () => "Vul uw huisnummer in.", "c-street": () => "Vul uw straatnaam in.", "c-city": () => "Vul uw woonplaats in.",
+          "c-state": () => "Vul de staat in als twee letters. Voorbeeld: TX.",
+        },
         addrLookingUp: "Straat en woonplaats opzoeken...",
         addrFound: (s, ci) => `✓ Adres gevonden: ${s}, ${ci}`,
         addrNotFound: "Adres niet automatisch gevonden — vul straat en woonplaats handmatig in.",
@@ -2145,7 +2164,7 @@
         submitting: "Betaling voorbereiden bij Mollie...",
         dLabel: "Kortingscode", dApply: "Toepassen", dRemove: "Verwijderen", dBusy: "Controleren...",
         dOk: (code) => `Code ${code} is toegepast.`, dEmpty: "Vul eerst een kortingscode in.",
-        dMin: (min) => `Deze kortingscode geldt vanaf €${min} aan adapters.`,
+        dMin: (min) => `Deze code werkt bij minimaal €${min} aan adapters. Verzendkosten tellen niet mee.`,
         dShipFree: "De verzending is al gratis, u heeft deze code nu niet nodig.",
         dErr: "De code kon niet worden gecontroleerd. Probeer het opnieuw.",
         sumDiscount: (code) => `Kortingscode ${code}`, sumDiscountShip: "Gratis verzending",
@@ -2249,6 +2268,13 @@
         checkoutNlBanner: (href) => `We ship via PostNL to <strong>${shippingArea()}</strong>. Is your country not listed? <a href="${href}">Ask us via Contact</a>.`,
         cName: "Full name", cEmail: "Email address (for confirmation and dispatch notice)",
         cPostcode: "Postal code", cHouse: "House number", cStreet: "Street", cCity: "City", cState: "State (two letters)",
+        fieldErr: {
+          "c-name": () => "Enter your name.",
+          "c-email": (v) => v ? "This email address is not complete. Example: name@example.com." : "Enter your email address.",
+          "c-postcode": (v, land, ex) => v ? `This postal code is not valid for ${land}. Example: ${ex}.` : "Enter your postal code.",
+          "c-house": () => "Enter your house number.", "c-street": () => "Enter your street name.", "c-city": () => "Enter your city.",
+          "c-state": () => "Enter the state as two letters. Example: TX.",
+        },
         addrLookingUp: "Looking up street and city...",
         addrFound: (s, ci) => `✓ Address found: ${s}, ${ci}`,
         addrNotFound: "Address not found automatically — please enter street and city manually.",
@@ -2257,7 +2283,7 @@
         submitting: "Starting Mollie payment...",
         dLabel: "Discount code", dApply: "Apply", dRemove: "Remove", dBusy: "Checking...",
         dOk: (code) => `Code ${code} applied.`, dEmpty: "Enter a discount code first.",
-        dMin: (min) => `This discount code applies from €${min} of adapters.`,
+        dMin: (min) => `This code needs at least €${min} in adapters. Shipping costs do not count.`,
         dShipFree: "Shipping is already free, so you do not need this code now.",
         dErr: "The code could not be checked. Please try again.",
         sumDiscount: (code) => `Discount code ${code}`, sumDiscountShip: "Free shipping",
@@ -2385,6 +2411,36 @@
       ["c-postcode", "postal_code"], ["c-house", "house_number"],
       ["c-street", "street"], ["c-city", "city"], ["c-state", "state"],
     ];
+
+    // Same rules as validate_address() in shop/domain.py, which has the final say
+    const FIELD_CHECKS = {
+      "c-name": Boolean,
+      "c-email": (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v),
+      "c-postcode": (v) => new RegExp(SHIPPING[appState.country].postcode_pattern, "i").test(v),
+      "c-house": Boolean, "c-street": Boolean, "c-city": Boolean,
+      "c-state": (v) => !SHIPPING[appState.country].needs_state || SHIPPING[appState.country].states.includes(v.toUpperCase()),
+    };
+    const checkedFields = new Set(); // fields the buyer has finished, so an error may show
+
+    // Show or clear the error under every finished field; returns the first wrong input
+    function renderFieldErrors() {
+      let first = null;
+      Object.keys(FIELD_CHECKS).forEach((id) => {
+        const el = document.getElementById(id), v = el.value.trim();
+        const bad = checkedFields.has(id) && !FIELD_CHECKS[id](v);
+        const rate = SHIPPING[appState.country];
+        const msg = bad ? COPY[appState.lang].fieldErr[id](v, countryName(appState.country, true), rate.postcode_example) : "";
+        const errEl = document.getElementById(`${id}-err`);
+        el.setAttribute("aria-invalid", String(bad));
+        if (errEl.textContent !== msg) errEl.textContent = msg;
+        if (bad && !first) first = el;
+      });
+      return first;
+    }
+    function checkFilledFields() {
+      Object.keys(FIELD_CHECKS).forEach((id) => { if (document.getElementById(id).value.trim()) checkedFields.add(id); });
+      renderFieldErrors();
+    }
 
     function loadCart() {
       try {
@@ -3210,6 +3266,7 @@
       set("t-c-name", c.cName); set("t-c-email", c.cEmail);
       set("t-c-postcode", c.cPostcode); set("t-c-house", c.cHouse);
       set("t-c-street", c.cStreet); set("t-c-city", c.cCity); set("t-c-state", c.cState);
+      renderFieldErrors();
       document.getElementById("checkout-nl-banner").innerHTML = c.checkoutNlBanner(legalUrl("contact"));
       document.getElementById("t-terms-accept-label").innerHTML = c.termsHtml(legalUrl("voorwaarden"), legalUrl("retour-en-pasgarantie"), legalUrl("privacy"));
       const email = SELLER.support_email || "contact@meloencreations.com";
@@ -3852,6 +3909,11 @@
     document.getElementById("mob-cta").addEventListener("click", (e) => {
       if (!payingCart) return;
       e.preventDefault();
+      if (appState.checkoutOpen) {
+        // Already at the form: go to what is still wrong, or to the pay button when all is filled in
+        if (!showCheckoutProblem()) document.getElementById("btn-submit-order").scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
       appState.checkoutOpen = true;
       refresh();
       document.getElementById("checkout-box").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -3952,19 +4014,34 @@
       checkDiscount(inp.value);
     });
 
+    // Take the buyer to the first thing that stops the order, with its explanation in view
+    function showCheckoutProblem() {
+      Object.keys(FIELD_CHECKS).forEach((id) => checkedFields.add(id));
+      const wrongField = renderFieldErrors();
+      const termsCb = document.getElementById("c-terms-accept");
+      const problem = wrongField || (termsCb.checked ? null : termsCb);
+      if (!problem) return false;
+      if (!wrongField) {
+        const errBox = document.getElementById("checkout-error");
+        errBox.hidden = false;
+        errBox.textContent = COPY[appState.lang].termsErr;
+      }
+      problem.focus({ preventScroll: true });
+      // "start" keeps the message above the phone keyboard
+      problem.parentElement.scrollIntoView({ behavior: "smooth", block: wrongField ? "start" : "center" });
+      return true;
+    }
+    document.getElementById("c-terms-accept").addEventListener("change", (e) => {
+      if (e.target.checked) document.getElementById("checkout-error").hidden = true;
+    });
+
     // Checkout submission (preserves Mollie iDEAL flow + terms checkbox)
     document.getElementById("btn-submit-order").addEventListener("click", async () => {
       const usingCart = appState.cart.length > 0;
       if (!usingCart && describe().error) return;
       const errBox = document.getElementById("checkout-error");
       errBox.hidden = true;
-      const termsCb = document.getElementById("c-terms-accept");
-      if (termsCb && !termsCb.checked) {
-        errBox.hidden = false;
-        errBox.textContent = COPY[appState.lang].termsErr;
-        termsCb.focus();
-        return;
-      }
+      if (showCheckoutProblem()) return;
       saveCheckoutDraft();
       appState.orderBusy = true;
       refresh();
@@ -4044,6 +4121,7 @@
           document.getElementById("c-street").value = d.street;
           document.getElementById("c-city").value = d.city;
           saveCheckoutDraft();
+          renderFieldErrors();
           stEl.classList.add("ok"); stEl.textContent = COPY[appState.lang].addrFound(d.street, d.city);
         } else if (d && d.unavailable) stEl.hidden = true;
         else { lastAddrKey = key; stEl.textContent = COPY[appState.lang].addrNotFound; }
@@ -4052,6 +4130,12 @@
     CHECKOUT_FIELDS.forEach(([id]) => {
       const el = document.getElementById(id);
       if (el) { el.addEventListener("input", saveCheckoutDraft); el.addEventListener("change", saveCheckoutDraft); }
+    });
+    // An error appears once the buyer leaves a changed field and clears as soon as the input is right
+    Object.keys(FIELD_CHECKS).forEach((id) => {
+      const el = document.getElementById(id);
+      el.addEventListener("change", () => { checkedFields.add(id); renderFieldErrors(); });
+      el.addEventListener("input", () => { if (el.getAttribute("aria-invalid") === "true") renderFieldErrors(); });
     });
     function setAddressExamples() {
       document.getElementById("c-postcode").placeholder = SHIPPING[appState.country].postcode_example;
@@ -4062,6 +4146,7 @@
       appState.country = document.getElementById("c-country").value;
       setAddressExamples();
       addrSeq++; lastAddrKey = "";
+      checkFilledFields();
       refresh();
       lookupNlAddress(true);
     });
@@ -4168,6 +4253,7 @@
     const openCart = location.hash === "#cart-card";
     loadCart();
     loadCheckoutDraft();
+    checkFilledFields();
     loadFromUrl();
     renderCopy();
     refresh();

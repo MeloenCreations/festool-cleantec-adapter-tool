@@ -240,6 +240,13 @@ class ShopEndToEndTests(unittest.TestCase):
         for page in (english, dutch):
             self.assertNotRegex(page.split('<script type="application/json"')[0], r"\[\[|\|\|")
 
+    def test_checkout_page_checks_fields_with_the_server_rules(self) -> None:
+        page = self.client.get("/vacuum/").text
+        self.assertIn(f'"c-email": (v) => /{domain.EMAIL_RE.pattern}/.test(v)', page)
+        for field in ("name", "email", "postcode", "house", "street", "city", "state"):
+            self.assertRegex(page, rf'<input id="c-{field}" [^>]*aria-describedby="c-{field}-err"')
+            self.assertIn(f'<p class="field-err" id="c-{field}-err"', page)
+
     def test_health_and_configurator_pages(self):
         h = self.client.get("/vacuum/health")
         self.assertEqual(h.status_code, 200)
@@ -1421,7 +1428,7 @@ class ShopEndToEndTests(unittest.TestCase):
             self.assertEqual(resp.json()["total_cents"], total)
             self.assertEqual(self.mollie_create_calls[-1]["amount"]["value"], f"{total / 100:.2f}")
 
-        for code, quantity, text in (("TIENVANAF50", 3, "€50,00"), ("GRATISPOST", 4, "al gratis"), ("NOPE", 1, "niet geldig")):
+        for code, quantity, text in (("TIENVANAF50", 3, "minimaal €50,00 aan adapters. Verzendkosten tellen niet mee"), ("GRATISPOST", 4, "al gratis"), ("NOPE", 1, "niet geldig")):
             resp = self._order(code, quantity)
             self.assertEqual(resp.status_code, 422)
             self.assertIn(text, resp.json()["detail"][0])

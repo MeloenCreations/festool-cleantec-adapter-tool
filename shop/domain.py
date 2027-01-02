@@ -924,8 +924,8 @@ def apply_discount(
         raise DiscountError(
             _t(
                 lang,
-                f"Deze kortingscode geldt vanaf {format_eur(minimum, lang)} aan adapters.",
-                f"This discount code applies from {format_eur(minimum, lang)} of adapters.",
+                f"Deze code werkt bij minimaal {format_eur(minimum, lang)} aan adapters. Verzendkosten tellen niet mee.",
+                f"This code needs at least {format_eur(minimum, lang)} in adapters. Shipping costs do not count.",
             )
         )
     if rule["kind"] == "shipping":
