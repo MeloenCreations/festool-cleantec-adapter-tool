@@ -188,8 +188,9 @@ class GenerateTests(unittest.TestCase):
         self.assertIn('data-radio="stopper_side" data-val="both"', page)
         self.assertIn('id="stopper_length"', page)
         self.assertIn('id="stopper_height"', page)
-        self.assertIn('id="lang-nl"', page)
-        self.assertIn('id="lang-en"', page)
+        self.assertIn('id="lang-menu"', page)
+        self.assertIn('data-lang="nl"', page)
+        self.assertIn('data-lang="en"', page)
         self.assertIn('id="tab-guide"', page)
         # Bent section must reuse the tip outline (Dyson groove), not a plain stub.
         self.assertIn("const tipOut = topOuter(0);", page)
