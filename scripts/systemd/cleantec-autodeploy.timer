@@ -1,0 +1,12 @@
+[Unit]
+Description=Check GitHub main every minute and auto-deploy vacuumadapter.com (cleantec)
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=15s
+Persistent=true
+Unit=cleantec-autodeploy.service
+
+[Install]
+WantedBy=timers.target

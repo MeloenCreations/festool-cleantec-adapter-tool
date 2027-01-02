@@ -1,0 +1,13 @@
+[Unit]
+Description=Auto-deploy vacuumadapter.com (cleantec) from GitHub main
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/cleantec
+ExecStart=/opt/cleantec/scripts/auto-deploy.sh
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=cleantec-autodeploy
+TimeoutStartSec=300
