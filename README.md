@@ -1,6 +1,6 @@
 # Vacuum Adapter Shop (`apps.meloencreations.com/vacuum`)
 
-Bilingual (**Dutch default / English switch**) configurator and direct-to-print shop for custom PETG 3D-printed vacuum hose adapters, while keeping personal-use STL and OpenSCAD downloads free and optional.
+Bilingual (**English default / Dutch switch**) configurator and direct-to-print shop for custom PETG 3D-printed vacuum hose adapters, while keeping personal-use STL and OpenSCAD downloads free and optional.
 
 ## Phase 1 Capabilities
 
@@ -96,6 +96,10 @@ Run a safe online SQLite snapshot daily alongside archiving `data/orders/`:
 python3 generate.py --diameter 32 --measurement inner --length 30 --thickness 3 --optimize-print -o adapter.scad
 python3 generate.py --top dyson --diameter 32 --measurement inner --optimize-print -o adapter.stl
 ```
+
+### Language
+
+Pages are English unless the URL has `?lang=nl`; the browser language is not used. In `web/page.template.html`, write visible markup text as `[[Dutch||English]]` so the first HTML is already in the right language, and keep it in step with `COPY` in the page script.
 
 ## Running Tests
 

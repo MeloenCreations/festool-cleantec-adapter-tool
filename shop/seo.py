@@ -7,6 +7,7 @@ import json
 from typing import Any
 
 from shop import domain
+from shop.config import home_path, page_lang
 
 
 def _esc(val: Any) -> str:
@@ -15,17 +16,17 @@ def _esc(val: Any) -> str:
 
 def build_homepage_seo_head(
     *,
-    lang: str = "nl",
+    lang: str = "en",
     public_base_url: str = "https://vacuumadapter.com",
     path_prefix: str = "",
     seller: dict[str, Any] | None = None,
 ) -> str:
     """Render complete SSR SEO <head> tags and Schema.org JSON-LD for the homepage."""
-    lang = "en" if str(lang).lower() == "en" else "nl"
+    lang = page_lang(lang)
     origin = public_base_url.rstrip("/")
     prefix = path_prefix.rstrip("/")
-    nl_url = f"{origin}{prefix}/"
-    en_url = f"{origin}{prefix}/?lang=en"
+    nl_url = f"{origin}{prefix}{home_path('nl')}"
+    en_url = f"{origin}{prefix}{home_path('en')}"
     canonical = en_url if lang == "en" else nl_url
     og_image = f"{origin}{prefix}/static/blog/vacuum-hose-sizes.jpg"
     logo_url = f"{origin}{prefix}/apple-touch-icon.png"
@@ -102,9 +103,9 @@ def build_homepage_seo_head(
         "@graph": [
             {
                 "@type": "Organization",
-                "@id": f"{nl_url}#organization",
+                "@id": f"{en_url}#organization",
                 "name": company,
-                "url": nl_url,
+                "url": en_url,
                 "logo": logo_url,
                 "email": support_email,
                 "address": {
@@ -117,11 +118,11 @@ def build_homepage_seo_head(
             },
             {
                 "@type": "WebSite",
-                "@id": f"{nl_url}#website",
-                "url": nl_url,
+                "@id": f"{en_url}#website",
+                "url": en_url,
                 "name": "vacuumadapter.com",
                 "inLanguage": ["nl", "en"],
-                "publisher": {"@id": f"{nl_url}#organization"},
+                "publisher": {"@id": f"{en_url}#organization"},
             },
             {
                 "@type": "Product",
@@ -143,7 +144,7 @@ def build_homepage_seo_head(
                     "offerCount": 2,
                     "availability": "https://schema.org/InStock",
                     "url": canonical,
-                    "seller": {"@id": f"{nl_url}#organization"},
+                    "seller": {"@id": f"{en_url}#organization"},
                     "shippingDetails": [
                         {
                             "@type": "OfferShippingDetails",
@@ -191,7 +192,7 @@ def build_homepage_seo_head(
             f'  <link rel="canonical" href="{_esc(canonical)}">',
             f'  <link rel="alternate" hreflang="nl" href="{_esc(nl_url)}">',
             f'  <link rel="alternate" hreflang="en" href="{_esc(en_url)}">',
-            f'  <link rel="alternate" hreflang="x-default" href="{_esc(nl_url)}">',
+            f'  <link rel="alternate" hreflang="x-default" href="{_esc(en_url)}">',
             '  <meta property="og:type" content="website">',
             '  <meta property="og:site_name" content="vacuumadapter.com">',
             f'  <meta property="og:title" content="{_esc(title)}">',

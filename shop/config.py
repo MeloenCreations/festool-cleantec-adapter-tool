@@ -12,6 +12,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def page_lang(raw: str | None) -> str:
+    """Language of a public page: English unless Dutch is explicitly requested."""
+    return "nl" if str(raw or "").strip().lower() == "nl" else "en"
+
+
+def home_path(lang: str) -> str:
+    """Canonical homepage path: `/` in English, `/?lang=nl` in Dutch."""
+    return "/?lang=nl" if lang == "nl" else "/"
+
+
 def _normalize_base_path(raw: str) -> str:
     cleaned = raw.strip().rstrip("/")
     if not cleaned or cleaned == "/":

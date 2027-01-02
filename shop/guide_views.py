@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 from shop import chrome, consent
-from shop.config import Settings
+from shop.config import Settings, home_path, page_lang
 
 
 def _esc(val: Any) -> str:
@@ -246,14 +246,14 @@ GUIDE_CSS = """
 """
 
 
-def render_measuring_guide_page(settings: Settings, raw_lang: str | None = "nl") -> str:
-    lang = "en" if str(raw_lang or "").lower() == "en" else "nl"
+def render_measuring_guide_page(settings: Settings, raw_lang: str | None = "en") -> str:
+    lang = page_lang(raw_lang)
     nl = lang == "nl"
     base = settings.external_path_prefix
     nl_url = settings.absolute_url("/meetgids?lang=nl")
     en_url = settings.absolute_url("/meetgids?lang=en")
     canonical = en_url if not nl else nl_url
-    home_url = settings.absolute_url("/?lang=en" if not nl else "/")
+    home_url = settings.absolute_url(home_path(lang))
     og_image = settings.absolute_url("/static/guide/slides-over.png")
     cards = GUIDE_CARDS[lang]
 
@@ -340,7 +340,7 @@ def render_measuring_guide_page(settings: Settings, raw_lang: str | None = "nl")
   <link rel="canonical" href="{_esc(canonical)}">
   <link rel="alternate" hreflang="nl" href="{_esc(nl_url)}">
   <link rel="alternate" hreflang="en" href="{_esc(en_url)}">
-  <link rel="alternate" hreflang="x-default" href="{_esc(nl_url)}">
+  <link rel="alternate" hreflang="x-default" href="{_esc(en_url)}">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="vacuumadapter.com">
   <meta property="og:title" content="{_esc(title)}">
@@ -368,7 +368,7 @@ def render_measuring_guide_page(settings: Settings, raw_lang: str | None = "nl")
     <h1>{_esc(h1)}</h1>
     <p>{_esc(lead)}</p>
     <div class="guide-hero-actions">
-      <a class="btn-orange" href="{_esc(base)}/{'?lang=en' if not nl else ''}#samenstellen">{_esc(cta_build)}</a>
+      <a class="btn-orange" href="{_esc(base)}{home_path(lang)}#samenstellen">{_esc(cta_build)}</a>
       <a class="btn-ink" href="{_esc(base)}/adapters?lang={lang}">{_esc(cta_combos)}</a>
     </div>
   </section>

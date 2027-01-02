@@ -222,6 +222,24 @@ class ShopEndToEndTests(unittest.TestCase):
         self.assertIn("1400 Congress Ave\nAustin, TX 78701, United States", plain)
         self.assertIn("import duties included, no VAT", plain)
 
+    def test_english_is_default_and_dutch_is_opt_in(self) -> None:
+        origin = self.settings.public_base_url.rstrip("/") + "/vacuum"
+        paths = ("/", "/adapters", "/meetgids", "/blog", "/contact", "/voorwaarden", "/retour-en-pasgarantie", "/privacy")
+        for path in paths:
+            for query, lang in (("", "en"), ("?lang=en", "en"), ("?lang=de", "en"), ("?lang=nl", "nl")):
+                resp = self.client.get(f"/vacuum{path}{query}", headers={"Accept-Language": "nl-NL,nl"})
+                self.assertIn(f'<html lang="{lang}">', resp.text, f"{path}{query}")
+                x_default = f"{origin}/" if path == "/" else f"{origin}{path}?lang=en"
+                self.assertIn(f'hreflang="x-default" href="{x_default}"', resp.text, f"{path}{query}")
+
+        english = self.client.get("/vacuum/").text
+        dutch = self.client.get("/vacuum/?lang=nl").text
+        self.assertIn('<h1 id="t-hero-h1">Fits exactly. Even that one odd hose.</h1>', english)
+        self.assertIn('<h1 id="t-hero-h1">Past precies. Ook op die ene rare slang.</h1>', dutch)
+        self.assertIn(f'<link rel="canonical" href="{origin}/?lang=nl">', dutch)
+        for page in (english, dutch):
+            self.assertNotRegex(page.split('<script type="application/json"')[0], r"\[\[|\|\|")
+
     def test_health_and_configurator_pages(self):
         h = self.client.get("/vacuum/health")
         self.assertEqual(h.status_code, 200)
@@ -229,7 +247,7 @@ class ShopEndToEndTests(unittest.TestCase):
 
         page = self.client.get("/vacuum/")
         self.assertEqual(page.status_code, 200)
-        self.assertIn("Stofzuigeradapter op maat", page.text)
+        self.assertIn("Custom Vacuum Hose Adapter", page.text)
         self.assertIn("Compatibel onderdeel.", page.text)
 
         presets = self.client.get("/vacuum/api/presets")
@@ -1859,7 +1877,7 @@ class ShopEndToEndTests(unittest.TestCase):
             self.assertIn("VAC-2026-0001", r.text)
 
         # 1.5 Shipping cost next to price & shipping countries before checkout address form
-        self.assertIn("Verzending naar Nederland: €6,95", home.text)
+        self.assertIn("Shipping to the Netherlands: €6.95", home.text)
         self.assertIn('id="checkout-nl-banner"', home.text)
 
         # 2 & 3 Catalogue links on homepage + fixed /adapters filters, card text & empty state

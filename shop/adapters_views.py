@@ -16,7 +16,7 @@ from urllib.parse import urlencode
 
 import generate
 from shop import chrome, consent, domain
-from shop.config import Settings
+from shop.config import Settings, home_path, page_lang
 
 TOP_CONNECTORS: list[dict[str, Any]] = [
     {
@@ -577,10 +577,10 @@ ADAPTERS_STYLE = """
 def render_adapters_directory(
     models: list[dict[str, Any]],
     settings: Settings,
-    raw_lang: str | None = "nl",
+    raw_lang: str | None = "en",
     paid_orders: list[dict[str, Any]] | None = None,
 ) -> str:
-    lang = "en" if str(raw_lang or "").lower() == "en" else "nl"
+    lang = page_lang(raw_lang)
     nl = lang == "nl"
     base = settings.external_path_prefix
     combos = build_combinations(models, lang=lang, base_prefix=base)
@@ -594,7 +594,7 @@ def render_adapters_directory(
     en_url = settings.absolute_url("/adapters?lang=en")
     canonical = en_url if not nl else nl_url
     og_image = settings.absolute_url("/static/blog/vacuum-hose-sizes.jpg")
-    home_url = settings.absolute_url(f"/{'?lang=en' if not nl else ''}")
+    home_url = settings.absolute_url(home_path(lang))
 
     if nl:
         title = "Alle stofzuigeradapter combinaties op merk & model — vacuumadapter.com"
@@ -846,7 +846,7 @@ def render_adapters_directory(
   <link rel="canonical" href="{_esc(canonical)}">
   <link rel="alternate" hreflang="nl" href="{_esc(nl_url)}">
   <link rel="alternate" hreflang="en" href="{_esc(en_url)}">
-  <link rel="alternate" hreflang="x-default" href="{_esc(nl_url)}">
+  <link rel="alternate" hreflang="x-default" href="{_esc(en_url)}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="vacuumadapter.com">
   <meta property="og:title" content="{_esc(title)}">

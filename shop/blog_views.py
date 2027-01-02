@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 from shop import blog_data, chrome, consent, domain
-from shop.config import Settings
+from shop.config import Settings, home_path, page_lang
 
 BLOG_STYLE = """
   :root {
@@ -361,10 +361,6 @@ def _esc(val: Any) -> str:
     return html.escape("" if val is None else str(val), quote=True)
 
 
-def _norm_lang(raw: str | None) -> str:
-    return "en" if (raw or "").strip().lower() == "en" else "nl"
-
-
 def _wrap_tables(html_body: str) -> str:
     return html_body.replace('<table class="spec-table">', '<div class="table-wrap"><table class="spec-table">').replace(
         "</table>", "</table></div>"
@@ -415,7 +411,7 @@ def _render_blog_shell(
   <link rel="canonical" href="{_esc(canonical_url)}">
   <link rel="alternate" hreflang="nl" href="{_esc(nl_url)}">
   <link rel="alternate" hreflang="en" href="{_esc(en_url)}">
-  <link rel="alternate" hreflang="x-default" href="{_esc(nl_url)}">
+  <link rel="alternate" hreflang="x-default" href="{_esc(en_url)}">
   <meta property="og:type" content="{_esc(og_type)}">
   <meta property="og:site_name" content="vacuumadapter.com">
   <meta property="og:title" content="{_esc(title)}">
@@ -453,8 +449,8 @@ def _render_blog_shell(
 </html>"""
 
 
-def render_blog_index(settings: Settings, raw_lang: str | None = "nl", category: str = "") -> str:
-    lang = _norm_lang(raw_lang)
+def render_blog_index(settings: Settings, raw_lang: str | None = "en", category: str = "") -> str:
+    lang = page_lang(raw_lang)
     base = settings.external_path_prefix
     posts = blog_data.list_posts()
 
@@ -558,8 +554,8 @@ def render_blog_index(settings: Settings, raw_lang: str | None = "nl", category:
     )
 
 
-def render_blog_post(post: dict[str, Any], settings: Settings, raw_lang: str | None = "nl") -> str:
-    lang = _norm_lang(raw_lang)
+def render_blog_post(post: dict[str, Any], settings: Settings, raw_lang: str | None = "en") -> str:
+    lang = page_lang(raw_lang)
     base = settings.external_path_prefix
     loc = post[lang]
     slug = post["slug"]
@@ -646,7 +642,7 @@ def render_blog_post(post: dict[str, Any], settings: Settings, raw_lang: str | N
             {
                 "@type": "BreadcrumbList",
                 "itemListElement": [
-                    {"@type": "ListItem", "position": 1, "name": "Home", "item": settings.absolute_url("/" if lang == "nl" else "/?lang=en")},
+                    {"@type": "ListItem", "position": 1, "name": "Home", "item": settings.absolute_url(home_path(lang))},
                     {"@type": "ListItem", "position": 2, "name": "Kennisbank" if lang == "nl" else "Blog", "item": settings.absolute_url(f"/blog?lang={lang}")},
                     {"@type": "ListItem", "position": 3, "name": loc["title"], "item": settings.absolute_url(f"/blog/{slug}?lang={lang}")},
                 ],
@@ -696,11 +692,11 @@ def render_sitemap_xml(settings: Settings) -> str:
                 f"    <priority>{priority}</priority>\n"
                 f'    <xhtml:link rel="alternate" hreflang="nl" href="{nl_loc}"/>\n'
                 f'    <xhtml:link rel="alternate" hreflang="en" href="{en_loc}"/>\n'
-                f'    <xhtml:link rel="alternate" hreflang="x-default" href="{nl_loc}"/>\n'
+                f'    <xhtml:link rel="alternate" hreflang="x-default" href="{en_loc}"/>\n'
                 f"  </url>"
             )
 
-    add_bilingual("/", "/?lang=en", "2026-12-24", "weekly", "1.0")
+    add_bilingual(home_path("nl"), home_path("en"), "2026-12-24", "weekly", "1.0")
     add_bilingual("/adapters?lang=nl", "/adapters?lang=en", "2026-12-24", "weekly", "0.9")
     add_bilingual("/meetgids?lang=nl", "/meetgids?lang=en", "2026-12-24", "monthly", "0.85")
     add_bilingual("/blog?lang=nl", "/blog?lang=en", "2026-12-24", "weekly", "0.9")

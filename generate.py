@@ -668,19 +668,36 @@ def extract_geometry_constants(source: str) -> dict[str, dict[str, float]]:
     }
 
 
+def _localize_markup(page: str, lang: str) -> str:
+    """Resolve the template's `[[Dutch||English]]` pairs so the first HTML is already in `lang`.
+
+    An aria-label pair also keeps both texts as data attributes for the in-page language switch.
+    """
+    head, marker, scripts = page.partition('<script type="application/json"')
+
+    def aria(m: re.Match[str]) -> str:
+        nl, en = m.groups()
+        return f'aria-label="{nl if lang == "nl" else en}" data-aria-nl="{nl}" data-aria-en="{en}"'
+
+    head = re.sub(r'aria-label="\[\[([^"]*?)\|\|([^"]*?)\]\]"', aria, head)
+    head = re.sub(r"\[\[(.*?)\|\|(.*?)\]\]", lambda m: m.group(1 if lang == "nl" else 2), head)
+    return head + marker + scripts
+
+
 def build_page(
     template: str | None = None,
     presets_json: str | None = None,
     seller: dict[str, object] | None = None,
     *,
-    lang: str = "nl",
+    lang: str = "en",
     public_base_url: str = "https://vacuumadapter.com",
     path_prefix: str = "",
     catalog_summary: dict[str, object] | None = None,
 ) -> str:
     source = template if template is not None else load_template()
     page = PAGE_TEMPLATE.read_text(encoding="utf-8")
-    norm_lang = "en" if str(lang).lower() == "en" else "nl"
+    norm_lang = "nl" if str(lang).lower() == "nl" else "en"
+    page = _localize_markup(page, norm_lang)
     if HTML_LANG_PLACEHOLDER in page:
         page = page.replace(HTML_LANG_PLACEHOLDER, norm_lang)
     if BASE_PREFIX_PLACEHOLDER in page:

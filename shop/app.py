@@ -445,7 +445,7 @@ def create_app(
         return store.get_order_by_payment_id(payment_id)
 
     @router.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def index_page(lang: str = "nl") -> HTMLResponse:
+    async def index_page(lang: str = "en") -> HTMLResponse:
         active_models = store.list_tool_models(active_only=True)
         cat_sum = adapters_views.catalog_summary(active_models)
         return HTMLResponse(
@@ -462,38 +462,38 @@ def create_app(
         router.add_api_route("", index_page, methods=["GET", "HEAD"], response_class=HTMLResponse)
 
     @router.api_route("/contact", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def contact_page(lang: str = "nl") -> HTMLResponse:
+    async def contact_page(lang: str = "en") -> HTMLResponse:
         return HTMLResponse(legal_views.render_contact_page(cfg, lang))
 
     @router.api_route("/voorwaarden", methods=["GET", "HEAD"], response_class=HTMLResponse)
     @router.api_route("/terms", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def terms_page(lang: str = "nl") -> HTMLResponse:
+    async def terms_page(lang: str = "en") -> HTMLResponse:
         return HTMLResponse(legal_views.render_terms_page(cfg, lang))
 
     @router.api_route("/retour-en-pasgarantie", methods=["GET", "HEAD"], response_class=HTMLResponse)
     @router.api_route("/returns", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def returns_page(lang: str = "nl") -> HTMLResponse:
+    async def returns_page(lang: str = "en") -> HTMLResponse:
         return HTMLResponse(legal_views.render_returns_page(cfg, lang))
 
     @router.api_route("/privacy", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def privacy_page(lang: str = "nl") -> HTMLResponse:
+    async def privacy_page(lang: str = "en") -> HTMLResponse:
         return HTMLResponse(legal_views.render_privacy_page(cfg, lang))
 
     @router.api_route("/adapters", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def adapters_directory_page(lang: str = "nl") -> HTMLResponse:
+    async def adapters_directory_page(lang: str = "en") -> HTMLResponse:
         models = store.list_tool_models(active_only=True)
         return HTMLResponse(adapters_views.render_adapters_directory(models, cfg, lang, store.list_paid_orders(200)))
 
     @router.api_route("/meetgids", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def measuring_guide_page(lang: str = "nl") -> HTMLResponse:
+    async def measuring_guide_page(lang: str = "en") -> HTMLResponse:
         return HTMLResponse(guide_views.render_measuring_guide_page(cfg, lang))
 
     @router.api_route("/blog", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def blog_index_page(lang: str = "nl", cat: str = "") -> HTMLResponse:
+    async def blog_index_page(lang: str = "en", cat: str = "") -> HTMLResponse:
         return HTMLResponse(blog_views.render_blog_index(cfg, lang, category=cat))
 
     @router.api_route("/blog/{slug}", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    async def blog_article_page(slug: str, lang: str = "nl") -> HTMLResponse:
+    async def blog_article_page(slug: str, lang: str = "en") -> HTMLResponse:
         post = blog_data.get_post(slug)
         if post is None:
             raise HTTPException(status_code=404, detail="Article not found.")
