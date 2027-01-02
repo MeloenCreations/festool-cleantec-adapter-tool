@@ -1484,7 +1484,7 @@
             <div style="font-size:15px;color:var(--ink-2)" id="cart-shipping-line"></div>
             <div id="cart-totals"></div>
             <div style="display:flex;flex-wrap:wrap;gap:10px">
-              <button type="button" class="btn-primary-orange" id="btn-cart-checkout">Pay</button>
+              <button type="button" class="btn-primary-orange" id="btn-cart-checkout">Continue to checkout</button>
               <button type="button" class="btn-secondary-ink" id="btn-cart-add-another">+ Add another adapter</button>
             </div>
           </section>
@@ -2148,6 +2148,7 @@
         cartAddedMsg: (n) => n === 1 ? "Toegevoegd. Er zit 1 adapter in uw winkelwagen." : `Toegevoegd. Er zitten ${n} adapters in uw winkelwagen.`,
         cartView: "Bekijk winkelwagen",
         cartAddMore: "+ Nog een adapter",
+        cartCheckout: "Verder naar afrekenen",
         payNow: "Direct bestellen",
         guaranteeHtml: (href) => `<strong>30 dagen pasgarantie.</strong> Wijkt de adapter af van uw opgegeven maat, dan printen en verzenden wij gratis opnieuw. Extra exemplaren kosten €11,95 per stuk. <a href="${href}">Volledige voorwaarden (incl. €9,95 herdruk)</a>.`,
         makerHead: "Eigen 3D-printer?", freeStl: "Download de STL gratis",
@@ -2267,6 +2268,7 @@
         cartAddedMsg: (n) => `Added. Your cart has ${n} adapter${n === 1 ? "" : "s"}.`,
         cartView: "View cart",
         cartAddMore: "+ Add another adapter",
+        cartCheckout: "Continue to checkout",
         payNow: "Order now",
         guaranteeHtml: (href) => `<strong>30-day fit guarantee.</strong> If the adapter deviates from your entered size, we reprint and ship free. Extra identical copies are €11.95 each. <a href="${href}">Full terms (incl. €9.95 reprint)</a>.`,
         makerHead: "Own a 3D printer?", freeStl: "Download free STL",
@@ -3329,6 +3331,7 @@
       set("btn-feedback-view-cart", c.cartView);
       set("btn-feedback-add-another", c.cartAddMore);
       set("btn-cart-add-another", c.cartAddMore);
+      set("btn-cart-checkout", c.cartCheckout);
       set("btn-open-checkout", c.payNow);
       document.getElementById("t-guarantee-line").innerHTML = c.guaranteeHtml(legalUrl("retour-en-pasgarantie"));
       set("t-maker-head", c.makerHead); set("download-stl", c.freeStl);
@@ -3450,7 +3453,6 @@
           <div class="cs-row"><span>${escHtml(c.sumShip(countryName(appState.country)))}</span><strong>${cart.shipping === 0 ? escHtml(c.sumFree) : "€" + fmtEur(cart.shipping)}</strong></div>
           <div class="cs-row cs-total"><span>${escHtml(c.sumTot(vatNote()))}</span><strong>€${fmtEur(cart.totalCents)}</strong></div>
         `;
-        document.getElementById("btn-cart-checkout").textContent = c.payTotal(fmtEur(cart.totalCents), appState.country === "NL");
       }
 
       const box = document.getElementById("checkout-box");
