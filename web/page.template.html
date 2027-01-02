@@ -3475,7 +3475,8 @@ ___SEO_HEAD___
       document.getElementById("btn-consent-accept").addEventListener("click", () => applyChoice("granted"));
     })();
 
-    // Boot
+    // Boot (refresh() rewrites the URL and drops the hash, so read it first)
+    const openCart = location.hash === "#cart-card";
     loadCart();
     loadCheckoutDraft();
     loadFromUrl();
@@ -3483,6 +3484,9 @@ ___SEO_HEAD___
     refresh();
     updateMobileOrderBar();
     loadToolModelsCatalog();
+    if (openCart && appState.cart.length > 0) {
+      setTimeout(() => document.getElementById("cart-card").scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    }
     if (appState.checkoutOpen) {
       setTimeout(() => document.getElementById("checkout-box").scrollIntoView({ behavior: "smooth", block: "nearest" }), 120);
     }

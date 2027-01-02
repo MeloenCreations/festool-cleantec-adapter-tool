@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
+import html
 import json
 import struct
 import sys
@@ -1509,10 +1510,51 @@ class ShopEndToEndTests(unittest.TestCase):
         deep_resp = self.client.get(deep_url)
         self.assertEqual(deep_resp.status_code, 200)
 
+        # Direct add-to-cart carries exactly the configuration the deep link opens, and is orderable
+        self.assertIn(">Voeg toe aan winkelwagen</button>", nl.text)
+        self.assertIn(">Open in configurator</a>", nl.text)
+        self.assertNotIn("Open op maat", nl.text)
+        self.assertIn(">Add to cart</button>", en.text)
+        self.assertIn(">Open in customizer</a>", en.text)
+        configs = [json.loads(html.unescape(c)) for c in re.findall(r'data-config="([^"]+)"', en.text)]
+        self.assertEqual(len(configs), en.text.count('<div class="combo-card"'))
+        deep_cfg, _ = domain.from_query_string(deep_url.split("?", 1)[1])
+        self.assertIn(deep_cfg.to_dict(), configs)
+        for cfg in configs:
+            ev = domain.evaluate_cart([(domain.config_from_dict(cfg), 1)])
+            self.assertTrue(ev.valid, ev.errors)
+            self.assertEqual(ev.subtotal_cents, 1695)
+
         # Sitemap includes both NL and EN /adapters URLs
         sm = self.client.get("/vacuum/sitemap.xml")
         self.assertIn("/adapters?lang=nl", sm.text)
         self.assertIn("/adapters?lang=en", sm.text)
+
+    def test_adapters_top_section_only_claims_best_sellers_from_paid_orders(self):
+        def top_section():
+            return self.client.get("/vacuum/adapters?lang=nl").text.split('id="top-combos"')[1].split("</section>")[0]
+
+        self.assertIn("Uitgelichte combinaties", top_section())
+
+        def combo(model, diameter):
+            return {"configuration": {
+                "preset_id": "festool-d27-to-32", "top_style": "cleantec", "bottom_diameter": diameter,
+                "bottom_measurement": "inner", "bottom_brand": "Makita", "bottom_model": model,
+            }, "quantity": 1}
+
+        base = {k: v for k, v in self._order_payload().items() if k not in ("configuration", "quantity")}
+        items = [combo("BO5041", 31), combo("DHS680", 40), combo("HS7601", 40)]
+        for _ in range(2):
+            r = self.client.post("/vacuum/api/orders", json={**base, "items": items})
+            self.assertEqual(r.status_code, 200, r.text)
+        store = self.app.state.store
+        self.assertNotIn("Meest besteld", top_section(), "unpaid orders must not count")
+        for order in store.list_orders():
+            store.mark_paid_idempotent(order["mollie_payment_id"])
+        top = top_section()
+        self.assertIn("Meest besteld", top)
+        self.assertEqual(top.count('<div class="combo-card"'), 3)
+        self.assertIn("Festool CLEANTEC D27 naar Makita BO5041 adapter", top)
 
     def test_buyer_review_brief_improvements(self):
         # 1.1 Clear connection labels & live printed readout
