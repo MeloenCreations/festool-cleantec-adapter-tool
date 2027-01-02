@@ -22,7 +22,6 @@
     "house_example": "14 bus 3"
   },
   "DE": {
-    "paused": true,
     "name": {
       "nl": "Duitsland",
       "en": "Germany"
@@ -34,7 +33,6 @@
     "house_example": "14a"
   },
   "FR": {
-    "paused": true,
     "name": {
       "nl": "Frankrijk",
       "en": "France"
@@ -47,7 +45,6 @@
     "number_first": true
   },
   "LU": {
-    "paused": true,
     "name": {
       "nl": "Luxemburg",
       "en": "Luxembourg"
@@ -60,7 +57,6 @@
     "number_first": true
   },
   "AT": {
-    "paused": true,
     "name": {
       "nl": "Oostenrijk",
       "en": "Austria"
@@ -72,7 +68,6 @@
     "house_example": "14/3"
   },
   "DK": {
-    "paused": true,
     "name": {
       "nl": "Denemarken",
       "en": "Denmark"
@@ -84,7 +79,6 @@
     "house_example": "14, 2. tv"
   },
   "IT": {
-    "paused": true,
     "name": {
       "nl": "Italië",
       "en": "Italy"
@@ -96,7 +90,6 @@
     "house_example": "14"
   },
   "PL": {
-    "paused": true,
     "name": {
       "nl": "Polen",
       "en": "Poland"
@@ -108,7 +101,6 @@
     "house_example": "14/3"
   },
   "ES": {
-    "paused": true,
     "name": {
       "nl": "Spanje",
       "en": "Spain"
@@ -120,7 +112,6 @@
     "house_example": "14, 3B"
   },
   "SE": {
-    "paused": true,
     "name": {
       "nl": "Zweden",
       "en": "Sweden"

@@ -152,20 +152,21 @@ class ShopEndToEndTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def test_paused_countries_cannot_be_ordered_to_or_advertised(self):
-        self.assertEqual(list(domain.open_countries()), ["NL", "BE"])
+        paused = {"GB", "US"}
+        self.assertEqual(set(domain.SHIPPING_COUNTRIES) - set(domain.open_countries()), paused)
         for code, rate in domain.SHIPPING_COUNTRIES.items():
             payload = {**self._order_payload(), "country": code, "postal_code": rate["postcode_example"], "state": "TX"}
             r = self.client.post("/vacuum/api/orders", json=payload)
-            self.assertEqual(r.status_code, 200 if code in ("NL", "BE") else 422, code)
-        self.assertEqual(r.json()["detail"], ["Wij verzenden alleen naar Nederland en België."])
+            self.assertEqual(r.status_code, 422 if code in paused else 200, code)
+        self.assertIn("Wij verzenden alleen naar Nederland, België", r.json()["detail"][0])
         for path in ("/", "/voorwaarden", "/adapters", "/contact"):
             page = self.client.get(f"/vacuum{path}?lang=en").text
-            self.assertIn("the Netherlands and Belgium" if path != "/" else '"BE"', page)
-            for hidden in ('"US"', "United States", "Luxembourg", "Canary"):
+            self.assertIn("the Netherlands, Belgium" if path != "/" else '"BE"', page)
+            for hidden in ('"US"', "United States", "United Kingdom", "Northern Ireland"):
                 self.assertNotIn(hidden, page, path)
         self._open_all_countries()
         terms = self.client.get("/vacuum/voorwaarden?lang=en").text
-        for shown in ("United States", "20% UK VAT", "Canary"):
+        for shown in ("United States", "20% UK VAT", "Northern Ireland"):
             self.assertIn(shown, terms)
 
     def test_order_shipped_to_belgium_and_germany(self):
