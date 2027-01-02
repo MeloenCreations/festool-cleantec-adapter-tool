@@ -12,6 +12,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from datetime import timedelta
 from pathlib import Path
 
 import httpx
@@ -1308,6 +1309,171 @@ class ShopEndToEndTests(unittest.TestCase):
         replied_tab = self.client.get("/vacuum/admin/messages?status=replied", headers=auth)
         self.assertEqual(replied_tab.status_code, 200)
         self.assertIn("replied", replied_tab.text)
+
+    # ------------------------------------------------------------------
+    # Discount codes
+    # ------------------------------------------------------------------
+    def _discount(self, code: str, kind: str, value: int = 0, **kw) -> dict:
+        return self.app.state.store.create_discount_code(code=code, kind=kind, value=value, **kw)
+
+    def _order(self, code: str | None = None, quantity: int = 1) -> httpx.Response:
+        payload = {**self._order_payload(), "quantity": quantity, "discount_code": code}
+        return self.client.post("/vacuum/api/orders", json=payload)
+
+    def _pay(self, order: dict, status: str = "paid") -> None:
+        pid = order["mollie_payment_id"]
+        self.mollie_payments[pid]["status"] = status
+        self.client.post("/vacuum/api/webhooks/mollie", data={"id": pid})
+
+    def test_discount_kinds_change_the_charged_total_and_show_on_every_document(self):
+        self._discount("WELKOM5", "amount", 500)
+        self._discount("TIENVANAF50", "amount", 1000, min_subtotal_cents=5000)
+        self._discount("TIENPROCENT", "percent", 10)
+        self._discount("GRATISPOST", "shipping")
+
+        # 1 adapter: 16.95 + 6.95; 4 adapters: 16.95 + 3 x 11.95 = 52.80 with free shipping
+        for code, quantity, total in (
+            (" welkom5 ", 1, 1890),
+            ("TIENVANAF50", 4, 4280),
+            ("TIENPROCENT", 1, 2220),  # 10% of 16.95 rounds to 1.70
+            ("GRATISPOST", 1, 1695),
+        ):
+            resp = self._order(code, quantity)
+            self.assertEqual(resp.status_code, 200, resp.text)
+            self.assertEqual(resp.json()["total_cents"], total)
+            self.assertEqual(self.mollie_create_calls[-1]["amount"]["value"], f"{total / 100:.2f}")
+
+        for code, quantity, text in (("TIENVANAF50", 3, "€50,00"), ("GRATISPOST", 4, "al gratis"), ("NOPE", 1, "niet geldig")):
+            resp = self._order(code, quantity)
+            self.assertEqual(resp.status_code, 422)
+            self.assertIn(text, resp.json()["detail"][0])
+        self.assertEqual(len(self.mollie_create_calls), 4)
+
+        order = self._order("WELKOM5").json()
+        self._pay(order)
+        oid = order["order_id"]
+        stored = self.app.state.store.get_order(oid)
+        self.assertEqual(stored["vat_cents"], domain.extract_vat_cents(1890))
+        mail, alert = self.mailer.sent_log[-2:]
+        for text in (mail["body"], mail["html"], alert["body"]):
+            self.assertIn("Kortingscode WELKOM5", text)
+            self.assertIn("-€5,00", text)
+        auth = _basic_auth("workshop", "secret-bench-pw")
+        page = self.client.get(f"/vacuum/orders/{oid}?token={order['public_token']}")
+        slip = self.client.get(f"/vacuum/admin/orders/{oid}/packing-slip", headers=auth)
+        self.assertIn("-€5,00", page.text)
+        self.assertIn("-€5,00", slip.text)
+        self.assertIn("Discount code WELKOM5: -€5.00", self.client.get("/vacuum/admin?q=WELKOM5", headers=auth).text)
+
+    def test_discount_use_limit_expiry_and_release_after_cancel(self):
+        store = self.app.state.store
+        self._discount("EENMALIG", "amount", 500, max_uses=1)
+        first = self._order("EENMALIG")
+        self.assertEqual(first.status_code, 200)
+        held = self._order("EENMALIG")
+        self.assertEqual(held.status_code, 422)
+        self.assertIn("nog openstaat", held.json()["detail"][0])
+
+        # Canceled or abandoned payments give the code back
+        self._pay(first.json(), "canceled")
+        second = self._order("EENMALIG").json()
+        with store._tx() as conn:
+            conn.execute("UPDATE orders SET created_at = '2026-01-01T00:00:00+00:00' WHERE order_id = ?", (second["order_id"],))
+        third = self._order("EENMALIG")
+        self.assertEqual(third.status_code, 200)
+        self._pay(third.json())
+        used = self._order("EENMALIG")
+        self.assertIn("al gebruikt", used.json()["detail"][0])
+
+        # The last use is re-checked while writing the order, not only before
+        rule = store.get_discount_code("EENMALIG")
+        kwargs = dict(
+            config_dict={}, config_url="", preset_id=None, customized=False, quantity=1, unit_price_cents=1,
+            subtotal_cents=1, shipping_cents=0, total_cents=1, vat_cents=0, language="en", customer_name="x",
+            customer_email="x", street="x", house_number="1", postal_code="x", city="x",
+        )
+        self.assertEqual(rule["used_count"], 1)
+        with self.assertRaises(domain.DiscountError):
+            store.create_order(**kwargs, discount_code="EENMALIG")
+
+        today = domain.shop_today()
+        self._discount("VANDAAG", "amount", 500, expires_on=today.isoformat())
+        self._discount("GISTEREN", "amount", 500, expires_on=(today - timedelta(days=1)).isoformat())
+        self.assertEqual(self._order("VANDAAG").status_code, 200)
+        self.assertIn("verlopen", self._order("GISTEREN").json()["detail"][0])
+
+    def test_fully_discounted_order_skips_mollie_and_is_queued(self):
+        self._discount("CADEAU", "amount", 10000, max_uses=1)
+        # Shipping is never covered by an amount, so one adapter still costs 6.95
+        part = self._order("CADEAU").json()
+        self.assertEqual(part["total_cents"], 695)
+        self._pay(part, "expired")
+        calls = len(self.mollie_create_calls)
+        resp = self._order("CADEAU", 4)
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["total_cents"], 0)
+        self.assertIn(f"/orders/{data['order_id']}?token=", data["checkout_url"])
+        self.assertEqual(len(self.mollie_create_calls), calls)
+        self.assertEqual(len(self.mailer.sent_log), 2)
+        order = self.app.state.store.get_order(data["order_id"])
+        self.assertEqual((order["status"], order["render_status"]), ("paid", "queued"))
+        self.assertTrue(asyncio.run(self.app.state.worker.process_one_job()))
+        self.assertEqual(self._order("CADEAU", 4).status_code, 422)
+
+    def test_discount_lookup_limits_guessing(self):
+        self._discount("WELKOM5", "amount", 500)
+        ok = self.client.post("/vacuum/api/discount", json={"code": "welkom5"})
+        self.assertEqual(ok.json(), {"code": "WELKOM5", "kind": "amount", "value": 500, "min_subtotal_cents": 0})
+        for n in range(15):
+            miss = self.client.post("/vacuum/api/discount", json={"code": f"GUESS{n}", "lang": "en"})
+            self.assertEqual(miss.status_code, 422)
+        self.assertEqual(self.client.post("/vacuum/api/discount", json={"code": "WELKOM5"}).status_code, 429)
+        self.assertEqual(self._order("WELKOM5").status_code, 429)
+        self.assertEqual(self._order().status_code, 200)
+
+    def test_admin_manages_discount_codes(self):
+        self.assertEqual(self.client.get("/vacuum/admin/discounts").status_code, 401)
+        self.assertEqual(self.client.post("/vacuum/admin/discounts/create", data={"kind": "shipping"}).status_code, 401)
+        auth = _basic_auth("workshop", "secret-bench-pw")
+        store = self.app.state.store
+
+        def post(path: str, **data) -> str:
+            return self.client.post(f"/vacuum/admin/discounts/{path}", data=data, headers=auth).text
+
+        page = post("create", code="tien50", kind="amount", value="10,00", min_order="50", max_uses="3", expires_on="2099-12-31")
+        self.assertIn("€10.00 off from €50.00", page)
+        rule = store.get_discount_code("TIEN50")
+        self.assertEqual(
+            (rule["value"], rule["min_subtotal_cents"], rule["max_uses"], rule["expires_on"]), (1000, 5000, 3, "2099-12-31")
+        )
+        self.assertIn("already exists", post("create", code="TIEN50", kind="shipping"))
+        self.assertIn("between 1 and 100", post("create", code="TEVEEL", kind="percent", value="150"))
+        self.assertIn("not a valid amount", post("create", code="FOUT", kind="amount", value="vijf"))
+        self.assertIn("An amount must be", post("create", code="LEEG", kind="amount"))
+
+        post("create", kind="shipping", max_uses="1")
+        random_code = next(d["code"] for d in store.list_discount_codes() if d["code"] != "TIEN50")
+        self.assertRegex(random_code, r"^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$")
+
+        post("TIEN50/update", kind="amount", value="10", min_order="50")  # active box not ticked
+        self.assertIn("niet geldig", self._order("TIEN50", 4).json()["detail"][0])
+        post("TIEN50/update", kind="amount", value="10", min_order="50", active="1")
+        self.assertEqual(self._order("TIEN50", 4).status_code, 200)
+        self.assertIn("only be switched off", post("TIEN50/delete"))
+        self.assertIn("Deleted", post(f"{random_code}/delete"))
+        self.assertEqual([d["code"] for d in store.list_discount_codes()], ["TIEN50"])
+
+    def test_existing_database_gains_discount_columns(self):
+        store = self.app.state.store
+        with store._tx() as conn:
+            conn.execute("DROP INDEX idx_orders_discount_code")
+            conn.execute("ALTER TABLE orders DROP COLUMN discount_code")
+            conn.execute("ALTER TABLE orders DROP COLUMN discount_cents")
+            conn.execute("DROP TABLE discount_codes")
+        store._init_db()
+        self._discount("WELKOM5", "amount", 500)
+        self.assertEqual(self._order("WELKOM5").status_code, 200)
 
     def test_tool_models_catalog_api_and_admin_crud(self):
         # 1) Public catalog API returns verified seeded brands & models

@@ -55,3 +55,7 @@ _Avoid_: Purchase, checkout, transaction
 **Production File**:
 The server-rendered STL or 3MF mesh generated after an **Order** is paid, named with the **Order** ID and archived alongside its OpenSCAD parameters for workshop printing.
 _Avoid_: Download file, preview mesh
+
+**Discount Code**:
+A code the workshop creates that lowers the adapter subtotal of one **Order** or makes its shipping free, optionally limited by minimum order, number of uses, or last valid day. A gift code is a **Discount Code** that works once; it holds no balance.
+_Avoid_: Voucher, coupon, gift card

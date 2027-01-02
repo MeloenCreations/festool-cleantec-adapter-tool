@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
+
+from shop.domain import DISCOUNT_KINDS, check_discount_usable, normalize_discount_code
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS order_sequences (
@@ -155,7 +158,25 @@ CREATE TABLE IF NOT EXISTS tool_models (
 
 CREATE INDEX IF NOT EXISTS idx_tool_models_brand ON tool_models(brand, model_number);
 CREATE INDEX IF NOT EXISTS idx_tool_models_active ON tool_models(active);
+
+CREATE TABLE IF NOT EXISTS discount_codes (
+    code TEXT PRIMARY KEY,
+    kind TEXT NOT NULL CHECK(kind IN ('amount', 'percent', 'shipping')),
+    value INTEGER NOT NULL DEFAULT 0,
+    min_subtotal_cents INTEGER NOT NULL DEFAULT 0,
+    max_uses INTEGER NULL,
+    expires_on TEXT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
+
+# An open payment reserves its discount code for this long, unless Mollie reports it ended sooner.
+DISCOUNT_HOLD_MINUTES = 60
+# No 0/O or 1/I, so a printed gift code can be typed over without mistakes.
+DISCOUNT_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
 
 def _now_iso() -> str:
@@ -229,6 +250,11 @@ class OrderStore:
             cols = {row[1] for row in conn.execute("PRAGMA table_info(orders)").fetchall()}
             if "items_json" not in cols:
                 conn.execute("ALTER TABLE orders ADD COLUMN items_json TEXT NULL")
+            if "discount_code" not in cols:
+                conn.execute("ALTER TABLE orders ADD COLUMN discount_code TEXT NULL")
+            if "discount_cents" not in cols:
+                conn.execute("ALTER TABLE orders ADD COLUMN discount_cents INTEGER NOT NULL DEFAULT 0")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_orders_discount_code ON orders(discount_code)")
             self._backfill_events_if_empty(conn)
             self._seed_tool_models_if_empty(conn)
 
@@ -421,7 +447,10 @@ class OrderStore:
         initial_status: str = "pending_payment",
         initial_render_status: str = "none",
         items: list[dict[str, Any]] | None = None,
+        discount_code: str | None = None,
+        discount_cents: int = 0,
     ) -> dict[str, Any]:
+        """Insert an order. Raises domain.DiscountError if its discount code was just used up."""
         now = _now_iso()
         token = secrets.token_urlsafe(24)
         paid_at = now if initial_status == "paid" else None
@@ -437,6 +466,9 @@ class OrderStore:
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            if discount_code:
+                # Re-check under the write lock so two buyers cannot both take the last use.
+                check_discount_usable(self._discount_row(conn, discount_code), language)
             order_id = self._next_order_id(conn, parent_order_id)
             conn.execute(
                 """
@@ -445,13 +477,15 @@ class OrderStore:
                     render_status, preset_id, customized, config_json, config_url, items_json,
                     material, quantity, unit_price_cents, subtotal_cents, shipping_cents,
                     total_cents, vat_cents, language, customer_name, customer_email,
-                    street, house_number, postal_code, city, paid_at, created_at, updated_at
+                    street, house_number, postal_code, city, paid_at, created_at, updated_at,
+                    discount_code, discount_cents
                 ) VALUES (
                     ?, ?, ?, ?, ?,
                     ?, ?, ?, ?, ?, ?,
                     'PETG', ?, ?, ?, ?,
                     ?, ?, ?, ?, ?,
-                    ?, ?, ?, ?, ?, ?, ?
+                    ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?
                 )
                 """,
                 (
@@ -461,6 +495,7 @@ class OrderStore:
                     quantity, unit_price_cents, subtotal_cents, shipping_cents,
                     total_cents, vat_cents, language, customer_name, customer_email,
                     street, house_number, postal_code, city, paid_at, now, now,
+                    discount_code, discount_cents,
                 ),
             )
             conn.commit()
@@ -471,6 +506,15 @@ class OrderStore:
             raise
         finally:
             conn.close()
+
+    def mark_payment_not_started(self, order_id: str) -> None:
+        """Close an order whose Mollie payment could not be created, which frees its discount code."""
+        with self._tx() as conn:
+            conn.execute(
+                "UPDATE orders SET status = 'failed', updated_at = ? "
+                "WHERE order_id = ? AND status = 'pending_payment' AND mollie_payment_id IS NULL",
+                (_now_iso(), order_id),
+            )
 
     def set_mollie_payment_id(self, order_id: str, payment_id: str) -> None:
         with self._tx() as conn:
@@ -508,9 +552,9 @@ class OrderStore:
                 clauses.append(
                     "(order_id LIKE ? OR customer_name LIKE ? OR customer_email LIKE ? "
                     "OR city LIKE ? OR postal_code LIKE ? OR COALESCE(preset_id, '') LIKE ? "
-                    "OR config_json LIKE ? OR COALESCE(items_json, '') LIKE ?)"
+                    "OR config_json LIKE ? OR COALESCE(items_json, '') LIKE ? OR COALESCE(discount_code, '') LIKE ?)"
                 )
-                params.extend([like] * 8)
+                params.extend([like] * 9)
             where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
             rows = conn.execute(
                 f"SELECT * FROM orders {where} ORDER BY created_at DESC",
@@ -1630,6 +1674,133 @@ class OrderStore:
         with self._tx() as conn:
             cur = conn.execute("DELETE FROM tool_models WHERE id = ?", (int(model_id),))
             return cur.rowcount > 0
+
+    # ------------------------------------------------------------------
+    # Discount codes. Uses are counted from orders, so nothing can drift out of step.
+    # ------------------------------------------------------------------
+    def _discount_rows(self, conn: sqlite3.Connection, code: str | None = None) -> list[dict[str, Any]]:
+        held_since = (datetime.now(timezone.utc) - timedelta(minutes=DISCOUNT_HOLD_MINUTES)).isoformat(
+            timespec="seconds"
+        )
+        rows = conn.execute(
+            f"""
+            SELECT d.*,
+                (SELECT COUNT(*) FROM orders o WHERE o.discount_code = d.code
+                    AND o.status IN ('paid', 'printing', 'posted', 'reprint')) AS used_count,
+                (SELECT COUNT(*) FROM orders o WHERE o.discount_code = d.code
+                    AND o.status = 'pending_payment' AND o.created_at >= ?) AS held_count,
+                (SELECT COUNT(*) FROM orders o WHERE o.discount_code = d.code) AS order_count
+            FROM discount_codes d
+            {"WHERE d.code = ?" if code is not None else ""}
+            ORDER BY d.active DESC, d.created_at DESC, d.code
+            """,
+            (held_since, code) if code is not None else (held_since,),
+        ).fetchall()
+        return [{**dict(r), "active": bool(r["active"])} for r in rows]
+
+    def _discount_row(self, conn: sqlite3.Connection, code: str) -> dict[str, Any] | None:
+        rows = self._discount_rows(conn, code)
+        return rows[0] if rows else None
+
+    def get_discount_code(self, code: str) -> dict[str, Any] | None:
+        with self._tx() as conn:
+            return self._discount_row(conn, normalize_discount_code(code))
+
+    def list_discount_codes(self) -> list[dict[str, Any]]:
+        with self._tx() as conn:
+            return self._discount_rows(conn)
+
+    @staticmethod
+    def _validate_discount(
+        kind: str, value: int, min_subtotal_cents: int, max_uses: int | None, expires_on: str | None
+    ) -> tuple[int, str | None]:
+        if kind not in DISCOUNT_KINDS:
+            raise ValueError("Choose a discount type.")
+        if kind == "shipping":
+            value = 0
+        elif kind == "percent" and not 1 <= value <= 100:
+            raise ValueError("A percentage must be between 1 and 100.")
+        elif kind == "amount" and not 1 <= value <= 50000:
+            raise ValueError("An amount must be between €0.01 and €500.")
+        if not 0 <= min_subtotal_cents <= 1000000:
+            raise ValueError("The minimum order must be between €0 and €10,000.")
+        if max_uses is not None and max_uses < 1:
+            raise ValueError("The maximum number of uses must be at least 1, or empty for no limit.")
+        if expires_on:
+            try:
+                expires_on = date.fromisoformat(expires_on).isoformat()
+            except ValueError as exc:
+                raise ValueError("The last day must be a valid date.") from exc
+        return value, expires_on or None
+
+    def create_discount_code(
+        self,
+        *,
+        code: str,
+        kind: str,
+        value: int = 0,
+        min_subtotal_cents: int = 0,
+        max_uses: int | None = None,
+        expires_on: str | None = None,
+        note: str = "",
+    ) -> dict[str, Any]:
+        """Create a code; an empty code gets a random one that is hard to guess."""
+        value, expires_on = self._validate_discount(kind, value, min_subtotal_cents, max_uses, expires_on)
+        code = normalize_discount_code(code)
+        if not code:
+            chars = "".join(secrets.choice(DISCOUNT_CODE_ALPHABET) for _ in range(8))
+            code = f"{chars[:4]}-{chars[4:]}"
+        if not re.fullmatch(r"[A-Z0-9_-]{3,32}", code):
+            raise ValueError("Use 3 to 32 letters, digits, - or _ in a code.")
+        now = _now_iso()
+        with self._tx() as conn:
+            if conn.execute("SELECT 1 FROM discount_codes WHERE code = ?", (code,)).fetchone():
+                raise ValueError(f"{code} already exists.")
+            conn.execute(
+                """
+                INSERT INTO discount_codes (
+                    code, kind, value, min_subtotal_cents, max_uses, expires_on, note,
+                    active, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+                """,
+                (code, kind, value, min_subtotal_cents, max_uses, expires_on, note.strip()[:200], now, now),
+            )
+            return self._discount_row(conn, code)  # type: ignore[return-value]
+
+    def update_discount_code(
+        self,
+        code: str,
+        *,
+        kind: str,
+        value: int,
+        min_subtotal_cents: int,
+        max_uses: int | None,
+        expires_on: str | None,
+        note: str,
+        active: bool,
+    ) -> dict[str, Any] | None:
+        value, expires_on = self._validate_discount(kind, value, min_subtotal_cents, max_uses, expires_on)
+        with self._tx() as conn:
+            conn.execute(
+                """
+                UPDATE discount_codes
+                SET kind = ?, value = ?, min_subtotal_cents = ?, max_uses = ?, expires_on = ?,
+                    note = ?, active = ?, updated_at = ?
+                WHERE code = ?
+                """,
+                (kind, value, min_subtotal_cents, max_uses, expires_on, note.strip()[:200], int(active), _now_iso(), code),
+            )
+            return self._discount_row(conn, code)
+
+    def delete_discount_code(self, code: str) -> bool:
+        """Delete a code no order has used; a used code can only be switched off."""
+        with self._tx() as conn:
+            cur = conn.execute(
+                "DELETE FROM discount_codes WHERE code = ? "
+                "AND NOT EXISTS (SELECT 1 FROM orders WHERE discount_code = ?)",
+                (code, code),
+            )
+            return cur.rowcount == 1
 
     def ping(self) -> bool:
         with self._tx() as conn:

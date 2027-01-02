@@ -11,9 +11,11 @@ import math
 import re
 import unicodedata
 from dataclasses import asdict, dataclass
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlencode
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import generate
 
@@ -798,6 +800,87 @@ def scad_cache_key(config: Configuration) -> str:
     }
     blob = json.dumps(geom, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()
+
+
+DISCOUNT_KINDS = ("amount", "percent", "shipping")
+
+
+class DiscountError(ValueError):
+    """A discount code that does not apply; the message is ready to show to the customer."""
+
+
+def normalize_discount_code(raw: Any) -> str:
+    return re.sub(r"\s+", "", str(raw or "")).upper()
+
+
+def shop_today() -> date:
+    """Calendar date in the shop's own time zone, so a code runs through the end of its last day."""
+    try:
+        return datetime.now(ZoneInfo("Europe/Amsterdam")).date()
+    except ZoneInfoNotFoundError:
+        return datetime.now(timezone.utc).date()
+
+
+def check_discount_usable(rule: dict[str, Any] | None, lang: str = "nl", today: date | None = None) -> None:
+    """Raise DiscountError when a code is unknown, switched off, expired, or used up."""
+    if rule is None or not rule["active"]:
+        raise DiscountError(_t(lang, "Deze kortingscode is niet geldig.", "This discount code is not valid."))
+    if rule["expires_on"] and (today or shop_today()).isoformat() > rule["expires_on"]:
+        raise DiscountError(_t(lang, "Deze kortingscode is verlopen.", "This discount code has expired."))
+    if rule["max_uses"] is not None:
+        if rule["used_count"] >= rule["max_uses"]:
+            raise DiscountError(_t(lang, "Deze kortingscode is al gebruikt.", "This discount code has already been used."))
+        if rule["used_count"] + rule["held_count"] >= rule["max_uses"]:
+            raise DiscountError(
+                _t(
+                    lang,
+                    "Deze kortingscode hoort bij een betaling die nog openstaat. Rond die betaling af of probeer het over een uur opnieuw.",
+                    "This discount code belongs to a payment that is still open. Finish that payment or try again in an hour.",
+                )
+            )
+
+
+def apply_discount(
+    rule: dict[str, Any], subtotal_cents: int, shipping_cents: int, lang: str = "nl"
+) -> tuple[int, int]:
+    """Return (discount_cents, shipping_cents) for a usable code.
+
+    The minimum spend and the free-shipping threshold both look at the adapter subtotal before
+    discount. An amount or percentage never exceeds that subtotal, so it never pays for shipping.
+    Mirrored by applyDiscount() in web/page.template.html.
+    """
+    minimum = rule["min_subtotal_cents"]
+    if subtotal_cents < minimum:
+        raise DiscountError(
+            _t(
+                lang,
+                f"Deze kortingscode geldt vanaf {format_eur(minimum, lang)} aan adapters.",
+                f"This discount code applies from {format_eur(minimum, lang)} of adapters.",
+            )
+        )
+    if rule["kind"] == "shipping":
+        if shipping_cents == 0:
+            raise DiscountError(
+                _t(
+                    lang,
+                    "De verzending is al gratis, u heeft deze code nu niet nodig.",
+                    "Shipping is already free, so you do not need this code now.",
+                )
+            )
+        return 0, 0
+    if rule["kind"] == "percent":
+        return (subtotal_cents * rule["value"] + 50) // 100, shipping_cents
+    return min(rule["value"], subtotal_cents), shipping_cents
+
+
+def discount_summary(order: dict[str, Any], lang: str = "nl") -> tuple[str, str] | None:
+    """Return (label, value) for an order's discount line, or None without a code."""
+    code = order.get("discount_code")
+    if not code:
+        return None
+    label = _t(lang, f"Kortingscode {code}", f"Discount code {code}")
+    cents = int(order.get("discount_cents") or 0)
+    return label, (f"-{format_eur(cents, lang)}" if cents else _t(lang, "Gratis verzending", "Free shipping"))
 
 
 def validate_nl_address(
