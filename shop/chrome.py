@@ -178,6 +178,7 @@ def render_site_header(
     active: str = "",
     switch_nl_href: str | None = None,
     switch_en_href: str | None = None,
+    show_language: bool = True,
 ) -> str:
     nl = lang != "en"
     base = settings.external_path_prefix
@@ -185,6 +186,8 @@ def render_site_header(
     if not other_href:
         other_href = f"{base}/?lang={'en' if nl else 'nl'}"
     other_label = "English" if nl else "Nederlands"
+    # An order page has one language, the order's, so there is nothing to switch to
+    language_link = f'<a href="{_esc(other_href)}">{_esc(other_label)}</a>' if show_language else ""
     nav_items = [
         ("adapters", f"{base}/adapters?lang={lang}", "Alle adapters" if nl else "All adapters"),
         ("meetgids", f"{base}/meetgids?lang={lang}", "Meetgids" if nl else "Measuring guide"),
@@ -208,7 +211,7 @@ def render_site_header(
       {desktop_links}
     </nav>
     <div class="va-header-right">
-      <a href="{_esc(other_href)}">{_esc(other_label)}</a>
+      {language_link}
       <a href="{_esc(home_href)}#samenstellen">{_esc(cart_lbl)}</a>
     </div>
     <details class="va-mobile-menu" id="va-mobile-menu">
@@ -216,7 +219,7 @@ def render_site_header(
       <nav class="va-mobile-drawer" aria-label="{"Mobiel menu" if nl else "Mobile menu"}">
         {mobile_links}
         <a href="{_esc(home_href)}#samenstellen">{_esc(cart_lbl)}</a>
-        <a href="{_esc(other_href)}">{_esc(other_label)}</a>
+        {language_link}
       </nav>
     </details>
   </header>

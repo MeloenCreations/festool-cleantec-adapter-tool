@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import urlencode, urlparse
 
-from shop import consent, domain
+from shop import chrome, consent, domain
 from shop.config import Settings
 
 BASE_STYLE = """
@@ -189,6 +189,45 @@ def _render_admin_topbar(settings: Settings, active: str) -> str:
     """
 
 
+# Customer order page, on top of the shop's shared chrome.CHROME_CSS
+ORDER_STYLE = """
+  .order-page { max-width: 820px; margin: 0 auto; padding: clamp(32px, 5vw, 64px) 20px clamp(48px, 6vw, 88px); }
+  .mono { font-family: var(--font-num); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .order-status { display: inline-block; margin: 0 0 14px; padding: 4px 8px; border: 1.5px solid var(--green); color: var(--green); font: 600 14px/1.3 var(--font-num); }
+  .order-page h1 { margin: 0 0 14px; font: 600 clamp(36px, 5vw, 52px)/1.05 var(--font-head); letter-spacing: -0.01em; text-wrap: balance; }
+  .order-lead { margin: 0 0 28px; max-width: 60ch; font-size: 18px; overflow-wrap: break-word; }
+  .order-table { width: 100%; border: var(--rule); border-collapse: collapse; background: var(--field); }
+  .order-table th, .order-table td { padding: 13px 18px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+  .order-table th { width: 36%; font-size: 15px; font-weight: 500; color: var(--ink-2); }
+  .order-table td { overflow-wrap: anywhere; }
+  .order-items-label { margin-bottom: 8px; font-size: 15px; font-weight: 500; color: var(--ink-2); }
+  .order-table .total th, .order-table .total td { border-top: var(--rule); border-bottom: var(--rule); background: var(--panel); color: var(--ink); }
+  .order-table .total td { font-size: 22px; font-weight: 600; line-height: 1.2; }
+  .order-table tr:last-child th, .order-table tr:last-child td { border-bottom: 0; }
+  .order-item + .order-item { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+  .order-item-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+  .order-item-head strong { font-weight: 600; }
+  .order-item-end { font-size: 15px; color: var(--ink-2); }
+  .order-item a { display: inline-block; padding: 8px 0; font-size: 15px; font-weight: 500; }
+  .order-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 28px; }
+  a.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 60px; padding: 8px 22px; border: var(--rule); color: var(--ink); font-size: 17px; font-weight: 600; text-align: center; text-decoration: none; }
+  a.btn:hover { background: var(--ink); color: var(--paper); }
+  a.btn.primary { background: var(--orange); font-size: 20px; }
+  a.btn.primary:hover { background: #ff7935; color: var(--ink); }
+  .order-note { margin: 0; max-width: 68ch; font-size: 15px; color: var(--ink-2); }
+  @media (max-width: 600px) {
+    .order-table th, .order-table td { padding: 12px 14px; }
+    .order-actions a.btn { flex: 1 1 auto; }
+    .order-actions a.btn.primary { flex-basis: 100%; }
+  }
+"""
+
+# Status shown above the headline once an order is paid
+PAID_STATUS_LABELS = {
+    "nl": {"paid": "Betaald", "printing": "In productie", "posted": "Verzonden", "reprint": "Herdruk"},
+    "en": {"paid": "Paid", "printing": "In production", "posted": "Shipped", "reprint": "Reprint"},
+}
+
 # Headline and reason per unpaid status on the order page
 UNPAID_COPY = {
     "nl": {
@@ -272,82 +311,57 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
             it_sub = domain.format_eur(int(it.get("subtotal_cents", 0)), lang)
             it_link = f"{base}/{it.get('config_url', '')}"
             item_blocks.append(f"""
-              <div style="padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--well);margin-bottom:8px;">
-                <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px;">
+              <div class="order-item">
+                <div class="order-item-head">
                   <strong>Adapter #{idx} · {int(it.get('quantity', 1))}× PETG</strong>
-                  <span class="mono" style="font-weight:700;">{_esc(it_sub)}</span>
+                  <span class="mono">{_esc(it_sub)}</span>
                 </div>
-                <div style="font-size:13px;color:var(--muted);">{"Boven" if lang == "nl" else "Top"}: {_esc(t_desc)}</div>
-                <div style="font-size:13px;color:var(--muted);">{"Onder" if lang == "nl" else "Bottom"}: {_esc(b_desc)}</div>
-                <div style="margin-top:6px;"><a style="font-size:12.5px;font-weight:600;color:var(--green);" href="{_esc(it_link)}">{"Open deze configuratie →" if lang == "nl" else "Open this configuration →"}</a></div>
+                <div class="order-item-end">{"Boven" if lang == "nl" else "Top"}: {_esc(t_desc)}</div>
+                <div class="order-item-end">{"Onder" if lang == "nl" else "Bottom"}: {_esc(b_desc)}</div>
+                <a href="{_esc(it_link)}">{"Open deze configuratie" if lang == "nl" else "Open this configuration"}</a>
               </div>
             """)
         items_rows = f"""
-          <tr><th>{"Adapters" if lang == "nl" else "Adapters"} ({order['quantity']}× PETG)</th><td>{"".join(item_blocks)}</td></tr>
+          <tr><td colspan="2"><div class="order-items-label">Adapters ({order['quantity']}× PETG)</div>{"".join(item_blocks)}</td></tr>
         """
         if is_unpaid_retry:
             reopen_btn = f'<a class="btn primary" href="{_esc(base)}/?lang={lang}&amp;checkout=1">{"Betaling opnieuw proberen" if lang == "nl" else "Try payment again"}</a>'
         else:
             reopen_btn = f'<a class="btn primary" href="{_esc(base)}/?lang={lang}">{"Nieuwe adapter ontwerpen" if lang == "nl" else "Design another adapter"}</a>'
 
+    status_label = PAID_STATUS_LABELS[lang].get(status)
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive">
-  <meta name="theme-color" content="#16202a">
+  <meta name="theme-color" content="#F1F0EB">
   <title>{_esc(order['order_id'])} — {_esc(settings.shop_company_name)}</title>
-  <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="{_esc(base)}/static/favicon-32x32.png">
-  <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
-  <link rel="apple-touch-icon" sizes="180x180" href="{_esc(base)}/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>{BASE_STYLE}</style>
+{chrome.render_font_links(base)}
+  <style>{chrome.CHROME_CSS}{ORDER_STYLE}</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner" style="max-width:740px">
-      <a class="topbar-brand" href="{_esc(base)}/">
-        <span class="topbar-mark">VA</span>
-        <span>
-          <span class="topbar-name">vacuumadapter.com</span>
-          <span class="topbar-sub"> · {"Bestelstatus" if lang == "nl" else "Order status"}</span>
-        </span>
-      </a>
-      <nav class="topbar-nav">
-        <a href="{_esc(base)}/">← Configurator</a>
-      </nav>
+  {chrome.render_site_header(settings=settings, lang=lang, show_language=False)}
+  <main class="order-page">
+    {f'<p class="order-status">{status_label}</p>' if status_label else ""}
+    <h1>{headline}</h1>
+    <p class="order-lead">{lead}</p>
+    <table class="order-table">
+      <tr><th>{"Bestelnummer" if lang == "nl" else "Order ID"}</th><td class="mono">{_esc(order['order_id'])}</td></tr>
+      {items_rows}
+      {discount_row}
+      <tr class="total"><th>{"Totaal" if lang == "nl" else "Total"} ({_esc(domain.vat_note(order["country"], lang))})</th><td class="mono">{_esc(total_str)}</td></tr>
+      <tr><th>{"Verzendadres" if lang == "nl" else "Shipping address"}</th><td>{_esc(order['customer_name'])}<br>{'<br>'.join(_esc(line) for line in domain.address_lines(order, lang))}</td></tr>
+    </table>
+    <div class="order-actions">
+      {reopen_btn}
+      <a class="btn" href="{_esc(base)}/retour-en-pasgarantie?lang={lang}">{"Retour & pasgarantie" if lang == "nl" else "Returns & fit guarantee"}</a>
+      <a class="btn" href="{_esc(base)}/contact?lang={lang}">Contact</a>
     </div>
-  </header>
-  <main style="max-width:740px">
-    <div class="card">
-      {"" if is_unpaid_retry else f'<span class="badge {_esc(status)}">{_esc(status)}</span>'}
-      <h1 style="margin-top:8px">{headline}</h1>
-      <p style="color:var(--muted)">{lead}</p>
-      <table>
-        <tr><th>{"Bestelnummer" if lang == "nl" else "Order ID"}</th><td class="mono"><strong>{_esc(order['order_id'])}</strong></td></tr>
-        {items_rows}
-        {discount_row}
-        <tr><th>{"Totaal" if lang == "nl" else "Total"} ({_esc(domain.vat_note(order["country"], lang))})</th><td class="mono"><strong>{_esc(total_str)}</strong></td></tr>
-        <tr><th>{"Verzendadres" if lang == "nl" else "Shipping address"}</th><td>{_esc(order['customer_name'])}<br>{'<br>'.join(_esc(line) for line in domain.address_lines(order, lang))}</td></tr>
-      </table>
-      <div class="actions" style="margin-top:16px">
-        {reopen_btn}
-        <a class="btn" href="{_esc(base)}/retour-en-pasgarantie?lang={lang}">{"Retour & pasgarantie" if lang == "nl" else "Returns & fit guarantee"}</a>
-        <a class="btn" href="{_esc(base)}/contact?lang={lang}">Contact</a>
-      </div>
-      <p style="font-size:12.5px;color:var(--muted);margin-top:16px">
-        {_esc(legal['reprint'])}<br>
-        {"Vragen? Mail naar" if lang == "nl" else "Questions? Email"} <a href="mailto:{_esc(settings.shop_support_email)}">{_esc(settings.shop_support_email)}</a>
-        · {_esc(settings.shop_company_name)} ({_esc(settings.shop_owner_name)}), {_esc(settings.shop_address)}
-        · KvK {_esc(settings.shop_kvk)} · Btw-id {_esc(settings.shop_btw_id)}<br>
-        {_esc(legal['trademark'])}
-      </p>
-    </div>
+    <p class="order-note">{_esc(legal['reprint'])}</p>
   </main>
+  {chrome.render_site_footer(settings=settings, lang=lang)}
   {poll_script}
   {consent.render_consent_widget(base_prefix=base, lang=lang)}
 </body>
