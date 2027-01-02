@@ -17,6 +17,10 @@ Bilingual (**Dutch default / English switch**) configurator and direct-to-print 
   - Direct `httpx` Mollie Payments API v2 (`method: "ideal"`, atomic idempotent webhook + redirect fallback)
   - Restart-safe SQLite-backed render worker archiving `<order_id>.stl`, `<order_id>.scad`, and `<order_id>.json` under `DATA_DIR/orders/<order_id>/` using `openscad-nightly` (`--backend=manifold`)
   - Priority-isolated, rate-limited, content-hash-cached `POST /vacuum/api/stl` endpoint for free personal-use STL downloads
+- **Discount & Gift Codes (`/vacuum/admin/discounts`)**:
+  - Euro amount, percentage, or free shipping, each with an optional minimum order, number of uses, and last valid day
+  - One code per order, entered at checkout and re-checked by `POST /vacuum/api/orders`; an open payment reserves a limited code for up to 60 minutes
+  - An order discounted to `€0` skips Mollie and goes straight to production
 - **Workshop Operations (`/vacuum/admin`)**:
   - Env-authenticated order dashboard, Production File downloads, "Open in configurator" URL links, printable packing slips (`@media print`), bilingual NL/EN confirmation & posted emails (Resend + SMTP fallback), and linked `-R1` reprint creation (`€0` fit error / `€9.95 + shipping` customer measurement error).
 

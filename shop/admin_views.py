@@ -179,6 +179,7 @@ def _render_admin_topbar(settings: Settings, active: str) -> str:
           <nav class="topbar-nav">
             <a href="{_esc(base)}/admin" class="{"active" if active == "orders" else ""}">Orders</a>
             <a href="{_esc(base)}/admin/models" class="{"active" if active == "models" else ""}">Models</a>
+            <a href="{_esc(base)}/admin/discounts" class="{"active" if active == "discounts" else ""}">Discounts</a>
             <a href="{_esc(base)}/admin/messages" class="{"active" if active == "messages" else ""}">Messages</a>
             <a href="{_esc(base)}/admin/activity" class="{"active" if active == "activity" else ""}">Market &amp; Activity</a>
             <a href="{_esc(base)}/admin/security" class="{"active" if active == "security" else ""}">Security</a>
@@ -196,15 +197,21 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
     status = order["status"]
     total_str = domain.format_eur(order["total_cents"], lang)
     base = settings.external_path_prefix
+    discount = domain.discount_summary(order, lang)
+    discount_row = (
+        f'<tr><th>{_esc(discount[0])}</th><td class="mono">{_esc(discount[1])}</td></tr>' if discount else ""
+    )
 
     if status in ("paid", "printing", "posted"):
         headline = "Betaling ontvangen — bedankt!" if lang == "nl" else "Payment received — thank you!"
+        if order["total_cents"] == 0:
+            headline = "Bestelling ontvangen — bedankt!" if lang == "nl" else "Order received — thank you!"
         lead = (
             f"We hebben uw bestelling ontvangen en een bevestiging gestuurd naar {_esc(order['customer_email'])}. {legal['lead_time']}"
             if lang == "nl"
             else f"We received your order and sent a confirmation to {_esc(order['customer_email'])}. {legal['lead_time']}"
         )
-        poll_script = '<script>try{localStorage.removeItem("vacuum_cart_v1");localStorage.removeItem("vacuum_checkout_v1");}catch(e){}</script>'
+        poll_script = '<script>try{localStorage.removeItem("vacuum_cart_v1");localStorage.removeItem("vacuum_checkout_v1");localStorage.removeItem("vacuum_discount_v1");}catch(e){}</script>'
     elif status == "pending_payment":
         headline = "Betaling wordt bevestigd..." if lang == "nl" else "Confirming your payment..."
         lead = (
@@ -318,6 +325,7 @@ def render_order_return_page(order: dict[str, Any], settings: Settings) -> str:
       <table>
         <tr><th>{"Bestelnummer" if lang == "nl" else "Order ID"}</th><td class="mono"><strong>{_esc(order['order_id'])}</strong></td></tr>
         {items_rows}
+        {discount_row}
         <tr><th>{"Totaal (incl. 21% btw)" if lang == "nl" else "Total (incl. 21% VAT)"}</th><td class="mono"><strong>{_esc(total_str)}</strong></td></tr>
         <tr><th>{"Verzendadres" if lang == "nl" else "Shipping address"}</th><td>{_esc(order['customer_name'])}<br>{_esc(order['street'])} {_esc(order['house_number'])}<br>{_esc(order['postal_code'])} {_esc(order['city'])}</td></tr>
       </table>
@@ -427,6 +435,8 @@ def render_admin_dashboard(
             else ""
         )
 
+        discount = domain.discount_summary(o, "en")
+        discount_html = f'<div class="order-date">{_esc(discount[0])}: {_esc(discount[1])}</div>' if discount else ""
         cards_html.append(f"""
           <article class="order-card">
             <div class="order-card-head">
@@ -438,6 +448,7 @@ def render_admin_dashboard(
               </div>
               <div class="order-head-right">
                 <div class="order-total">{_esc(domain.format_eur(o['total_cents'], 'en'))} <span style="font-size:12px;font-weight:600;color:var(--muted)">({o['quantity']}×)</span></div>
+                {discount_html}
                 <div class="order-date">{_esc(_fmt_ts(o['created_at']))} · {_esc(o['language'].upper())}</div>
               </div>
             </div>
@@ -1354,6 +1365,170 @@ def render_models_dashboard(
 </html>"""
 
 
+def _discount_rule_text(d: dict[str, Any]) -> str:
+    if d["kind"] == "shipping":
+        text = "Free shipping"
+    elif d["kind"] == "percent":
+        text = f"{d['value']}% off"
+    else:
+        text = f"{domain.format_eur(d['value'], 'en')} off"
+    if d["min_subtotal_cents"]:
+        text += f" from {domain.format_eur(d['min_subtotal_cents'], 'en')}"
+    return text
+
+
+def _discount_state(d: dict[str, Any]) -> tuple[str, str]:
+    """Return (badge class, label) for what a customer would get with this code right now."""
+    if not d["active"]:
+        return "canceled", "Off"
+    if d["expires_on"] and domain.shop_today().isoformat() > d["expires_on"]:
+        return "expired", "Expired"
+    if d["max_uses"] is not None and d["used_count"] >= d["max_uses"]:
+        return "expired", "Used up"
+    return "paid", "Active"
+
+
+def _discount_fields(d: dict[str, Any] | None, prefix: str) -> str:
+    """Form fields shared by the create form and every edit form."""
+    d = d or {"kind": "amount", "value": 0, "min_subtotal_cents": 0, "max_uses": None, "expires_on": None, "note": ""}
+
+    def euros(cents: int) -> str:
+        return f"{cents / 100:.2f}" if cents else ""
+
+    value = str(d["value"]) if d["kind"] == "percent" else euros(d["value"])
+    options = "".join(
+        f'<option value="{k}"{" selected" if k == d["kind"] else ""}>{label}</option>'
+        for k, label in (("amount", "Amount off (€)"), ("percent", "Percentage off (%)"), ("shipping", "Free shipping"))
+    )
+    return f"""
+        <div>
+          <label for="{prefix}-kind">Discount type</label>
+          <select id="{prefix}-kind" name="kind" data-discount-kind>{options}</select>
+        </div>
+        <div data-discount-value>
+          <label for="{prefix}-value">Discount (€ or %)</label>
+          <input id="{prefix}-value" name="value" type="text" inputmode="decimal" value="{_esc(value)}" placeholder="e.g. 5">
+        </div>
+        <div>
+          <label for="{prefix}-min">Minimum order (€)</label>
+          <input id="{prefix}-min" name="min_order" type="text" inputmode="decimal" value="{euros(d['min_subtotal_cents'])}" placeholder="No minimum">
+        </div>
+        <div>
+          <label for="{prefix}-uses">Can be used (times)</label>
+          <input id="{prefix}-uses" name="max_uses" type="number" min="1" step="1" value="{d['max_uses'] or ''}" placeholder="No limit">
+        </div>
+        <div>
+          <label for="{prefix}-until">Last valid day</label>
+          <input id="{prefix}-until" name="expires_on" type="date" value="{_esc(d['expires_on'] or '')}">
+        </div>
+        <div>
+          <label for="{prefix}-note">Note (only you see this)</label>
+          <input id="{prefix}-note" name="note" type="text" maxlength="200" value="{_esc(d['note'])}">
+        </div>
+    """
+
+
+def render_discounts_dashboard(codes: list[dict[str, Any]], settings: Settings, flash: str = "") -> str:
+    base = settings.external_path_prefix
+    cards = []
+    for d in codes:
+        code = _esc(d["code"])
+        badge, state = _discount_state(d)
+        limit = f"of {d['max_uses']}" if d["max_uses"] is not None else "times, no limit"
+        details = [f"Used {d['used_count']} {limit}"]
+        if d["held_count"]:
+            details.append(f"{d['held_count']} in an open payment")
+        details.append(f"valid through {d['expires_on']}" if d["expires_on"] else "no end date")
+        if d["note"]:
+            details.append(d["note"])
+        remove = (
+            ""
+            if d["order_count"]
+            else f"""<form method="post" action="{_esc(base)}/admin/discounts/{code}/delete" onsubmit="return confirm('Delete {code}?')">
+              <button class="btn sm" type="submit">Delete</button></form>"""
+        )
+        orders_link = (
+            f'<a class="btn sm" href="{_esc(base)}/admin?status=all&amp;q={code}">View orders</a>' if d["order_count"] else ""
+        )
+        cards.append(f"""
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center">
+          <strong class="mono" style="font-size:17px;word-break:break-all">{code}</strong>
+          <span class="badge {badge}">{state}</span>
+          <span>{_esc(_discount_rule_text(d))}</span>
+        </div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px">{_esc(" · ".join(details))}</div>
+        <div class="actions" style="margin-top:8px">{orders_link}{remove}</div>
+        <details style="margin-top:6px">
+          <summary>Edit</summary>
+          <form method="post" action="{_esc(base)}/admin/discounts/{code}/update" class="discount-form">
+            {_discount_fields(d, f"d-{code}")}
+            <div class="full">
+              <label class="check"><input type="checkbox" name="active" value="1"{" checked" if d["active"] else ""}> Customers can use this code</label>
+              <button class="btn primary" type="submit">Save</button>
+            </div>
+          </form>
+        </details>
+      </div>""")
+
+    flash_html = f'<div class="card" role="status" style="background:var(--green-tint);border-color:var(--green)">{_esc(flash)}</div>' if flash else ""
+    extra_css = """
+      .discount-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+      .discount-form label { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+      .discount-form input:not([type="checkbox"]), .discount-form select {
+        width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+        font: inherit; background: #fff; color: var(--ink);
+      }
+      .discount-form .full { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+      .discount-form .check { display: flex; gap: 8px; align-items: center; margin: 0; color: var(--ink); font-size: 14px; }
+      @media (max-width: 760px) { .discount-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 420px) { .discount-form { grid-template-columns: 1fr; } }
+    """
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#16202a">
+  <title>Discount codes — {_esc(settings.shop_company_name)}</title>
+  <link rel="icon" type="image/svg+xml" href="{_esc(base)}/static/favicon.svg">
+  <link rel="icon" href="{_esc(base)}/favicon.ico" sizes="any">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>{BASE_STYLE}{extra_css}</style>
+</head>
+<body>
+  {_render_admin_topbar(settings, active="discounts")}
+  <main>
+    {flash_html}
+    <div class="card">
+      <h2 style="font-size:16px;margin:0 0 4px">New discount code</h2>
+      <p style="margin:0;font-size:13px;color:var(--muted)">For a gift code, leave the code empty to get a random one and set "Can be used" to 1. One code works per order. The minimum order counts adapters only, before shipping.</p>
+      <form method="post" action="{_esc(base)}/admin/discounts/create" class="discount-form">
+        <div class="full" style="display:block">
+          <label for="new-code">Code</label>
+          <input id="new-code" name="code" type="text" maxlength="32" autocapitalize="characters" autocomplete="off" placeholder="Empty = random code">
+        </div>
+        {_discount_fields(None, "new")}
+        <div class="full"><button class="btn primary" type="submit">Create code</button></div>
+      </form>
+    </div>
+    {"".join(cards) or '<div class="card" style="color:var(--muted)">No discount codes yet.</div>'}
+  </main>
+  <script>
+    document.querySelectorAll("[data-discount-kind]").forEach((sel) => {{
+      const box = sel.form.querySelector("[data-discount-value]"), inp = box.querySelector("input");
+      const sync = () => {{ const ship = sel.value === "shipping"; box.hidden = ship; inp.disabled = ship; inp.required = !ship; }};
+      sel.addEventListener("change", sync);
+      sync();
+    }});
+  </script>
+</body>
+</html>"""
+
+
 def render_packing_slip(order: dict[str, Any], settings: Settings) -> str:
     lang = "en" if order.get("language") == "en" else "nl"
     items = domain.order_items(order)
@@ -1363,6 +1538,10 @@ def render_packing_slip(order: dict[str, Any], settings: Settings) -> str:
     if settings.shop_btw_id:
         seller_lines.append(f"BTW {settings.shop_btw_id}")
 
+    discount = domain.discount_summary(order, lang)
+    discount_row = (
+        f'<tr><th>{_esc(discount[0])}</th><td class="mono">{_esc(discount[1])}</td></tr>' if discount else ""
+    )
     item_rows = []
     for idx, it in enumerate(items, start=1):
         it_cfg = domain.config_from_dict(it["config"])
@@ -1418,6 +1597,7 @@ def render_packing_slip(order: dict[str, Any], settings: Settings) -> str:
     <table>
       <tr><th>Verzendadres / Ship to</th><td><strong>{_esc(order['customer_name'])}</strong><br>{_esc(order['street'])} {_esc(order['house_number'])}<br>{_esc(order['postal_code'])} {_esc(order['city'])}, Nederland</td></tr>
       {"".join(item_rows)}
+      {discount_row}
       <tr><th>Totaal / Total</th><td class="mono">{order['quantity']}× PETG · {_esc(domain.format_eur(order['total_cents'], lang))} (incl. 21% BTW: {_esc(domain.format_eur(order['vat_cents'], lang))})</td></tr>
     </table>
 
