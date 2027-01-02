@@ -1684,6 +1684,7 @@ ___SEO_HEAD___
         exAlt: "Zwarte adapter tussen een Festool-slang met groene ring en een schuurmachine",
         mobCta: "Bestellen",
         mobTo: "naar",
+        mobPay: "Afrekenen",
         fCombos: "Alle adaptercombinaties", fGuide: "Volledige meetgids met foto’s", fReturns: "Retour en pasgarantie",
         fTerms: "Algemene voorwaarden", fPrivacy: "Privacyverklaring", fCookies: "Cookie-instellingen",
         fLegal: "Verzending alleen in Nederland, met PostNL. Compatibel onderdeel. Geen officieel product van de genoemde merken. Alleen voor stofafzuiging en stofzuigen. Niet geschikt voor perslucht, gas, drinkwater of hete uitlaatgassen.",
@@ -1786,6 +1787,7 @@ ___SEO_HEAD___
         exAlt: "Black custom adapter fitted between a green-ringed Festool hose and an orbital sander",
         mobCta: "Order",
         mobTo: "to",
+        mobPay: "Checkout",
         fCombos: "All adapter combinations", fGuide: "Full photo measuring guide", fReturns: "Returns & fit guarantee",
         fTerms: "Terms & conditions", fPrivacy: "Privacy policy", fCookies: "Cookie settings",
         fLegal: "Shipping within the Netherlands only, via PostNL. Compatible part. Not an official product of the listed brands. For dust extraction and vacuuming only. Not suitable for compressed air, gas, drinking water, or hot exhaust gases.",
@@ -2866,8 +2868,16 @@ ___SEO_HEAD___
       // Mobile sticky bar text
       const topTxt = appState.top_style === "cleantec" ? "D27" : (appState.top_style === "dyson" ? "V6" : (Number.isFinite(appState.top_diameter) ? fmtLocal(appState.top_diameter, 1) : "—"));
       const botTxt = Number.isFinite(appState.diameter) ? fmtLocal(appState.diameter, 1) : "—";
-      document.getElementById("mob-dims").textContent = `${topTxt} ${c.mobTo} ${botTxt} mm`;
-      document.getElementById("mob-price").textContent = `€${fmtEur(pr.subtotal)}`;
+      // While the buyer checks out a cart, show what they pay instead of the adapter in the editor
+      const payingCart = appState.checkoutOpen && appState.cart.length > 0 && !appState.editingCartId;
+      const cartTotals = calcCartTotals();
+      document.getElementById("mob-dims").textContent = payingCart
+        ? c.navCart(cartTotals.totalQty)
+        : `${topTxt} ${c.mobTo} ${botTxt} mm`;
+      document.getElementById("mob-price").textContent = `€${fmtEur(payingCart ? cartTotals.totalCents : pr.subtotal)}`;
+      const mobCta = document.getElementById("mob-cta");
+      mobCta.textContent = payingCart ? c.mobPay : c.mobCta;
+      mobCta.setAttribute("href", payingCart ? "#checkout-box" : "#bestellen");
 
       renderCartAndCheckout(spec);
       syncUrl();
