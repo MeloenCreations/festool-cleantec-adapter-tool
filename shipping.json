@@ -147,6 +147,7 @@
     "vat_percent": 0,
     "number_first": true,
     "needs_state": true,
+    "states": ["AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "PR"],
     "postcode_pattern": "^\\d{5}(-\\d{4})?$",
     "postcode_example": "78701",
     "house_example": "1400"

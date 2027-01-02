@@ -53,10 +53,7 @@ MAX_CART_ITEMS = 20
 # web/page.template.html reads the same file, so a new country only needs an entry there.
 SHIPPING_COUNTRIES: dict[str, dict[str, Any]] = json.loads(generate.SHIPPING_PATH.read_text(encoding="utf-8"))
 HOME_COUNTRY = "NL"
-US_STATES = frozenset(
-    "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY "
-    "NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY PR".split()
-)
+US_STATES = frozenset(SHIPPING_COUNTRIES["US"]["states"])
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 PRESET_ALIASES = {
@@ -927,8 +924,8 @@ def apply_discount(
         raise DiscountError(
             _t(
                 lang,
-                f"Deze kortingscode geldt vanaf {format_eur(minimum, lang)} aan adapters.",
-                f"This discount code applies from {format_eur(minimum, lang)} of adapters.",
+                f"Deze code werkt bij minimaal {format_eur(minimum, lang)} aan adapters. Verzendkosten tellen niet mee.",
+                f"This code needs at least {format_eur(minimum, lang)} in adapters. Shipping costs do not count.",
             )
         )
     if rule["kind"] == "shipping":
