@@ -863,7 +863,6 @@
       background: var(--paper);
       font-size: 15px;
     }
-    .checkout-seller-bar { font-size: 14px; color: var(--ink-2); }
     .addr-status { font-size: 14px; color: var(--ink-2); }
     .addr-status.ok { color: var(--green); font-weight: 600; }
     .terms-check {
@@ -1472,7 +1471,6 @@
           <section class="checkout-panel" id="checkout-box" hidden aria-labelledby="t-checkout-title">
             <div class="checkout-summary" id="checkout-summary"></div>
             <div class="checkout-nl-banner" id="checkout-nl-banner"></div>
-            <div class="checkout-seller-bar" id="checkout-seller-bar"></div>
             <h4 id="t-checkout-title">Verzendgegevens (Nederland)</h4>
             <div class="field-stack">
               <label for="c-name" id="t-c-name">Volledige naam</label>
@@ -3113,9 +3111,6 @@
       document.getElementById("checkout-nl-banner").innerHTML = c.checkoutNlBanner(legalUrl("contact"));
       document.getElementById("t-terms-accept-label").innerHTML = c.termsHtml(legalUrl("voorwaarden"), legalUrl("retour-en-pasgarantie"), legalUrl("privacy"));
       const email = SELLER.support_email || "contact@meloencreations.com";
-      const reg = [SELLER.kvk ? `KvK ${SELLER.kvk}` : "", SELLER.btw_id ? `Btw-id ${SELLER.btw_id}` : ""].filter(Boolean).join(" · ");
-      document.getElementById("checkout-seller-bar").innerHTML =
-        `<strong>${nl ? "Verkoper" : "Seller"}:</strong> ${escHtml(SELLER.company_name)} (${escHtml(SELLER.owner_name)}) · ${escHtml(SELLER.address)} · ${escHtml(reg)}`;
 
       set("t-meas-h2", c.measH2);
       set("link-full-guide", c.measFull); setHref("link-full-guide", legalUrl("meetgids"));
