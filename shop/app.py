@@ -922,7 +922,7 @@ def create_app(
         lang = raw_items[0][0].lang if raw_items else "nl"
         country = body.country.strip().upper()
         # An unknown country is priced as NL only to report it with the other errors below.
-        priced_country = country if country in domain.SHIPPING_COUNTRIES else domain.HOME_COUNTRY
+        priced_country = country if country in domain.open_countries() else domain.HOME_COUNTRY
         cart_eval = domain.evaluate_cart(raw_items, lang=lang, country=priced_country)
         errors = list(cart_eval.errors)
         errors.extend(

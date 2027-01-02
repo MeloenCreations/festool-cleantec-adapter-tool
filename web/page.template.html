@@ -1692,7 +1692,7 @@ ___SEO_HEAD___
         shipFree: (land) => `Gratis verzending naar ${land}.`,
         shipPaid: (land, cost) => `Verzending naar ${land}: €${cost}`,
         shipFrom: (from, rem) => `, gratis vanaf €${from} (nog €${rem})`,
-        shipAlso: (n) => ` Wij verzenden ook naar ${n} andere landen.`, and: "en",
+        shipAlso: (lands) => ` Wij verzenden ook naar ${lands}.`, otherLands: (n) => `${n} andere landen`, and: "en",
         qty: "Aantal",
         addCart: "In winkelwagen",
         saveCartEdit: "Wijziging opslaan in winkelwagen",
@@ -1811,7 +1811,7 @@ ___SEO_HEAD___
         shipFree: (land) => `Free shipping to ${land}.`,
         shipPaid: (land, cost) => `Shipping to ${land}: €${cost}`,
         shipFrom: (from, rem) => `, free from €${from} (€${rem} to go)`,
-        shipAlso: (n) => ` We also ship to ${n} other countries.`, and: "and",
+        shipAlso: (lands) => ` We also ship to ${lands}.`, otherLands: (n) => `${n} other countries`, and: "and",
         qty: "Quantity",
         addCart: "Add to cart",
         saveCartEdit: "Save changes to cart",
@@ -2132,6 +2132,11 @@ ___SEO_HEAD___
     function shippingArea() {
       const names = Object.keys(SHIPPING).map((code) => countryName(code, true));
       return `${names.slice(0, -1).join(", ")} ${COPY[appState.lang].and} ${names[names.length - 1]}`;
+    }
+    function alsoShipsText() {
+      const c = COPY[appState.lang], others = Object.keys(SHIPPING).filter((code) => code !== appState.country);
+      if (!others.length) return "";
+      return c.shipAlso(others.length === 1 ? countryName(others[0], true) : c.otherLands(others.length));
     }
     function shippingFor(subtotal) {
       const rate = SHIPPING[appState.country];
@@ -3114,7 +3119,7 @@ ___SEO_HEAD___
 
       const pr = spec.pricing;
       document.getElementById("price-display").textContent = `€${fmtEur(pr.subtotal)}`;
-      document.getElementById("shipping-line").textContent = shippingLineText(pr) + c.shipAlso(Object.keys(SHIPPING).length - 1);
+      document.getElementById("shipping-line").textContent = shippingLineText(pr) + alsoShipsText();
 
       const addBtn = document.getElementById("btn-add-to-cart");
       addBtn.textContent = appState.editingCartId ? c.saveCartEdit : c.addCart;

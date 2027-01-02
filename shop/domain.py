@@ -319,9 +319,14 @@ def country_name(code: str | None, lang: str = "nl", *, in_sentence: bool = Fals
     return name
 
 
+def open_countries() -> dict[str, dict[str, Any]]:
+    """Countries that can be ordered to now. Set "paused" in shipping.json to close one."""
+    return {code: rate for code, rate in SHIPPING_COUNTRIES.items() if not rate.get("paused")}
+
+
 def shipping_area(lang: str = "nl") -> str:
     """All shipping countries as running text, e.g. "Nederland, België en Duitsland"."""
-    names = [country_name(code, lang, in_sentence=True) for code in SHIPPING_COUNTRIES]
+    names = [country_name(code, lang, in_sentence=True) for code in open_countries()]
     return f"{', '.join(names[:-1])} {_t(lang, 'en', 'and')} {names[-1]}"
 
 
@@ -965,7 +970,7 @@ def validate_address(
     state: str = "",
 ) -> list[str]:
     errors: list[str] = []
-    rate = SHIPPING_COUNTRIES.get(country)
+    rate = open_countries().get(country)
     if rate is None:
         errors.append(
             _t(lang, f"Wij verzenden alleen naar {shipping_area(lang)}.", f"We only ship to {shipping_area(lang)}.")

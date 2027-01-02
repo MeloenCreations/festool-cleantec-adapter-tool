@@ -728,6 +728,7 @@ def build_page(
         page = page.replace(PRESETS_PLACEHOLDER, raw_presets.strip())
     if SHIPPING_PLACEHOLDER in page:
         shipping = json.loads(SHIPPING_PATH.read_text(encoding="utf-8"))
+        shipping = {code: rate for code, rate in shipping.items() if not rate.get("paused")}
         page = page.replace(SHIPPING_PLACEHOLDER, json.dumps(shipping, ensure_ascii=False).replace("<", "\\u003c"))
     if SELLER_PLACEHOLDER in page:
         seller_json = json.dumps(seller or DEFAULT_SELLER, ensure_ascii=False)

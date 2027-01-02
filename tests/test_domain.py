@@ -7,6 +7,7 @@ import struct
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -178,6 +179,11 @@ class PricingValidationUrlTests(unittest.TestCase):
             domain.validate_address("Jan", "jan@example.nl", "Kerkstraat", "12A", "1234 AB", "Utrecht"),
             [],
         )
+        # Check the rules of every country, also of the paused ones
+        opened = {code: {**rate, "paused": False} for code, rate in domain.SHIPPING_COUNTRIES.items()}
+        patcher = mock.patch.dict(domain.SHIPPING_COUNTRIES, opened)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         for code, rate in domain.SHIPPING_COUNTRIES.items():
             args = ("Jan", "jan@example.nl", "Street", "1", rate["postcode_example"], "City")
             self.assertEqual(domain.validate_address(*args, country=code, state="TX"), [], code)
